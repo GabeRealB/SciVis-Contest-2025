@@ -6,33 +6,11 @@ from sklearn.preprocessing import StandardScaler
 import os
 import joblib 
 
-
+#this line is used to have the device set automatically upon import!
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-class JointAutoencoder(nn.Module):
-    def __init__(self, input_dim, latent_dim=2):
-        super().__init__()
-        self.encoder = nn.Sequential(
-            nn.Linear(input_dim, 128),
-            nn.ReLU(),
-            nn.Linear(128, 32),
-            nn.ReLU(),
-            nn.Linear(32, latent_dim),
-        )
-        self.decoder = nn.Sequential(
-            nn.Linear(latent_dim, 32),
-            nn.ReLU(),
-            nn.Linear(32, 128),
-            nn.ReLU(),
-            nn.Linear(128, input_dim),
-        )
-
-    def forward(self, x):
-        z = self.encoder(x)
-        x_recon = self.decoder(z)
-        return x_recon
     
-    
+# ----------- Model definitions ---------------
 
 class ConditionalAutoencoder(nn.Module):
     def __init__(self, input_dim, output_dim, latent_dim=2):
@@ -78,129 +56,181 @@ class Autoencoder(nn.Module):
         x_recon = self.decoder(z)
         return x_recon
     
+class ImprovedAutoencoder(nn.Module):
+    def __init__(self, input_dim, latent_dim=8):
+        super().__init__()
+        self.encoder = nn.Sequential(
+            nn.Linear(input_dim, 256),
+            nn.BatchNorm1d(256),
+            nn.LeakyReLU(),
+            nn.Dropout(0.1),
+            nn.Linear(256, 64),
+            nn.BatchNorm1d(64),
+            nn.LeakyReLU(),
+            nn.Linear(64, latent_dim),
+        )
+        self.decoder = nn.Sequential(
+            nn.Linear(latent_dim, 64),
+            nn.BatchNorm1d(64),
+            nn.LeakyReLU(),
+            nn.Linear(64, 256),
+            nn.BatchNorm1d(256),
+            nn.LeakyReLU(),
+            nn.Dropout(0.1),
+            nn.Linear(256, input_dim)
+        )
+
+    def forward(self, x):
+        z = self.encoder(x)
+        x_recon = self.decoder(z)
+        return x_recon
+    
+# ----------- training definitions ---------------
+import torch
+from torch.utils.data import DataLoader
+import numpy as np
+import os
+
 def train_autoencoder_2d(
     data: np.ndarray,
     save_path: str,
     num_epochs=200,
     batch_size=256,
     patience=10,
+    ModelClass=None,
+    model_kwargs=None,
+    latent_dim=2,
+    device=None,
+    optimizer_class=torch.optim.Adam,
+    optimizer_kwargs=None,
+    lr_scheduler_class=None,
+    lr_scheduler_kwargs=None,
+    criterion="mse",  # "mse", "mae", "huber", or list like [("mse", 0.7), ("mae", 0.3)]
     verbose=True,
-    ModelClass=Autoencoder,
-    latent_dim=2
+    input_noise_std=0.0,  # >0 for denoising AE
+    grad_clip=None,  # e.g. 1.0 for gradient clipping
+    load_if_possible=True
 ):
-    
-    # Split
+    """Train an autoencoder with more flexibility."""
+
+    if device is None:
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if model_kwargs is None:
+        model_kwargs = dict()
+    if optimizer_kwargs is None:
+        optimizer_kwargs = dict()
+    if ModelClass is None:
+        raise ValueError("You must provide a ModelClass argument!")
+
+    # Handle criterion: allow str, list of (str, weight), or callable
+    def get_loss_fn(lossname):
+        if lossname == "mse":
+            return torch.nn.MSELoss()
+        elif lossname == "mae" or lossname == "l1":
+            return torch.nn.L1Loss()
+        elif lossname == "huber":
+            return torch.nn.SmoothL1Loss()
+        else:
+            raise ValueError(f"Unknown loss: {lossname}")
+    if callable(criterion):
+        def composite_loss(y_pred, y_true):
+            return criterion(y_pred, y_true)
+    elif isinstance(criterion, str):
+        loss_fn = get_loss_fn(criterion)
+        def composite_loss(y_pred, y_true):
+            return loss_fn(y_pred, y_true)
+    elif isinstance(criterion, list):
+        loss_fns = [(get_loss_fn(name), weight) for name, weight in criterion]
+        def composite_loss(y_pred, y_true):
+            return sum(w * f(y_pred, y_true) for f, w in loss_fns)
+    else:
+        raise ValueError(f"Unknown criterion: {criterion}")
+
     n_samples = data.shape[0]
     n_val = int(0.1 * n_samples)
     n_train = n_samples - n_val
     indices = np.arange(n_samples)
     np.random.shuffle(indices)
     train_idx, val_idx = indices[:n_train], indices[n_train:]
-    train_tensor = torch.from_numpy(data[train_idx])
-    val_tensor = torch.from_numpy(data[val_idx])
+    train_tensor = torch.from_numpy(data[train_idx]).float()
+    val_tensor = torch.from_numpy(data[val_idx]).float()
 
-    train_loader = DataLoader(train_tensor, batch_size=batch_size, shuffle=True)
+    train_loader = DataLoader(train_tensor, batch_size=batch_size, shuffle=True, drop_last=True)
     val_loader = DataLoader(val_tensor, batch_size=batch_size, shuffle=False)
 
-    # Model
     input_dim = data.shape[1]
-    model = ModelClass(input_dim, latent_dim).to(device)
-    loss_fn = nn.MSELoss()
-    optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
+    model = ModelClass(input_dim, latent_dim, **model_kwargs).to(device)
+    lr = optimizer_kwargs.pop("lr", 1e-3)
+    optimizer = optimizer_class(model.parameters(), lr=lr, **optimizer_kwargs)
+    if lr_scheduler_class is not None:
+        if lr_scheduler_kwargs is None:
+            lr_scheduler_kwargs = {}
+        lr_scheduler = lr_scheduler_class(optimizer, **lr_scheduler_kwargs)
+    else:
+        lr_scheduler = None
 
-    # Early stopping
-    best_val_loss = np.inf
+    best_val_loss = float("inf")
     epochs_no_improve = 0
 
-    for epoch in range(num_epochs):
-        # Train
-        model.train()
-        train_loss = 0.0
-        for batch_x in train_loader:
-            batch_x = batch_x.to(device)
-            optimizer.zero_grad()
-            recon = model(batch_x)
-            loss = loss_fn(recon, batch_x)
-            loss.backward()
-            optimizer.step()
-            train_loss += loss.item() * batch_x.size(0)
-        train_loss /= n_train
+    train_losses, val_losses = [], []
+    if not(load_if_possible and os.path.exists(save_path)):
 
-        # Validate
-        model.eval()
-        val_loss = 0.0
-        with torch.no_grad():
-            for batch_x in val_loader:
+        for epoch in range(num_epochs):
+            model.train()
+            train_loss = 0.0
+            for batch_x in train_loader:
                 batch_x = batch_x.to(device)
-                recon = model(batch_x)
-                loss = loss_fn(recon, batch_x)
-                val_loss += loss.item() * batch_x.size(0)
-        val_loss /= n_val
+                if input_noise_std > 0:
+                    noise = torch.randn_like(batch_x) * input_noise_std
+                    batch_x_noisy = batch_x + noise
+                else:
+                    batch_x_noisy = batch_x
+                optimizer.zero_grad()
+                recon = model(batch_x_noisy)
+                loss = composite_loss(recon, batch_x)
+                loss.backward()
+                if grad_clip is not None:
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
+                optimizer.step()
+                train_loss += loss.item() * batch_x.size(0)
+            train_loss /= n_train
 
-        if verbose:
-            print(
-                f"Epoch {epoch + 1}: Train Loss={train_loss:.6f}, Val Loss={val_loss:.6f}"
-            )
+            model.eval()
+            val_loss = 0.0
+            with torch.no_grad():
+                for batch_x in val_loader:
+                    batch_x = batch_x.to(device)
+                    recon = model(batch_x)
+                    loss = composite_loss(recon, batch_x)
+                    val_loss += loss.item() * batch_x.size(0)
+            val_loss /= n_val
 
-        # Checkpoint
-        if val_loss < best_val_loss:
-            best_val_loss = val_loss
-            torch.save(model.state_dict(), save_path)
-            epochs_no_improve = 0
+            train_losses.append(train_loss)
+            val_losses.append(val_loss)
+
             if verbose:
-                print("  (New best model saved: {})".format(save_path))
-        else:
-            epochs_no_improve += 1
-            if epochs_no_improve >= patience:
-                if verbose:
-                    print("Early stopping triggered.")
-                break
+                print(f"Epoch {epoch+1}: Train Loss={train_loss:.6f}, Val Loss={val_loss:.6f}")
 
-    # Load best model before returning
+            if val_loss < best_val_loss:
+                best_val_loss = val_loss
+                torch.save(model.state_dict(), save_path)
+                epochs_no_improve = 0
+                if verbose:
+                    print(f"   (New best model saved: {save_path})")
+            else:
+                epochs_no_improve += 1
+                if epochs_no_improve >= patience:
+                    if verbose:
+                        print("Early stopping triggered.")
+                    break
+            
+            if lr_scheduler is not None:
+                lr_scheduler.step(val_loss if "plateau" in lr_scheduler_class.__name__.lower() else None)
+
     model.load_state_dict(torch.load(save_path))
     model.eval()
-    return model
+    return model, (train_losses, val_losses)
 
-
-def get_category_scalers_models(category_dict,df):
-    scalers={}
-    latent_models={}
-    for cname, ccols in category_dict.items():
-        print(f"\n== Fitting 2D autoencoder for category: {cname} ==")
-        save_path_model = f"best_autoencoder_{cname}.pt"
-        save_path_scaler = f"scaler_{cname}.joblib"
-
-        if not os.path.exists(save_path_model):
-            data = df[ccols].dropna().values.astype(np.float32)
-            data = data[~np.isnan(data).any(axis=1)]
-            scaler = StandardScaler()
-            data_scaled = scaler.fit_transform(data).astype(np.float32)
-            scalers[cname] = scaler
-
-            model = train_autoencoder_2d(data_scaled, save_path_model)
-
-            torch.save(model.state_dict(), save_path_model)  # save weights only
-            joblib.dump(scaler, save_path_scaler)
-
-            print(f"Saved best model for {cname} at {save_path_model}")
-            print(f"Saved scaler for {cname} at {save_path_scaler}")
-            latent_models[cname] = model
-            scalers[cname] = scaler
-        else:
-            try:
-                # Re-instantiate the model class, then load weights
-                model = Autoencoder(df[ccols].shape[1], 2).to(device)
-                model.load_state_dict(torch.load(save_path_model))
-                model.eval()
-                scaler = joblib.load(save_path_scaler)
-                latent_models[cname] = model
-                scalers[cname] = scaler
-                print("Loaded best model and scaler")
-            except Exception as e:
-                print(f"Error loading model or scaler for {cname}: {e}")
-                latent_models[cname] = None
-                scalers[cname] = None
-    return latent_models, scalers
 
 
 def train_conditional_autoencoder(
@@ -286,3 +316,45 @@ def train_conditional_autoencoder(
     model.load_state_dict(torch.load(save_path))
     model.eval()
     return model
+
+# Calculation/Fetching Method for categoral Autoencoders
+
+def get_category_scalers_models(category_dict,df):
+    scalers={}
+    latent_models={}
+    for cname, ccols in category_dict.items():
+        print(f"\n== Fitting 2D autoencoder for category: {cname} ==")
+        save_path_model = f"best_autoencoder_{cname}.pt"
+        save_path_scaler = f"scaler_{cname}.joblib"
+
+        if not os.path.exists(save_path_model):
+            data = df[ccols].dropna().values.astype(np.float32)
+            data = data[~np.isnan(data).any(axis=1)]
+            scaler = StandardScaler()
+            data_scaled = scaler.fit_transform(data).astype(np.float32)
+            scalers[cname] = scaler
+
+            model = train_autoencoder_2d(data_scaled, save_path_model)
+
+            torch.save(model.state_dict(), save_path_model)  # save weights only
+            joblib.dump(scaler, save_path_scaler)
+
+            print(f"Saved best model for {cname} at {save_path_model}")
+            print(f"Saved scaler for {cname} at {save_path_scaler}")
+            latent_models[cname] = model
+            scalers[cname] = scaler
+        else:
+            try:
+                # Re-instantiate the model class, then load weights
+                model = Autoencoder(df[ccols].shape[1], 2).to(device)
+                model.load_state_dict(torch.load(save_path_model))
+                model.eval()
+                scaler = joblib.load(save_path_scaler)
+                latent_models[cname] = model
+                scalers[cname] = scaler
+                print("Loaded best model and scaler")
+            except Exception as e:
+                print(f"Error loading model or scaler for {cname}: {e}")
+                latent_models[cname] = None
+                scalers[cname] = None
+    return latent_models, scalers
