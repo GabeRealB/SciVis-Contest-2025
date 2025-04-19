@@ -86,6 +86,7 @@ def train_autoencoder_2d(
     patience=10,
     verbose=True,
     ModelClass=Autoencoder,
+    latent_dim=2
 ):
     
     # Split
@@ -103,7 +104,7 @@ def train_autoencoder_2d(
 
     # Model
     input_dim = data.shape[1]
-    model = ModelClass(input_dim, 2).to(device)
+    model = ModelClass(input_dim, latent_dim).to(device)
     loss_fn = nn.MSELoss()
     optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
 
@@ -211,6 +212,7 @@ def train_conditional_autoencoder(
     patience=10,
     latent_dim=2,
     verbose=True,
+    load_if_possible=True
 ):
     n_samples = X.shape[0]
     n_val = int(0.1 * n_samples)
@@ -237,48 +239,49 @@ def train_conditional_autoencoder(
 
     best_val_loss = np.inf
     epochs_no_improve = 0
-
-    for epoch in range(num_epochs):
-        model.train()
-        train_loss = 0.0
-        for bx, by in train_loader:
-            bx, by = bx.float().to(device), by.float().to(device)
-            optimizer.zero_grad()
-            out = model(bx)
-            loss = loss_fn(out, by)
-            loss.backward()
-            optimizer.step()
-            train_loss += loss.item() * bx.size(0)
-        train_loss /= n_train
-
-        # Validation
-        model.eval()
-        val_loss = 0.0
-        with torch.no_grad():
-            for bx, by in val_loader:
+    if not(load_if_possible and os.path.exists(save_path)):
+        #train
+        for epoch in range(num_epochs):
+            model.train()
+            train_loss = 0.0
+            for bx, by in train_loader:
                 bx, by = bx.float().to(device), by.float().to(device)
+                optimizer.zero_grad()
                 out = model(bx)
                 loss = loss_fn(out, by)
-                val_loss += loss.item() * bx.size(0)
-        val_loss /= n_val
+                loss.backward()
+                optimizer.step()
+                train_loss += loss.item() * bx.size(0)
+            train_loss /= n_train
 
-        if verbose:
-            print(
-                f"Epoch {epoch + 1}: Train Loss={train_loss:.6f}, Val Loss={val_loss:.6f}"
-            )
+            # Validation
+            model.eval()
+            val_loss = 0.0
+            with torch.no_grad():
+                for bx, by in val_loader:
+                    bx, by = bx.float().to(device), by.float().to(device)
+                    out = model(bx)
+                    loss = loss_fn(out, by)
+                    val_loss += loss.item() * bx.size(0)
+            val_loss /= n_val
 
-        if val_loss < best_val_loss:
-            best_val_loss = val_loss
-            torch.save(model.state_dict(), save_path)
-            epochs_no_improve = 0
             if verbose:
-                print(f"  (New best model saved: {save_path})")
-        else:
-            epochs_no_improve += 1
-            if epochs_no_improve >= patience:
+                print(
+                    f"Epoch {epoch + 1}: Train Loss={train_loss:.6f}, Val Loss={val_loss:.6f}"
+                )
+
+            if val_loss < best_val_loss:
+                best_val_loss = val_loss
+                torch.save(model.state_dict(), save_path)
+                epochs_no_improve = 0
                 if verbose:
-                    print("Early stopping triggered.")
-                break
+                    print(f"  (New best model saved: {save_path})")
+            else:
+                epochs_no_improve += 1
+                if epochs_no_improve >= patience:
+                    if verbose:
+                        print("Early stopping triggered.")
+                    break
 
     model.load_state_dict(torch.load(save_path))
     model.eval()
