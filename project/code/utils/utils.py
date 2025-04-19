@@ -1,14 +1,19 @@
 import pandas as pd
 import numpy as np
+import os,sys
 
 
-
-def load_data_to_dataframe(filepath, encoding="latin-1"):
+def load_data_to_dataframe(filepath=None, encoding="latin-1"):
     """
     Loads data from a text file into a Pandas DataFrame.
     Attempts to convert all columns to numeric, replacing non-numeric values with NaN.
     Optionally filters out columns with too many NaN values.
     """
+    if filepath is None:
+        # Compute path relative to this utils.py file
+        here = os.path.dirname(os.path.abspath(__file__)) 
+        default_path = os.path.join(here, '..', '..', 'data', 'Dataset_VisContest_Rapid_Alloy_development_v3.txt')
+        filepath = os.path.abspath(default_path)
     try:
         # Read the data from the file with specified encoding
         with open(filepath, "r", encoding=encoding) as f:
