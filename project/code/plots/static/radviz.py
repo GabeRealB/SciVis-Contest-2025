@@ -8,68 +8,75 @@ import cfg
 
 
 
-def radviz(features: List[str], limits: dict[str, tuple[float, float]], title: str, filename: str) -> None:
+def radviz(features: List[str], limits: dict[str, tuple[float, float]] = None, title: str = None, filename: str = None) -> None:
     df = cfg.df()[features]
     
-    min_row = df.min()
-    max_row = df.max()
+    if limits:
+        min_row = df.min()
+        max_row = df.max()
 
-    df.loc[len(df)] = min_row
-    df.loc[len(df)] = max_row
+        df.loc[len(df)] = min_row
+        df.loc[len(df)] = max_row
 
-    for c in limits:
-        df.loc[len(df)-2, c] = limits[c][0]
-        df.loc[len(df)-1, c] = limits[c][1]
+        for c in limits:
+            df.loc[len(df)-2, c] = limits[c][0]
+            df.loc[len(df)-1, c] = limits[c][1]
     
     df["Category"] = "Datapoints"
-
-    df.loc[len(df)-2, "Category"] = ""
-    df.loc[len(df)-1, "Category"] = ""
+    
+    if limits:
+        df.loc[len(df)-2, "Category"] = ""
+        df.loc[len(df)-1, "Category"] = ""
     
     fig, ax = plt.subplots()
     pd.plotting.radviz(df, "Category", ax, color=["blue", "#00000000"])
     ax.axis("off")
     plt.title(title)
     plt.legend().remove()
-    plt.savefig(os.path.join(cfg.OUTPUT_DIR, filename + ".png"))
+    
+    if filename:
+        plt.savefig(os.path.join(cfg.OUTPUT_DIR, filename + ".png"))
+    else:
+        plt.show()
+
     plt.close()
 
 
-def radviz_percentages(features: List[str], title: str, filename: str) -> None:
+def radviz_percentages(features: List[str], title: str = None, filename: str = None) -> None:
     limits: dict[str, tuple[float, float]] = {}
     for f in features:
         limits[f] = (0, 100)
     radviz(features, limits, title, filename)
 
 
-def radviz_composition_all() -> None:
+def radviz_composition_all(filename: str = None) -> None:
     radviz_percentages(
         ["Si", "Al", "Cu", "Ni", "Mg", "Mn", "Fe", "Cr", "Ti", "Zr", "V", "Zn"], 
-        "Chemical Composition", 
-        "radviz_composition"
+        "Chemical Composition",
+        filename
     )
 
 
-def radviz_composition_no_al() -> None:
+def radviz_composition_no_al(filename: str = None) -> None:
     radviz_percentages(
         ["Si", "Cu", "Ni", "Mg", "Mn", "Fe", "Cr", "Ti", "Zr", "V", "Zn"], 
-        "Chemical Composition (without Al)", 
-        "radviz_composition_no_al"
+        "Chemical Composition (without Al)",
+        filename
     )
 
 
-def radviz_input_params() -> None:
+def radviz_input_params(filename: str = None) -> None:
     radviz_percentages(
         ["KS1295[%]", "6082[%]", "2024[%]", "bat-box[%]", "3003[%]", "4032[%]"], 
-        "Input Parameters", 
-        "radviz_input"
+        "Input Parameters",
+        filename
     )
 
 
-def radviz_properties() -> None:
+def radviz_properties(filename: str = None) -> None:
     radviz(
         ["CSC", "YS(MPa)", "hardness(Vickers)", "Density(g/cm3)", "Volume(m3/mol)", "El.conductivity(S/m)"],
         {},
         "Some Properties",
-        "radviz_properties"
+        filename
     )
