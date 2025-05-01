@@ -47,36 +47,3 @@ def radviz_percentages(features: List[str], title: str = None, filename: str = N
     for f in features:
         limits[f] = (0, 100)
     radviz(features, limits, title, filename)
-
-
-def radviz_composition_all(filename: str = None) -> None:
-    radviz_percentages(
-        ["Si", "Al", "Cu", "Ni", "Mg", "Mn", "Fe", "Cr", "Ti", "Zr", "V", "Zn"], 
-        "Chemical Composition",
-        filename
-    )
-
-
-def radviz_composition_no_al(filename: str = None) -> None:
-    radviz_percentages(
-        ["Si", "Cu", "Ni", "Mg", "Mn", "Fe", "Cr", "Ti", "Zr", "V", "Zn"], 
-        "Chemical Composition (without Al)",
-        filename
-    )
-
-
-def radviz_input_params(filename: str = None) -> None:
-    radviz_percentages(
-        ["KS1295[%]", "6082[%]", "2024[%]", "bat-box[%]", "3003[%]", "4032[%]"], 
-        "Input Parameters",
-        filename
-    )
-
-
-def radviz_properties(filename: str = None) -> None:
-    radviz(
-        ["CSC", "YS(MPa)", "hardness(Vickers)", "Density(g/cm3)", "Volume(m3/mol)", "El.conductivity(S/m)"],
-        {},
-        "Some Properties",
-        filename
-    )
