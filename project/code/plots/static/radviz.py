@@ -4,21 +4,12 @@ from typing import List
 import pandas as pd
 import matplotlib.pyplot as plt
 
-import utils.utils as utils
-
-
-
-DEBUG_MODE = False
-DATA_FILE = "../data/Dataset_VisContest_Rapid_Alloy_development_v3.txt"
-OUTPUT_DIR = "../out"
-DATA_FRAME = utils.load_data_to_dataframe(DATA_FILE)
-if DEBUG_MODE:
-    DATA_FRAME = DATA_FRAME.head(5000)
+import cfg
 
 
 
 def radviz(features: List[str], limits: dict[str, tuple[float, float]], title: str, filename: str) -> None:
-    df = DATA_FRAME[features]
+    df = cfg.df()[features]
     
     min_row = df.min()
     max_row = df.max()
@@ -40,7 +31,7 @@ def radviz(features: List[str], limits: dict[str, tuple[float, float]], title: s
     ax.axis("off")
     plt.title(title)
     plt.legend().remove()
-    plt.savefig(os.path.join(OUTPUT_DIR, filename + ".png"))
+    plt.savefig(os.path.join(cfg.OUTPUT_DIR, filename + ".png"))
     plt.close()
 
 

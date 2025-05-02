@@ -6,8 +6,10 @@ project/data
 project/out
 
 # pycache
-project/code/utils/__pycache__
-project/code/diagrams/__pycache__
+**/__pycache__/
+
+# notebook checkpoints
+**/.ipynb_checkpoints/
 
 # vim swap files
 *.swp
