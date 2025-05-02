@@ -9,7 +9,7 @@ import cfg
 
 # TODO: Somehow this function only works for <990 records
 def radviz(features: List[str]) -> None:
-    df = cfg.DATA_FRAME[features].head(989)
+    df = cfg.df()[features].head(989)
     df["Category"] = "Datapoints"
     
     y = df["Category"]
