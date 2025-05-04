@@ -1,3 +1,15 @@
 .idea
 project/data
 .DS_Store
+
+# generated output such as diagrams
+project/out
+
+# pycache
+**/__pycache__/
+
+# notebook checkpoints
+**/.ipynb_checkpoints/
+
+# vim swap files
+*.swp
