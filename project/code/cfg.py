@@ -2,10 +2,12 @@ import os
 import utils.utils as utils
 
 
-
-ROOT_DIR   = os.path.join("..") # expected execution path is "project/code"
+# Anchor root directory based on the configs location
+CONFIG_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.abspath(os.path.join(CONFIG_DIR, ".."))  # points to project root 
 DATA_DIR   = os.path.join(ROOT_DIR, "data")
 OUTPUT_DIR = os.path.join(ROOT_DIR, "out")
+ML_MODEL_DIR = os.path.join(DATA_DIR,"trained_models")
 
 DATA_FILE  = os.path.join(DATA_DIR, "Dataset_VisContest_Rapid_Alloy_development_v3.txt")
 
