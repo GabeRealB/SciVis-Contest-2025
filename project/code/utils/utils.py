@@ -104,7 +104,7 @@ def normalize(df):
 
 
 # This function is used to create a new dataset file with clustered data
-def simplify_data(df, k, algorithm='kmeans', output_dir='../../data'):
+def simplify_data(df, k, algorithm='kmeans'):
 
     # Test if given algorithm is supported
     supported_algorithms = ['kmeans']
@@ -116,8 +116,18 @@ def simplify_data(df, k, algorithm='kmeans', output_dir='../../data'):
 
     if algorithm == 'kmeans':
         clusterer = KMeans(n_clusters=k, random_state=42, n_init=10)
-        clusterer.fit(df)
-        centers = clusterer.cluster_centers_
+        cluster_labels = clusterer.fit_predict(df)
+
+        centers = []
+
+        for i in range(k):
+            cluster_points = df[cluster_labels == i]
+            center = clusterer.cluster_centers_[i]
+
+            distances = np.linalg.norm(cluster_points - center, axis=1)
+            closest_index = np.argmin(distances)
+            centers.append(cluster_points.iloc[closest_index])
+
     else:
         centers = []
 
@@ -125,7 +135,7 @@ def simplify_data(df, k, algorithm='kmeans', output_dir='../../data'):
     simplified_df = pd.DataFrame(centers, columns=df.columns)
 
     # Save the data frame to a file
-    filename = os.path.join(output_dir, f"Dataset-{k}.txt")
+    filename = out(f"Dataset-{algorithm}-{k}.txt")
     simplified_df.to_csv(filename, sep='\t', index=False)
 
     print(f"Simplified data frame with {k} clusters was successfully stored in '{filename}'.")
