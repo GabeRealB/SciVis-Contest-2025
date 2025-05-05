@@ -2,7 +2,7 @@ from scipy.cluster.hierarchy import linkage, fcluster
 from sklearn.cluster import KMeans
 import pandas as pd
 import numpy as np
-from utils.utils import data
+from utils.cfg import *
 
 def simplify_data(df, k, algorithm='kmeans'):
     """
