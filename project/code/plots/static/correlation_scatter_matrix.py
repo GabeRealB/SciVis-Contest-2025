@@ -2,6 +2,7 @@ from utils.utils import *
 import matplotlib.pyplot as plt
 from matplotlib.colors import Normalize
 from matplotlib import cm
+from utils.cfg import *
 
 def plot_correlation_scatter_matrix(df=dataframe, columns=None, method='pearson', figsize=(18, 14),
                                     cmap='coolwarm', save_path=None):

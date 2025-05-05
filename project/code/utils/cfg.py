@@ -8,6 +8,7 @@ OUTPUT_DIR = os.path.join(ROOT_DIR, "out")
 
 # Use whatever dataframe you want
 dataframe = load_data_to_dataframe(os.path.join(DATA_DIR, "Dataset-kmeans-5000.txt"))
+original_dataframe = load_data_to_dataframe(os.path.join(DATA_DIR, "Dataset.txt"))
 
 def out(file):
     return os.path.join(OUTPUT_DIR, file)

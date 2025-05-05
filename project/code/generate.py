@@ -4,13 +4,13 @@ from plots.static.correlation_scatter_matrix import *
 from plots.static.dendogram import plot_dendrogram
 
 def generate_simplified_data():
-    # simplify_data(dataframe, k=5000, algorithm='sample')
-    # simplify_data(dataframe, k=50000, algorithm='sample')
-    # simplify_data(dataframe, k=50, algorithm='kmeans')
-    # simplify_data(dataframe, k=5000, algorithm='kmeans')
-    simplify_data(dataframe, k=50000, algorithm='kmeans')
-    simplify_data(dataframe, k=5000, algorithm='dbscan')
-    simplify_data(dataframe, k=50000, algorithm='dbscan')
+    # simplify_data(original_dataframe, k=5000, algorithm='sample')
+    # simplify_data(original_dataframe, k=50000, algorithm='sample')
+    # simplify_data(original_dataframe, k=50, algorithm='kmeans')
+    # simplify_data(original_dataframe, k=5000, algorithm='kmeans')
+    simplify_data(original_dataframe, k=50000, algorithm='kmeans')
+    simplify_data(original_dataframe, k=5000, algorithm='dbscan')
+    simplify_data(original_dataframe, k=50000, algorithm='dbscan')
 
 def generate_diagrams():
     plot_correlation_scatter_matrix(columns=get_categories(dataframe)["Properties"], cmap="viridis", save_path="matrix")
@@ -25,4 +25,4 @@ def generate_diagrams():
     plt.show()
 
 if __name__ == '__main__':
-    generate_diagrams()
+    generate_simplified_data()
