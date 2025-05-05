@@ -1,4 +1,5 @@
-import utils.utils
+from utils.clustering import *
+from utils.cfg import *
 from plots.static.correlation_scatter_matrix import *
 from plots.static.dendogram import plot_dendrogram
 

@@ -1,5 +1,5 @@
 from .ml_models import Autoencoder
-from cfg  import ML_MODEL_DIR
+from utils.cfg import ML_MODEL_DIR
 from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
 import torch
