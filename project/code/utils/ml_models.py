@@ -5,7 +5,8 @@ import numpy as np
 from sklearn.preprocessing import StandardScaler
 import os
 import joblib 
-
+import csv
+import matplotlib.pyplot as plt
 #this line is used to have the device set automatically upon import!
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -319,13 +320,13 @@ def train_conditional_autoencoder(
 
 # Calculation/Fetching Method for categoral Autoencoders
 
-def get_category_scalers_models(category_dict,df):
+def get_category_scalers_models(category_dict,df,save_folder):
     scalers={}
     latent_models={}
     for cname, ccols in category_dict.items():
         print(f"\n== Fitting 2D autoencoder for category: {cname} ==")
-        save_path_model = f"best_autoencoder_{cname}.pt"
-        save_path_scaler = f"scaler_{cname}.joblib"
+        save_path_model = f"{save_folder}/best_autoencoder_{cname}.pt"
+        save_path_scaler = f"{save_folder}/scaler_{cname}.joblib"
 
         if not os.path.exists(save_path_model):
             data = df[ccols].dropna().values.astype(np.float32)
@@ -334,7 +335,27 @@ def get_category_scalers_models(category_dict,df):
             data_scaled = scaler.fit_transform(data).astype(np.float32)
             scalers[cname] = scaler
 
-            model = train_autoencoder_2d(data_scaled, save_path_model)
+            model,(train_losses, val_losses) = train_autoencoder_2d(data_scaled, save_path=save_path_model,ModelClass=Autoencoder)
+            losses_path = os.path.join(os.path.dirname(save_path_model), f"losses_{cname}.csv")
+            with open(losses_path, "w", newline="") as f:
+                writer = csv.writer(f)
+                writer.writerow(["epoch", "train_loss", "val_loss"])
+                for i, (tr, va) in enumerate(zip(train_losses, val_losses)):
+                    writer.writerow([i+1, tr, va])
+
+            
+            # Plot losses and save
+            plt.figure()
+            plt.plot(train_losses, label="Train loss")
+            plt.plot(val_losses, label="Validation loss")
+            plt.xlabel("Epoch")
+            plt.ylabel("Loss")
+            plt.title(f"Loss curves: {cname}")
+            plt.legend()
+            plt.tight_layout()
+            plot_path = os.path.join(os.path.dirname(save_path_model), f"losses_{cname}.png")
+            plt.savefig(plot_path, format="png", dpi=300)
+            plt.close()
 
             torch.save(model.state_dict(), save_path_model)  # save weights only
             joblib.dump(scaler, save_path_scaler)
