@@ -3,6 +3,7 @@ from utils.utils import load_data_to_dataframe
 
 ROOT_DIR   = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DATA_DIR   = os.path.join(ROOT_DIR, "data")
+ML_MODEL_DIR = os.path.join(DATA_DIR, "trained_models")
 OUTPUT_DIR = os.path.join(ROOT_DIR, "out")
 
 # Use whatever dataframe you want
