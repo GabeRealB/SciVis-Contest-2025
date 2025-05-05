@@ -1,0 +1,15 @@
+import os
+from utils.utils import load_data_to_dataframe
+
+ROOT_DIR   = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+DATA_DIR   = os.path.join(ROOT_DIR, "data")
+OUTPUT_DIR = os.path.join(ROOT_DIR, "out")
+
+# Use whatever dataframe you want
+dataframe = load_data_to_dataframe(os.path.join(DATA_DIR, "Dataset-kmeans-5000.txt"))
+
+def out(file):
+    return os.path.join(OUTPUT_DIR, file)
+
+def data(file):
+    return os.path.join(DATA_DIR, file)

@@ -1,6 +1,5 @@
 import pandas as pd
 import numpy as np
-from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
 import os
 
@@ -101,68 +100,3 @@ def normalize(df):
         columns=df.columns,
         index=df.index
     )
-
-
-# This function is used to create a new dataset file with clustered data
-def simplify_data(df, k, algorithm='kmeans'):
-
-    # Test if given algorithm is supported
-    supported_algorithms = ['kmeans']
-    if algorithm not in supported_algorithms:
-        raise ValueError(f"'{algorithm}' is not supported.")
-
-    numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
-    df = df[numeric_cols].fillna(df.mean())
-
-    if algorithm == 'kmeans':
-        clusterer = KMeans(n_clusters=k, random_state=42, n_init=10)
-        cluster_labels = clusterer.fit_predict(df)
-
-        centers = []
-
-        for i in range(k):
-            cluster_points = df[cluster_labels == i]
-            center = clusterer.cluster_centers_[i]
-
-            distances = np.linalg.norm(cluster_points - center, axis=1)
-            closest_index = np.argmin(distances)
-            centers.append(cluster_points.iloc[closest_index])
-
-    else:
-        centers = []
-
-    # Simplify the data frame
-    simplified_df = pd.DataFrame(centers, columns=df.columns)
-
-    # Save the data frame to a file
-    filename = out(f"Dataset-{algorithm}-{k}.txt")
-    simplified_df.to_csv(filename, sep='\t', index=False)
-
-    print(f"Simplified data frame with {k} clusters was successfully stored in '{filename}'.")
-
-    return simplified_df
-
-
-ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-DATA_DIR   = os.path.join(ROOT_DIR, "data")
-OUTPUT_DIR = os.path.join(ROOT_DIR, "out")
-
-def test():
-    with open(os.path.join(DATA_DIR, "test.txt"), 'w') as file:
-        pass
-
-# Dataframes
-def get_data_frame():
-    return load_data_to_dataframe(os.path.join(DATA_DIR, "Dataset.txt"))
-
-def get_head_data_frame(count=5000):
-    return get_data_frame().head(count)
-
-def get_clustered_data_frame():
-    return load_data_to_dataframe(os.path.join(DATA_DIR, "Dataset-5000.txt"))
-
-# Use whatever dataframe you want
-dataframe = get_clustered_data_frame()
-
-def out(file):
-    return os.path.join(OUTPUT_DIR, file)
