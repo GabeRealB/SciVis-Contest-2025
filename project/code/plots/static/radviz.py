@@ -1,15 +1,9 @@
-import os
 from typing import List
-
-import pandas as pd
+from utils.utils import *
 import matplotlib.pyplot as plt
 
-import cfg
-
-
-
 def radviz(features: List[str], limits: dict[str, tuple[float, float]], title: str, filename: str) -> None:
-    df = cfg.df()[features]
+    df = dataframe[features]
     
     min_row = df.min()
     max_row = df.max()
@@ -31,7 +25,7 @@ def radviz(features: List[str], limits: dict[str, tuple[float, float]], title: s
     ax.axis("off")
     plt.title(title)
     plt.legend().remove()
-    plt.savefig(os.path.join(cfg.OUTPUT_DIR, filename + ".png"))
+    plt.savefig(out(filename) + ".png")
     plt.close()
 
 
