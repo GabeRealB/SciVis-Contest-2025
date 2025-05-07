@@ -10,12 +10,14 @@ import matplotlib.colors as mcolors
 from sklearn.preprocessing import minmax_scale
 
 import cfg
+from utils.algorithms import radviz_optimal_ft_order
 
 
 
 def radviz(
     df: pd.DataFrame,
-    colored_feature: str = None,                         # feature used for color encoded dots (if none, all dots are blue)                     
+    colored_feature: str = None,                         # feature used for color encoded dots (if none, all dots are blue)
+    optimize_order: bool = False,                        # whether to use TSP to optimize the feature ordering
     dot_size: int = 1,
     dot_opacity: float = 1.0,
     limits: dict[str, tuple[float, float]] | str = None, # range for each feature used for normalization (or "percentage" if all features in [0,100])
@@ -26,6 +28,8 @@ def radviz(
     features = list(df.columns)
     if colored_feature:
         features.remove(colored_feature)
+    if optimize_order:
+        features = radviz_optimal_ft_order(df[features])
     num_fts = len(features)
 
     # if all features are percentage values...
