@@ -1,4 +1,3 @@
-import os
 import math
 from typing import List
 
@@ -9,7 +8,7 @@ import matplotlib.cm as cm
 import matplotlib.colors as mcolors
 from sklearn.preprocessing import minmax_scale
 
-import cfg
+from utils.utils import *
 from utils.algorithms import radviz_optimal_ft_order
 
 
@@ -126,8 +125,9 @@ def radviz(
         plt.title(title)
     
     if filename:
-        plt.savefig(os.path.join(cfg.OUTPUT_DIR, filename + ".png"))
+        plt.savefig(out(filename) + ".png")
     else:
         plt.show()
 
     plt.close()
+
