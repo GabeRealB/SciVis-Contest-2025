@@ -53,7 +53,7 @@ app.layout = html.Div([
             {"label": ft, "value": ft}
             for ft in list(df.columns)
         ],
-        value="hardness(Vickers)",
+        value=None,
         clearable=True
     ),
     dcc.Checklist(
