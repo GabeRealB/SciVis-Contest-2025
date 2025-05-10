@@ -64,6 +64,15 @@ app.layout = html.Div([
         step = 1,
         value = 2,
     ),
+    html.Label("Dot Opacity:"),
+    dcc.Slider(
+        id="radviz-in-dot-opacity",
+        min = 0.01,
+        max = 1.0,
+        step = 0.01,
+        value = 1.0,
+        marks = {i / 100.0: (str(i) + "%" if i % 5 == 0 else "") for i in range(1, 101, 1)}
+    ),
     dcc.Checklist(
         id="radviz-in-optimize-order",
         options=[
@@ -84,15 +93,17 @@ app.layout = html.Div([
     Input("radviz-in-feature-category", "value"),
     Input("radviz-in-colored-feature", "value"),
     Input("radviz-in-dotsize", "value"),
+    Input("radviz-in-dot-opacity", "value"),
     Input("radviz-in-optimize-order", "value")
 )
-def update_radviz(dataset, feature_category, colored_feature, dot_size, optimize_order):
+def update_radviz(dataset, feature_category, colored_feature, dot_size, dot_opacity, optimize_order):
     fig = radviz(
         df if dataset=="all" else df_reduced,
         ft_categories[feature_category],
         colored_feature = colored_feature,
         optimize_order = len(optimize_order) > 0,
         dot_size = dot_size,
+        dot_opacity = dot_opacity,
         limits = "percentage"
     )
 
