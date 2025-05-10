@@ -56,6 +56,14 @@ app.layout = html.Div([
         value=None,
         clearable=True
     ),
+    html.Label("Dot Size:"),
+    dcc.Slider(
+        id="radviz-in-dotsize",
+        min = 1,
+        max = 10,
+        step = 1,
+        value = 2,
+    ),
     dcc.Checklist(
         id="radviz-in-optimize-order",
         options=[
@@ -75,14 +83,16 @@ app.layout = html.Div([
     Input("radviz-in-dataframe", "value"),
     Input("radviz-in-feature-category", "value"),
     Input("radviz-in-colored-feature", "value"),
+    Input("radviz-in-dotsize", "value"),
     Input("radviz-in-optimize-order", "value")
 )
-def update_radviz(dataset, feature_category, colored_feature, optimize_order):
+def update_radviz(dataset, feature_category, colored_feature, dot_size, optimize_order):
     fig = radviz(
         df if dataset=="all" else df_reduced,
         ft_categories[feature_category],
         colored_feature = colored_feature,
         optimize_order = len(optimize_order) > 0,
+        dot_size = dot_size,
         limits = "percentage"
     )
 
