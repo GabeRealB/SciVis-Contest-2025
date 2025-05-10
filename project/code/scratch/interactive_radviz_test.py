@@ -21,6 +21,7 @@ df_reduced = df[::60]
 
 ft_categories = utils.get_categories(df)
 ft_categories["Chemistry (without Al)"] = [i for i in ft_categories["Chemistry"] if i != "Al"]
+ft_categories["Chemistry (without Al, order manually optimized)"] = ["Si", "Ni", "Cu", "Ti", "Zn", "Mg", "Cr", "Mn", "Zr", "V", "Fe"]
 ft_categories["Some Properties"] = ["CSC", "YS(MPa)", "hardness(Vickers)", "Density(g/cm3)", "Volume(m3/mol)", "El.conductivity(S/m)"]
 
 app = dash.Dash(__name__)
@@ -105,7 +106,12 @@ def update_radviz(dataset, feature_category, colored_feature, dot_size, dot_opac
 
     limits = None
 
-    if feature_category in ["Inputs", "Chemistry", "Chemistry (without Al)"]:
+    if feature_category in [
+        "Inputs", 
+        "Chemistry", 
+        "Chemistry (without Al)",
+        "Chemistry (without Al, order manually optimized)"
+    ]:
         limits = "percentage"
 
     fig = radviz(
