@@ -103,6 +103,11 @@ def update_radviz(dataset, feature_category, colored_feature, dot_size, dot_opac
     if colored_feature:
         all_fts.append(colored_feature)
 
+    limits = None
+
+    if feature_category in ["Inputs", "Chemistry", "Chemistry (without Al)"]:
+        limits = "percentage"
+
     fig = radviz(
         df[all_fts] if dataset=="all" else df_reduced[all_fts],
         fts,
@@ -110,7 +115,7 @@ def update_radviz(dataset, feature_category, colored_feature, dot_size, dot_opac
         optimize_order = len(optimize_order) > 0,
         dot_size = dot_size,
         dot_opacity = dot_opacity,
-        limits = "percentage"
+        limits = limits 
     )
 
     return fig
