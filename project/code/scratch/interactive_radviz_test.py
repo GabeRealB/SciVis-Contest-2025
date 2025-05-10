@@ -22,10 +22,11 @@ app.layout = html.Div([
     dcc.Dropdown(
         id="radviz-in-colored-feature",
         options=[
-            {"label": "hardness(Vickers)", "value": "hardness(Vickers)"}
+            {"label": ft, "value": ft}
+            for ft in list(cfg.dataframe.columns)
         ],
         value="hardness(Vickers)",
-        clearable=False
+        clearable=True
     ),
     dcc.Graph(
         id="radviz-out-graph",
