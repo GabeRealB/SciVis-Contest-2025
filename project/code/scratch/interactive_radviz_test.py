@@ -41,6 +41,13 @@ app.layout = html.Div([
         value="hardness(Vickers)",
         clearable=True
     ),
+    dcc.Checklist(
+        id="radviz-in-optimize-order",
+        options=[
+            {"label": "Optimize Feature Order with TSP heuristics", "value": "optimize"}
+        ],
+        value=[]
+    ),
     dcc.Graph(
         id="radviz-out-graph",
     )
@@ -51,13 +58,15 @@ app.layout = html.Div([
 @app.callback(
     Output("radviz-out-graph", "figure"),
     Input("radviz-in-feature-category", "value"),
-    Input("radviz-in-colored-feature", "value")
+    Input("radviz-in-colored-feature", "value"),
+    Input("radviz-in-optimize-order", "value")
 )
-def update_radviz(feature_category, colored_feature):
+def update_radviz(feature_category, colored_feature, optimize_order):
     fig = radviz(
         cfg.dataframe,
         ft_categories[feature_category],
         colored_feature = colored_feature,
+        optimize_order = len(optimize_order) > 0,
         limits = "percentage"
     )
 
