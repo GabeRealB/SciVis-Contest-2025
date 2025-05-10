@@ -4,6 +4,11 @@ import warnings
 warnings.filterwarnings("ignore")
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+
+import dash
+from dash import dcc, html
+
+
 import utils.cfg as cfg
 import utils.utils as utils
 
@@ -19,4 +24,13 @@ fig = radviz(
     title = "Input Parameters (Color Encoded Hardness)"
 )
 
-fig.show()
+app = dash.Dash(__name__)
+
+app.layout = html.Div([
+    dcc.Graph(
+        id="radviz",
+        figure=fig
+    )
+])
+
+app.run(debug=True)
