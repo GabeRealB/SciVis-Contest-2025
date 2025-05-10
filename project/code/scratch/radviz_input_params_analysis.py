@@ -15,14 +15,31 @@ from plots.static.radviz import radviz
 
 df = utils.load_data_to_dataframe()
 df["id"] = range(len(df)) # add row id
-df["color"] = range(len(df)) # add color id
-subset = df.iloc[0:len(df)]
+df["color"] = [0]*len(df) # add color id
+
+count = len(df) 
+
+subset = df.iloc[0:count]
+
+colors = [0]
+c = 0
+steps = 0 
+for i in range(1, count):
+    if subset.at[i, "KS1295[%]"] > subset.at[i - 1, "KS1295[%]"]:
+        steps += 1
+    if steps == 8:
+        steps = 0
+        c += 1
+    colors.append(c)
+
+subset["color"] = colors
 
 radviz(
     subset[["KS1295[%]", "6082[%]", "2024[%]", "bat-box[%]", "3003[%]", "4032[%]", "color"]],
     limits="percentage",
     colored_feature = "color",
-    dot_opacity = 0.1,
+    dot_opacity = 1,
+    dot_size = 1,
     title = "Input Parameters"
 )
 
@@ -37,7 +54,7 @@ norm = plt.Normalize(subset["color"].min(), subset["color"].max())
 cmap = plt.cm.viridis
 
 for ax, col in zip(axes, columns):
-    sc = ax.scatter(subset["id"], subset[col], c=subset["color"], cmap=cmap, norm=norm, s=1, alpha=0.1)
+    sc = ax.scatter(subset["id"], subset[col], c=subset["color"], cmap=cmap, norm=norm, s=10, alpha=1)
     ax.set_ylabel(col)
     ax.grid(True)
 
