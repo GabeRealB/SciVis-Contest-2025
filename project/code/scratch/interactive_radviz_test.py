@@ -1,6 +1,7 @@
 import sys
 import os
 import warnings
+import copy
 warnings.filterwarnings("ignore")
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -96,9 +97,15 @@ app.layout = html.Div([
     Input("radviz-in-optimize-order", "value")
 )
 def update_radviz(dataset, feature_category, colored_feature, dot_size, dot_opacity, optimize_order):
+    fts = ft_categories[feature_category]
+    all_fts = copy.deepcopy(fts)
+
+    if colored_feature:
+        all_fts.append(colored_feature)
+
     fig = radviz(
-        df if dataset=="all" else df_reduced,
-        ft_categories[feature_category],
+        df[all_fts] if dataset=="all" else df_reduced[all_fts],
+        fts,
         colored_feature = colored_feature,
         optimize_order = len(optimize_order) > 0,
         dot_size = dot_size,
