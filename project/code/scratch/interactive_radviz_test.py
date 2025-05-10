@@ -16,9 +16,22 @@ from plots.dynamic.radviz import radviz
 
 
 
+ft_categories = utils.get_categories(cfg.dataframe)
+ft_categories["Chemistry (without Al)"] = [i for i in ft_categories["Chemistry"] if i != "Al"]
+ft_categories["Some Properties"] = ["CSC", "YS(MPa)", "hardness(Vickers)", "Density(g/cm3)", "Volume(m3/mol)", "El.conductivity(S/m)", "Si"]
+
 app = dash.Dash(__name__)
 
 app.layout = html.Div([
+    dcc.Dropdown(
+        id="radviz-in-feature-category",
+        options=[
+            {"label": cat, "value": cat}
+            for cat in ft_categories.keys()
+        ],
+        value="Inputs",
+        clearable=False
+    ),
     dcc.Dropdown(
         id="radviz-in-colored-feature",
         options=[
@@ -37,12 +50,13 @@ app.layout = html.Div([
 
 @app.callback(
     Output("radviz-out-graph", "figure"),
+    Input("radviz-in-feature-category", "value"),
     Input("radviz-in-colored-feature", "value")
 )
-def update_radviz(colored_feature):
+def update_radviz(feature_category, colored_feature):
     fig = radviz(
         cfg.dataframe,
-        utils.get_categories(cfg.dataframe)["Inputs"],
+        ft_categories[feature_category],
         colored_feature = colored_feature,
         limits = "percentage"
     )
