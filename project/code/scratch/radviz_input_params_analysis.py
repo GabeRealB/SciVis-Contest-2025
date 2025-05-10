@@ -17,15 +17,16 @@ df = utils.load_data_to_dataframe()
 df["id"] = range(len(df)) # add row id
 df["color"] = [0]*len(df) # add color id
 
-count = len(df) 
+count = 46376 
 
 subset = df.iloc[0:count]
 
+coloring = "6082[%]"
 colors = [0]
 c = 0
 steps = 0 
 for i in range(1, count):
-    if subset.at[i, "KS1295[%]"] > subset.at[i - 1, "KS1295[%]"]:
+    if subset.at[i, coloring] > subset.at[i - 1, coloring]:
         steps += 1
     if steps == 8:
         steps = 0
@@ -39,7 +40,7 @@ radviz(
     limits="percentage",
     colored_feature = "color",
     dot_opacity = 1,
-    dot_size = 1,
+    dot_size = 5,
     title = "Input Parameters"
 )
 
