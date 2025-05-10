@@ -114,4 +114,4 @@ def radviz(
         xaxis=dict(constrain="domain", visible=False)
     )
 
-    fig.show()
+    return fig

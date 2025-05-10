@@ -11,10 +11,12 @@ from plots.dynamic.radviz import radviz
 
 
 
-radviz(
+fig = radviz(
     cfg.dataframe,
     utils.get_categories(cfg.dataframe)["Inputs"],
     colored_feature = "hardness(Vickers)",
     limits = "percentage",
     title = "Input Parameters (Color Encoded Hardness)"
 )
+
+fig.show()
