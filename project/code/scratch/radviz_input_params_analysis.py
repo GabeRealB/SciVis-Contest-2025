@@ -14,14 +14,21 @@ from plots.static.radviz import radviz
 
 df = utils.load_data_to_dataframe()
 df["id"] = range(len(df)) # add row id
+first = df.iloc[0]
+last = df.iloc[-1]
+subset = df.iloc[0:len(df)]
+subset.loc[len(subset)] = first
+subset.loc[len(subset)] = last
 
 radviz(
-    df[["KS1295[%]", "6082[%]", "2024[%]", "bat-box[%]", "3003[%]", "4032[%]", "id"]],
+    subset[["KS1295[%]", "6082[%]", "2024[%]", "bat-box[%]", "3003[%]", "4032[%]", "id"]],
     limits="percentage",
     colored_feature = "id",
     dot_opacity = 0.1,
     title = "Input Parameters"
 )
+
+subset = subset.iloc[:-2]
 
 # List of columns to plot
 columns = ["KS1295[%]", "6082[%]", "2024[%]", "bat-box[%]", "3003[%]", "4032[%]"]
@@ -34,7 +41,7 @@ norm = plt.Normalize(df["id"].min(), df["id"].max())
 cmap = plt.cm.viridis
 
 for ax, col in zip(axes, columns):
-    sc = ax.scatter(df["id"], df[col], c=df["id"], cmap=cmap, norm=norm, s=1, alpha=0.1)
+    sc = ax.scatter(subset["id"], subset[col], c=subset["id"], cmap=cmap, norm=norm, s=1, alpha=0.1)
     ax.set_ylabel(col)
     ax.grid(True)
 
