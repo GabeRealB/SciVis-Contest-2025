@@ -9,7 +9,6 @@ import dash
 from dash import dcc, html, Output, Input
 
 
-import utils.cfg as cfg
 import utils.utils as utils
 
 from plots.dynamic.radviz import radviz
