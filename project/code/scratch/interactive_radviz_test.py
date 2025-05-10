@@ -16,13 +16,26 @@ from plots.dynamic.radviz import radviz
 
 
 
-ft_categories = utils.get_categories(cfg.dataframe)
+df = utils.load_data_to_dataframe()
+df_reduced = df[::60]
+
+ft_categories = utils.get_categories(df)
 ft_categories["Chemistry (without Al)"] = [i for i in ft_categories["Chemistry"] if i != "Al"]
 ft_categories["Some Properties"] = ["CSC", "YS(MPa)", "hardness(Vickers)", "Density(g/cm3)", "Volume(m3/mol)", "El.conductivity(S/m)", "Si"]
 
 app = dash.Dash(__name__)
 
 app.layout = html.Div([
+    html.Label("Dataset:"),
+    dcc.Dropdown(
+        id="radviz-in-dataframe",
+        options=[
+            {"label": "All Datapoints", "value": "all"},
+            {"label": "Reduced (only every 60th datapoint)", "value": "reduced"}
+        ],
+        value="reduced",
+        clearable = False
+    ),
     html.Label("Feature Category:"),
     dcc.Dropdown(
         id="radviz-in-feature-category",
@@ -38,7 +51,7 @@ app.layout = html.Div([
         id="radviz-in-colored-feature",
         options=[
             {"label": ft, "value": ft}
-            for ft in list(cfg.dataframe.columns)
+            for ft in list(df.columns)
         ],
         value="hardness(Vickers)",
         clearable=True
@@ -59,13 +72,14 @@ app.layout = html.Div([
 
 @app.callback(
     Output("radviz-out-graph", "figure"),
+    Input("radviz-in-dataframe", "value"),
     Input("radviz-in-feature-category", "value"),
     Input("radviz-in-colored-feature", "value"),
     Input("radviz-in-optimize-order", "value")
 )
-def update_radviz(feature_category, colored_feature, optimize_order):
+def update_radviz(dataset, feature_category, colored_feature, optimize_order):
     fig = radviz(
-        cfg.dataframe,
+        df if dataset=="all" else df_reduced,
         ft_categories[feature_category],
         colored_feature = colored_feature,
         optimize_order = len(optimize_order) > 0,
