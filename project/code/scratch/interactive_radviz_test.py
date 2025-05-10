@@ -23,6 +23,7 @@ ft_categories["Some Properties"] = ["CSC", "YS(MPa)", "hardness(Vickers)", "Dens
 app = dash.Dash(__name__)
 
 app.layout = html.Div([
+    html.Label("Feature Category:"),
     dcc.Dropdown(
         id="radviz-in-feature-category",
         options=[
@@ -32,6 +33,7 @@ app.layout = html.Div([
         value="Inputs",
         clearable=False
     ),
+    html.Label("Colored Feature:"),
     dcc.Dropdown(
         id="radviz-in-colored-feature",
         options=[
