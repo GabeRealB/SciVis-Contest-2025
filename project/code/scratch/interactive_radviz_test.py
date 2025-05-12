@@ -95,6 +95,7 @@ app.layout = html.Div([
     ),
     dcc.Graph(
         id="radviz-out-graph",
+        style={"width": "100%", "height": "80vh"}
     )
 ])
 
