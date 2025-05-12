@@ -15,6 +15,7 @@ def radviz(
     features: List[str],
     colored_feature: str = None,
     optimize_order: bool = False,
+    corr_dist: bool = False,
     dot_size: int = 2,
     dot_opacity: float = 1.0,
     limits: dict[str, tuple[float, float]] | str = None,
@@ -53,6 +54,21 @@ def radviz(
     
     # calculate feature positions
     angles = [math.tau * (i / num_fts) for i in range(num_fts)]
+    
+    if corr_dist:
+        # calculate angles according to correlation distances
+        correlation_matrix = df[features].corr()
+        distance_matrix = 1.0 - correlation_matrix.values
+        
+        # extract superdiagonal and append distance from last to first element (to complete circle)
+        distances = distance_matrix[np.arange(len(distance_matrix) - 1), np.arange(1, len(distance_matrix))]
+        distances = np.insert(distances, len(distances), distance_matrix[0, len(distances)])
+        distances /= distances.sum() # normalize distances
+        distances = np.cumsum(distances) # calculate cummulative distances
+        
+        angles = np.zeros_like(distances)
+        angles[1:] = distances[:-1] * math.tau # calculate angles (with correct shifting)
+
     ft_pos = pd.DataFrame({
         ft: [math.cos(t), math.sin(t)] for ft, t in zip(features, angles)
     }, index=["x", "y"]).T
