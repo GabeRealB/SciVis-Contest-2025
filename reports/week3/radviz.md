@@ -16,6 +16,8 @@
 * interactive selection of dot size and opacity
 * interactively choose whether to algorithmically optimize feature order with TSP
 
+![](interactive-radviz_screenshot.png)
+
 
 #### Main Problems
 
