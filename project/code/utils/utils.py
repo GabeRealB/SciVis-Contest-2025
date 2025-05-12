@@ -1,7 +1,7 @@
 import pandas as pd
 import numpy as np
-import os,sys
-
+from sklearn.preprocessing import StandardScaler
+import os
 
 def load_data_to_dataframe(filepath=None, encoding="latin-1", load_from_textfile_ovverride=False):
     """
@@ -89,16 +89,29 @@ def get_categories(df):
         "Technical thermal expansion (1/K)(20.0-300.0°C)"
     ]
 
+    existing_columns = set(df.columns)
+
+    filtered_input_cols = [col for col in input_cols if col in existing_columns]
+    filtered_chem_cols = [col for col in chem_cols if col in existing_columns]
+    filtered_property_cols = [col for col in property_cols if col in existing_columns]
+
     category_dict = {
-        "Inputs": input_cols,
-        "Chemistry": chem_cols,
+        "Inputs": filtered_input_cols,
+        "Chemistry": filtered_chem_cols,
         "Microstructure": micro_cols,
-        "Properties": property_cols,
+        "Properties": filtered_property_cols,
     }
+
     return category_dict
 
-def get_subset_df(df,num_rows=5000):
-    return df.head(50000)
+
+def normalize(df):
+    return pd.DataFrame(
+        StandardScaler().fit_transform(df.copy()),
+        columns=df.columns,
+        index=df.index
+    )
+
 
 def get_categories_finer(df):
     """Get mappings for semantically connected column categories and finer subcategories with explanations."""
