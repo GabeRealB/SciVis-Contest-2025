@@ -6,6 +6,7 @@
 * reimplemented **RadViz** in **plotly**
 * embedded in **dash**-App
 * made **clustered data** available to **RadViz**
+* implemented feature anchor placement according to pearson correlation
 
 
 #### Current Feature Progress
@@ -15,8 +16,24 @@
 * interactive selection of color encoded feature
 * interactive selection of dot size and opacity
 * interactively choose whether to algorithmically optimize feature order with TSP
+* interactively choose whether to use correlation to place feature anchors
 
-![](interactive-radviz_screenshot.png)
+##### Interactive Version
+
+![](interactive-radviz_screenshot_normal.png)
+
+##### Compared to Static Version (From Last Week)
+
+![](../week2/properties_ks1295.png)
+
+
+#### Anchor Placement with Correlation
+
+![](interactive-radviz_screenshot_corr.png)
+
+##### Correlation Matrix for Comparison
+
+![](../week2/corr_properties_ks1295.png)
 
 
 #### Main Problems
@@ -28,7 +45,6 @@
 
 #### Missing Features (hopefully coming next week)
 
-* option for automatically arranging features with distance proportional to correlation
 * option for dragging anchor points of features around freely
 
 
