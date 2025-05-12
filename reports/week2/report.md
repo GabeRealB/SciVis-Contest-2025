@@ -1,5 +1,177 @@
+# Woche 2: Nochmal Daten anschauen, zielorientierter
 
-# Clustering improvements
+## RadViz
+
+### Main Changes
+* created own RadViz implementation to add desired features that were missing in libraries
+* enhanced performance drastically by optimizing projection of datapoints into RadViz space
+    - will possibly help when using interactive elements
+
+### Color encoding of datapoints
+* added color encoding of datapoints based on a selected feature
+* this provides deeper insights into the properties of the projected datapoints
+
+For example, this is the RadViz diagram for the input parameters from last week (pretty useless):
+![](radviz_input.png)
+
+But when using color encoded points (here for example, based on hardness), we get some valuable insights.
+In this case we obtain an overview of how the input parameters impact a specific feature (here: hardness):
+
+![](radviz_input_hardness.png)
+
+The observation from above can also be confirmed using a correlation matrix:
+![](corr_input_hardness.png)
+
+### Algorithmically optimized feature arrangement
+
+#### Basic approach
+
+There are various algorithmic approaches to optimize feature arrangement in a RadViz diagrams.
+This is useful, because the order of the features in a RadViz diagram has a huge impact of the quality of the visualization (good clusters etc.).
+
+Our first idea:
+* goal: want to have strongly correlated features adjacent in the RadViz diagram
+* interpret the feature points in the RadViz diagram as nodes of a complete graph
+* use edge weights based on the feature correlations (here: Pearson)
+* exact formula: <code>weight = 1 - correlation</code>
+* solve the Travelling salesman problem
+* this yields an "optimal" circular route visiting all nodes (features) exactly once
+* with the above formular the total correlation on this route is maximized
+* route = RadViz order for the features
+
+#### Unoptimized order
+![](composition.png)
+
+#### Manually optimized order
+![](composition_order-manual.png)
+
+#### Order optimized with TSP heuristics
+![](composition_order-algorithm.png)
+
+### Additional demos
+
+#### Composition vs. Hardness
+
+![](composition_hardness.png)
+![](corr_composition_hardness.png)
+
+#### Properties vs. Si content
+
+![](properties_si.png)
+![](properties_si_optimized.png)
+![](corr_properties_si.png)
+
+#### Properties vs. KS1295 scrap input
+![](properties_ks1295.png)
+![](corr_properties_ks1295.png)
+
+## Ziele aus dem Contest zusammengefasst
+
+#### Task 1
+
+    - Wechselwirkungen der Parameter global erfassen
+
+    - Übersicht über Materialkandidaten entwickeln
+    -> Dimreduktion, Korrelation EIN und AUS, Sensitivität EIN und AUS
+    
+    Explorative Visualisierung: Vergleich und Erkunden Materialkandidaten hinsichtlich Mikrostruktur-Zusammensetzungseigenschaften
+
+#### Task 2:
+
+    Entwicklung und Anwendung interaktiver, explorativer Werkzeuge zur visuellen Steuerung des Optimierungsprozesses.
+
+    Tools, die das Verständnis für die Ausrichtung und Entscheidungswege der Optimierung fördern.
+    Forschungsschwerpunkte: Analyse der Sensitivität der Eingabedaten gegenüber Ausgabedaten, Untersuchung von Stabilität und Volatilität verschiedener Ergebnisbereiche in Bezug auf ihre Eingaben
+
+## Revisit Reduktion
+
+### AE Latent Space Matrix mit Attributsfärbung
+
+AE Embedding aller Outputparameter
+![alt text](../../project/out/autoencoder_plots/Embedding_2D_ALL.png)
+Output Matrizen 
+8D AE+PCA -> 2D
+![alt text](image.png) 
+3D AE
+![alt text](../../project/out/autoencoder_plots/all_properties_matrix_3dlatent.png)
+
+### Evaluation mit vollständigerer Methodik
+
+    Trustworthiness               :   | Fraction of local neighborhoods in original space preserved in the embedding (1=perfect).
+    Continuity                    :   | Fraction of neighborhoods in the embedding that exist in original space (1=perfect).
+    KNN Preservation              :   | Average fraction of nearest neighbors preserved between the spaces (1=all preserved).
+    Distance correlation          :   | Pearson correlation between all pairwise distances (1=perfect global structure preservation).
+    Spearman distance correlation :   | Spearman (rank-based) correlation between pairwise distances (robust to scaling).
+    Reconstruction MSE            :   | Mean squared error between original and reconstructed data (lower is better).
+    Reconstruction R^2            :   | Coefficient of determination for reconstruction (1 is perfect).
+
+
+![alt text](image-1.png)
+![alt text](image-2.png)
+### UMAP Clustering mit mehr Parametern
+folgt, gab teilweise CLusterbildung aber Performanceprobleme
+## Sensitivitätsanalyse
+
+### Normierte Mutual Information (NMI)
+
+- verschiedene Mlichkeiten der Normierung
+
+
+Arithmetisches Mittel:
+    
+    MI(X,Y)/0.5(H(X)+H(Y))
++: proportion der durchschnittlichen Unsicherheit erklärt
+
+Geometrisches Mittel:
+    
+    MI(X,Y)/sqrt(H(X)H(Y))
++: Skalierungsinvariante Überlappung
+Joint Entropy:
+    
+    MI(X,Y)/H(H,Y)
+Proportion der gemeinsamen Entropie erklärt
+
+Min und Max Entropy:
+    
+    MI(X,Y)/min(H(X),H(Y))
+
+1 nur, wenn komplett erklärt durch andere variable
+
+
+Interpretation:
+0 -> independent
+<<1 -> schwacher Zusammenhang
+0.4-0.6 -> Mittelstarker Zusammenhang
+approx. 1: Starker Zusammenhang, kausaler Zusammenhang (oder statistisches Artefakt!)
+
+### Volatilität
+
+Mit Binning der Parameter: Aufteilung in Regionen um diskrete Regionen zu haben, dann kann man Informationstheoretische Funktionen anwenden
+
+Hier: wir benutzen Binning um bedingte Gruppen zu schaffen!
+
+Methode: Aufteilung der Eingangsparameter in Bins und Standardabweichng der Ausgangswerte berechnen (über Label der Bins die mit den Output Daten verbunden sind (durch die Zeile)) -> Damit ein Standardabweichungswert per Bin
+Durchschnitt als durchschnittliche bedingte Volatilität
+
+"Wie stark streut die Output-Variable typischerweise, wenn man die Input-Variable kennt und nach Wertebereichen aufteilt?"
+Interpretation: kleiner Wert: Output gut vorhersehbar, großer Wert: Output hat viel Streuung
+
+Plots:
+(Zuerst HTML Matrix zeigen!)
+
+![alt text](image-3.png)
+
+
+
+Stress, kombination mehrerer EIngabeparameter
+
+Sensitivitätsbins wo man einzelne variablen zusammen varriiert? gleich wie sens von 2 zusammen!
+wir koennen alle kombinationen nehmen: 111111 = 2^6 = 64 Kombinationen 
+Oder auch bins:
+
+zusammenbringen: listen mit radarbuttons fuer kandidatensuche, markierungen an Inputplot in welche Richting sensitiv, positiv, negativ, wie volatil
+
+## Clustering improvements
 
 I improved the already existing clustering algorithm (K-Means) and added 2 more (DBSCAN and random sample). The DBSCAN clusters have not been computed yet.
 
@@ -8,7 +180,7 @@ I also started comparing the different results.
 ## Other improvements
 I improved the project structure, to utilize the new data.
 
-# K-Means 50
+## K-Means 50
 
 ===== DATAFRAME ANALYSE =====
 Anzahl der Datenpunkte: 50
@@ -159,7 +331,7 @@ Durchschnitt pro Feature:
 Durchschnittliche euklidische Distanz zwischen den Punkten: 956761.9422
 Minimale Distanz: 83998.3115
 Maximale Distanz: 3428017.3536
-# K-Means 5000
+## K-Means 5000
 
 ===== DATAFRAME ANALYSE =====
 Anzahl der Datenpunkte: 5000
@@ -310,7 +482,7 @@ Durchschnitt pro Feature:
 Durchschnittliche euklidische Distanz zwischen den Punkten: 850099.4424
 Minimale Distanz: 5032.8479
 Maximale Distanz: 4285775.5835
-# Sample 5000
+## Sample 5000
 
 ===== DATAFRAME ANALYSE =====
 Anzahl der Datenpunkte: 5000
@@ -461,7 +633,7 @@ Durchschnitt pro Feature:
 Durchschnittliche euklidische Distanz zwischen den Punkten: 796721.2029
 Minimale Distanz: 175.0391
 Maximale Distanz: 4029652.9712
-# Sample 50000
+## Sample 50000
 
 ===== DATAFRAME ANALYSE =====
 Anzahl der Datenpunkte: 50000
@@ -612,4 +784,3 @@ Durchschnitt pro Feature:
 Durchschnittliche euklidische Distanz zwischen den Punkten: 789593.0059
 Minimale Distanz: 15.1320
 Maximale Distanz: 4210894.2907
-
