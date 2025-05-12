@@ -18,6 +18,13 @@ from plots.dynamic.radviz import radviz
 
 df = utils.load_data_to_dataframe()
 df_reduced = df[::60]
+df_cluster = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-kmeans-5000.txt"))
+
+dataframes = {
+    "all": df,
+    "reduced": df_reduced,
+    "cluster": df_cluster
+}
 
 ft_categories = utils.get_categories(df)
 ft_categories["Chemistry (without Al)"] = [i for i in ft_categories["Chemistry"] if i != "Al"]
@@ -32,7 +39,8 @@ app.layout = html.Div([
         id="radviz-in-dataframe",
         options=[
             {"label": "All Datapoints", "value": "all"},
-            {"label": "Reduced (only every 60th datapoint)", "value": "reduced"}
+            {"label": "Reduced (only every 60th datapoint)", "value": "reduced"},
+            {"label": "k-means Clustered (5000)", "value": "cluster"}
         ],
         value="reduced",
         clearable = False
@@ -115,7 +123,7 @@ def update_radviz(dataset, feature_category, colored_feature, dot_size, dot_opac
         limits = "percentage"
 
     fig = radviz(
-        df[all_fts] if dataset=="all" else df_reduced[all_fts],
+        dataframes[dataset][all_fts],
         fts,
         colored_feature = colored_feature,
         optimize_order = len(optimize_order) > 0,
