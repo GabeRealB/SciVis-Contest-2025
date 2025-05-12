@@ -18,12 +18,18 @@ from plots.dynamic.radviz import radviz
 
 df = utils.load_data_to_dataframe()
 df_reduced = df[::60]
-df_cluster = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-kmeans-5000.txt"))
+df_kmeans50 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-kmeans-50.txt"))
+df_kmeans5000 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-kmeans-5000.txt"))
+df_sample5000 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-sample-5000.txt"))
+df_sample50000 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-sample-50000.txt"))
 
 dataframes = {
-    "all": df,
-    "reduced": df_reduced,
-    "cluster": df_cluster
+    "all":         df,
+    "reduced":     df_reduced,
+    "kmeans50":    df_kmeans50,
+    "kmeans5000":  df_kmeans5000,
+    "sample5000":  df_sample5000,
+    "sample50000": df_sample50000
 }
 
 ft_categories = utils.get_categories(df)
@@ -38,11 +44,9 @@ app.layout = html.Div([
     dcc.Dropdown(
         id="radviz-in-dataframe",
         options=[
-            {"label": "All Datapoints", "value": "all"},
-            {"label": "Reduced (only every 60th datapoint)", "value": "reduced"},
-            {"label": "k-means Clustered (5000)", "value": "cluster"}
+            {"label": ds, "value": ds} for ds in dataframes.keys()
         ],
-        value="reduced",
+        value="kmeans5000",
         clearable = False
     ),
     html.Label("Feature Category:"),
