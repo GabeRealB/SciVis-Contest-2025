@@ -67,17 +67,34 @@ def radviz(
     projected = pd.DataFrame(projected_norm, columns=["x", "y"])
 
     fig = go.Figure()
+    
+    # draw unit circle
+    fig.add_shape(type="circle",
+        xref="x", yref="y",
+        x0=-1, y0=-1, x1=1, y1=1,
+        line = {
+            "width": 1
+        },
+        line_color="Black",
+        opacity=0.2,
+        layer="below"
+    )
 
     # draw anchor points for the features
     fig.add_trace(
         go.Scatter(
             x = ft_pos["x"], 
             y = ft_pos["y"], 
-            text = features, 
+            text = features,
+            textfont = {
+                "size": 14,
+                "color": "black"
+            },
             textposition = "top center", 
             mode = "markers+text", 
             marker = {
-                "color": "gray"
+                "color": "gray",
+                "size": 10
             },
             hoverinfo = "skip",
             showlegend = False
