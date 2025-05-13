@@ -1,7 +1,7 @@
-## RadViZ
+## RadViz
 
 
-### Trying to Understand Intuition Behind Grid-Like Patter in RadViz Projection
+### Trying to Understand Intuition Behind Grid-Like Pattern in RadViz Projection
 
 
 ![](radviz-analysis_1_radviz.png)
