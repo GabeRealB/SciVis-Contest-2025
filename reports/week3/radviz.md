@@ -1,6 +1,25 @@
 ## RadViZ
 
 
+### Trying to Understand Intuition Behind Grid-Like Patter in RadViz Projection
+
+
+![](radviz-analysis_1_radviz.png)
+![](radviz-analysis_1.png)
+
+![](radviz-analysis_2_radviz.png)
+![](radviz-analysis_2.png)
+
+![](radviz-analysis_3_radviz.png)
+![](radviz-analysis_3.png)
+
+![](radviz-analysis_4_radviz.png)
+![](radviz-analysis_4.png)
+
+![](radviz-analysis_5_radviz.png)
+![](radviz-analysis_5.png)
+
+
 ### Implementing Interactive RadViz
 
 * reimplemented **RadViz** in **plotly**
