@@ -70,10 +70,21 @@ df = utils.load_data_to_dataframe()
 
 projection = get_radviz_projection(df[["KS1295[%]", "6082[%]", "2024[%]", "bat-box[%]", "3003[%]", "4032[%]"]])
 
+r = np.sqrt(projection["x"]**2 + projection["y"]**2)
+theta = np.arctan2(projection["y"], projection["x"])
+theta_deg = np.degrees(theta)
+
+polar_projection = pd.DataFrame({
+    "r": r,
+    "theta": theta_deg
+})
+
 df["id"] = range(len(df)) # add row id
 df["color"] = [0]*len(df) # add color id
 df["x"] = projection["x"]
 df["y"] = projection["y"]
+df["r"] = polar_projection["r"]
+df["theta"] = polar_projection["theta"]
 
 count = len(df) 
 
@@ -103,7 +114,7 @@ radviz(
 )
 
 # List of columns to plot
-columns = ["KS1295[%]", "6082[%]", "2024[%]", "bat-box[%]", "3003[%]", "4032[%]", "x", "y"]
+columns = ["KS1295[%]", "6082[%]", "2024[%]", "bat-box[%]", "3003[%]", "4032[%]", "r", "theta"]
 
 # Create figure and subplots
 fig, axes = plt.subplots(nrows=len(columns), ncols=1, figsize=(10, 12), sharex=True)
