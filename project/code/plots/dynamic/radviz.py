@@ -180,6 +180,7 @@ class RadViz:
         self.ft_categories["Chemistry (without Al)"] = [i for i in self.ft_categories["Chemistry"] if i != "Al"]
         self.ft_categories["Chemistry (without Al, order manually optimized)"] = ["Si", "Ni", "Cu", "Ti", "Zn", "Mg", "Cr", "Mn", "Zr", "V", "Fe"]
         self.ft_categories["Some Properties"] = ["CSC", "YS(MPa)", "hardness(Vickers)", "Density(g/cm3)", "Volume(m3/mol)", "El.conductivity(S/m)"]
+        self.ft_categories["Microstructure (Volume Fractions)"] = [c for c in self.df.columns if c.startswith("Vf_")]
 
 
     def layout(self):
@@ -268,7 +269,8 @@ class RadViz:
                 "Inputs", 
                 "Chemistry", 
                 "Chemistry (without Al)",
-                "Chemistry (without Al, order manually optimized)"
+                "Chemistry (without Al, order manually optimized)",
+                "Microstructure (Volume Fractions)"
             ]:
                 limits = "percentage"
         
