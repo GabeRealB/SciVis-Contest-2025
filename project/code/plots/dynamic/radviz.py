@@ -1,11 +1,15 @@
+import os
 import math
+import copy
 from typing import List
 
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from sklearn.preprocessing import minmax_scale
+from dash import html, dcc, Input, Output
 
+import utils.utils as utils
 from utils.algorithms import radviz_optimal_ft_order
 
 
@@ -148,3 +152,135 @@ def radviz(
     )
 
     return fig
+
+
+
+class RadViz:
+    def __init__(self, app, name):
+        self.name = name
+        self._register_callbacks(app)
+
+        self.df = utils.load_data_to_dataframe()
+        self.df_reduced = self.df[::60]
+        self.df_kmeans50 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-kmeans-50.txt"))
+        self.df_kmeans5000 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-kmeans-5000.txt"))
+        self.df_sample5000 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-sample-5000.txt"))
+        self.df_sample50000 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-sample-50000.txt"))
+        
+        self.dataframes = {
+            "all":         self.df,
+            "reduced":     self.df_reduced,
+            "kmeans50":    self.df_kmeans50,
+            "kmeans5000":  self.df_kmeans5000,
+            "sample5000":  self.df_sample5000,
+            "sample50000": self.df_sample50000
+        }
+        
+        self.ft_categories = utils.get_categories(self.df)
+        self.ft_categories["Chemistry (without Al)"] = [i for i in self.ft_categories["Chemistry"] if i != "Al"]
+        self.ft_categories["Chemistry (without Al, order manually optimized)"] = ["Si", "Ni", "Cu", "Ti", "Zn", "Mg", "Cr", "Mn", "Zr", "V", "Fe"]
+        self.ft_categories["Some Properties"] = ["CSC", "YS(MPa)", "hardness(Vickers)", "Density(g/cm3)", "Volume(m3/mol)", "El.conductivity(S/m)"]
+
+
+    def layout(self):
+        return html.Div([
+            html.Label("Dataset:"),
+            dcc.Dropdown(
+                id=f"{self.name}-radviz-in-dataframe",
+                options=[
+                    {"label": ds, "value": ds} for ds in self.dataframes.keys()
+                ],
+                value="kmeans5000",
+                clearable = False
+            ),
+            html.Label("Feature Category:"),
+            dcc.Dropdown(
+                id=f"{self.name}-radviz-in-feature-category",
+                options=[
+                    {"label": cat, "value": cat}
+                    for cat in self.ft_categories.keys()
+                ],
+                value="Inputs",
+                clearable=False
+            ),
+            html.Label("Colored Feature:"),
+            dcc.Dropdown(
+                id=f"{self.name}-radviz-in-colored-feature",
+                options=[
+                    {"label": ft, "value": ft}
+                    for ft in list(self.df.columns)
+                ],
+                value=None,
+                clearable=True
+            ),
+            html.Label("Dot Size:"),
+            dcc.Slider(
+                id=f"{self.name}-radviz-in-dotsize",
+                min = 1,
+                max = 10,
+                step = 1,
+                value = 2,
+            ),
+            html.Label("Dot Opacity:"),
+            dcc.Slider(
+                id=f"{self.name}-radviz-in-dot-opacity",
+                min = 0.01,
+                max = 1.0,
+                step = 0.01,
+                value = 1.0,
+                marks = {i / 100.0: (str(i) + "%" if i % 5 == 0 else "") for i in range(1, 101, 1)}
+            ),
+            dcc.Checklist(
+                id=f"{self.name}-radviz-in-bools",
+                options=[
+                    {"label": "Optimize Feature Order with TSP heuristics", "value": "optimize"},
+                    {"label": "Use correlation-based distances", "value": "corr_dist"}
+                ],
+                value=[]
+            ),
+            dcc.Graph(
+                id=f"{self.name}-radviz-out-graph",
+                style={"width": "100%", "height": "80vh"}
+            )
+        ])
+
+
+    def _register_callbacks(self, app):
+        @app.callback(
+            Output(f"{self.name}-radviz-out-graph", "figure"),
+            Input(f"{self.name}-radviz-in-dataframe", "value"),
+            Input(f"{self.name}-radviz-in-feature-category", "value"),
+            Input(f"{self.name}-radviz-in-colored-feature", "value"),
+            Input(f"{self.name}-radviz-in-dotsize", "value"),
+            Input(f"{self.name}-radviz-in-dot-opacity", "value"),
+            Input(f"{self.name}-radviz-in-bools", "value")
+        )
+        def update_radviz(dataset, feature_category, colored_feature, dot_size, dot_opacity, bools):
+            fts = self.ft_categories[feature_category]
+            all_fts = copy.deepcopy(fts)
+        
+            if colored_feature:
+                all_fts.append(colored_feature)
+        
+            limits = None
+        
+            if feature_category in [
+                "Inputs", 
+                "Chemistry", 
+                "Chemistry (without Al)",
+                "Chemistry (without Al, order manually optimized)"
+            ]:
+                limits = "percentage"
+        
+            fig = radviz(
+                self.dataframes[dataset][all_fts],
+                fts,
+                colored_feature = colored_feature,
+                optimize_order = "optimize" in bools,
+                corr_dist = "corr_dist" in bools, 
+                dot_size = dot_size,
+                dot_opacity = dot_opacity,
+                limits = limits 
+            )
+        
+            return fig
