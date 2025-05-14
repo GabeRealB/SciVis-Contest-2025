@@ -193,8 +193,9 @@ class RadViz:
                     {"label": cat, "value": cat}
                     for cat in self.ft_categories.keys()
                 ],
-                value="Inputs",
-                clearable=False
+                value=next(iter(self.ft_categories)),
+                clearable=False,
+                disabled = len(self.ft_categories) < 2
             ),
             html.Label("Colored Feature:"),
             dcc.Dropdown(
