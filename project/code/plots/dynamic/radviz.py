@@ -6,8 +6,9 @@ from typing import List
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from sklearn.preprocessing import minmax_scale
+import dash
 from dash import html, dcc, Input, Output
+from sklearn.preprocessing import minmax_scale
 
 import utils.utils as utils
 from utils.algorithms import radviz_optimal_ft_order
@@ -156,7 +157,11 @@ def radviz(
 
 
 class RadViz:
-    def __init__(self, app, name):
+    def __init__(
+        self, 
+        app: dash.Dash, 
+        name: str
+    ):
         self.name = name
         self._register_callbacks(app)
 
@@ -183,7 +188,7 @@ class RadViz:
         self.ft_categories["Microstructure (Volume Fractions)"] = [c for c in self.df.columns if c.startswith("Vf_")]
 
 
-    def layout(self):
+    def layout(self) -> html.Div:
         return html.Div([
             html.Label("Dataset:"),
             dcc.Dropdown(
@@ -246,7 +251,7 @@ class RadViz:
         ])
 
 
-    def _register_callbacks(self, app):
+    def _register_callbacks(self, app: dash.Dash) -> None:
         @app.callback(
             Output(f"{self.name}-radviz-out-graph", "figure"),
             Input(f"{self.name}-radviz-in-dataframe", "value"),
