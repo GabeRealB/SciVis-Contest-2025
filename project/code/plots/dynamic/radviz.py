@@ -1,4 +1,3 @@
-import os
 import math
 import copy
 from typing import List
@@ -159,33 +158,24 @@ def radviz(
 class RadViz:
     def __init__(
         self, 
-        app: dash.Dash, 
+        app: dash.Dash,
+        dataframes: dict[str, pd.DataFrame],
         name: str
     ):
         self.name = name
         self._register_callbacks(app)
+       
+        if len(dataframes) == 0:
+            raise ValueError("dataframes dictionary for RadViz may not be empty")
+        self.dataframes = dataframes
+        
+        self.first_df = next(iter(self.dataframes.values()))
 
-        self.df = utils.load_data_to_dataframe()
-        self.df_reduced = self.df[::60]
-        self.df_kmeans50 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-kmeans-50.txt"))
-        self.df_kmeans5000 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-kmeans-5000.txt"))
-        self.df_sample5000 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-sample-5000.txt"))
-        self.df_sample50000 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-sample-50000.txt"))
-        
-        self.dataframes = {
-            "all":         self.df,
-            "reduced":     self.df_reduced,
-            "kmeans50":    self.df_kmeans50,
-            "kmeans5000":  self.df_kmeans5000,
-            "sample5000":  self.df_sample5000,
-            "sample50000": self.df_sample50000
-        }
-        
-        self.ft_categories = utils.get_categories(self.df)
+        self.ft_categories = utils.get_categories(self.first_df)
         self.ft_categories["Chemistry (without Al)"] = [i for i in self.ft_categories["Chemistry"] if i != "Al"]
         self.ft_categories["Chemistry (without Al, order manually optimized)"] = ["Si", "Ni", "Cu", "Ti", "Zn", "Mg", "Cr", "Mn", "Zr", "V", "Fe"]
         self.ft_categories["Some Properties"] = ["CSC", "YS(MPa)", "hardness(Vickers)", "Density(g/cm3)", "Volume(m3/mol)", "El.conductivity(S/m)"]
-        self.ft_categories["Microstructure (Volume Fractions)"] = [c for c in self.df.columns if c.startswith("Vf_")]
+        self.ft_categories["Microstructure (Volume Fractions)"] = [c for c in self.first_df.columns if c.startswith("Vf_")]
 
 
     def layout(self) -> html.Div:
@@ -196,8 +186,9 @@ class RadViz:
                 options=[
                     {"label": ds, "value": ds} for ds in self.dataframes.keys()
                 ],
-                value="kmeans5000",
-                clearable = False
+                value=next(iter(self.dataframes)),
+                clearable = False,
+                disabled = len(self.dataframes) == 1
             ),
             html.Label("Feature Category:"),
             dcc.Dropdown(
@@ -214,7 +205,7 @@ class RadViz:
                 id=f"{self.name}-radviz-in-colored-feature",
                 options=[
                     {"label": ft, "value": ft}
-                    for ft in list(self.df.columns)
+                    for ft in list(self.first_df.columns)
                 ],
                 value=None,
                 clearable=True

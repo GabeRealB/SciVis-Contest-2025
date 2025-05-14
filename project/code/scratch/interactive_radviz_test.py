@@ -9,10 +9,29 @@ from dash import html
 
 from plots.dynamic.radviz import RadViz 
 
+import utils.utils as utils
+
 
 
 app = dash.Dash(__name__)
-radviz = RadViz(app, "test-radviz") 
+
+df = utils.load_data_to_dataframe()
+df_reduced = df[::60]
+df_kmeans50 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-kmeans-50.txt"))
+df_kmeans5000 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-kmeans-5000.txt"))
+df_sample5000 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-sample-5000.txt"))
+df_sample50000 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-sample-50000.txt"))
+
+dataframes = {
+    "kmeans5000" : df_kmeans5000,
+    "kmeans50"   : df_kmeans50,
+    "sample5000" : df_sample5000,
+    "sample50000": df_sample50000,
+    "reduced"    : df_reduced,
+    "all"        : df
+}
+
+radviz = RadViz(app, dataframes, "test-radviz") 
 
 app.layout = html.Div([
     radviz.layout()
