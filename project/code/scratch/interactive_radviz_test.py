@@ -31,7 +31,14 @@ dataframes = {
     "all"        : df
 }
 
-radviz = RadViz(app, dataframes, "test-radviz") 
+ft_categories = utils.get_categories(df)
+ft_categories["Chemistry (without Al)"] = [i for i in ft_categories["Chemistry"] if i != "Al"]
+ft_categories["Chemistry (without Al, order manually optimized)"] = ["Si", "Ni", "Cu", "Ti", "Zn", "Mg", "Cr", "Mn", "Zr", "V", "Fe"]
+ft_categories["Some Properties"] = ["CSC", "YS(MPa)", "hardness(Vickers)", "Density(g/cm3)", "Volume(m3/mol)", "El.conductivity(S/m)"]
+ft_categories["Microstructure (Volume Fractions)"] = [c for c in df.columns if c.startswith("Vf_")]
+
+
+radviz = RadViz(app, dataframes, ft_categories, "test-radviz") 
 
 app.layout = html.Div([
     radviz.layout()

@@ -9,7 +9,6 @@ import dash
 from dash import html, dcc, Input, Output
 from sklearn.preprocessing import minmax_scale
 
-import utils.utils as utils
 from utils.algorithms import radviz_optimal_ft_order
 
 
@@ -160,6 +159,7 @@ class RadViz:
         self, 
         app: dash.Dash,
         dataframes: dict[str, pd.DataFrame],
+        feature_categories: dict[str, list[str]],
         name: str
     ):
         self.name = name
@@ -168,14 +168,10 @@ class RadViz:
         if len(dataframes) == 0:
             raise ValueError("dataframes dictionary for RadViz may not be empty")
         self.dataframes = dataframes
+
+        self.ft_categories = feature_categories
         
         self.first_df = next(iter(self.dataframes.values()))
-
-        self.ft_categories = utils.get_categories(self.first_df)
-        self.ft_categories["Chemistry (without Al)"] = [i for i in self.ft_categories["Chemistry"] if i != "Al"]
-        self.ft_categories["Chemistry (without Al, order manually optimized)"] = ["Si", "Ni", "Cu", "Ti", "Zn", "Mg", "Cr", "Mn", "Zr", "V", "Fe"]
-        self.ft_categories["Some Properties"] = ["CSC", "YS(MPa)", "hardness(Vickers)", "Density(g/cm3)", "Volume(m3/mol)", "El.conductivity(S/m)"]
-        self.ft_categories["Microstructure (Volume Fractions)"] = [c for c in self.first_df.columns if c.startswith("Vf_")]
 
 
     def layout(self) -> html.Div:
