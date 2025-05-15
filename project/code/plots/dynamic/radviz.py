@@ -18,6 +18,7 @@ class RadVizPlotly:
         self,
         df: pd.DataFrame,
         features: List[str],
+        marker_pos: dict[str, float] = None, 
         feature_arrows: dict[str, tuple[float, float, str]] = None,
         colored_feature: str = None,
         optimize_order: bool = False,
@@ -29,6 +30,7 @@ class RadVizPlotly:
     ):
         self.df              : pd.DataFrame                         = df
         self.features        : List[str]                            = features
+        self.marker_pos      : dict[str, float]                     = marker_pos
         self.feature_arrows  : dict[str, tuple[float, float, str]]  = feature_arrows
         self.colored_feature : str                                  = colored_feature
         self.optimize_order  : bool                                 = optimize_order
@@ -64,6 +66,10 @@ class RadVizPlotly:
             limits = {}
             for f in features:
                 limits[f] = (0, 100)
+
+        # add marker row if needed
+        if self.marker_pos:
+            df = pd.concat([df, pd.DataFrame([self.marker_pos])], ignore_index=True)
         
         # add dummy rows (with min and max values) if custom feature ranges are given to ensure correct normalization
         if limits:
@@ -113,7 +119,16 @@ class RadVizPlotly:
         projected_raw = X_np @ ft_pos
         projected_norm = projected_raw / safe_sum[:, np.newaxis]
         projected_norm[np.abs(ft_sum) < 1e-8] = [0.0, 0.0]
-        projected = pd.DataFrame(projected_norm, columns=["x", "y"])
+        projected = pd.DataFrame(
+            projected_norm[:-1] if self.marker_pos else projected_norm,
+            columns=["x", "y"]
+        )
+        
+        # get projected marker and remove temporary marker row if needed
+        projected_marker = None
+        if self.marker_pos:
+            projected_marker = (projected_norm.iloc[-1, 0], projected_norm.iloc[-1, 1])
+            df = df.iloc[:-1]
     
         fig = go.Figure()
         
@@ -194,6 +209,22 @@ class RadVizPlotly:
                 showlegend = False
             )
         )
+
+        # draw marker if needed
+        if self.marker_pos:
+            fig.add_trace(
+                go.Scatter(
+                    x = [projected_marker[0]], 
+                    y = [projected_marker[1]], 
+                    mode = "markers", 
+                    marker = {
+                        "color": "red",
+                        "size": 10,
+                    },
+                    hoverinfo = "skip",
+                    showlegend = False
+                )
+            )
     
         fig.update_layout(
             title = {
