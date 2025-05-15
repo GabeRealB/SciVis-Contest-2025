@@ -306,9 +306,15 @@ class RadVizViewer:
         def update_radviz(dataset, feature_category, colored_feature, dot_size, dot_opacity, bools):
             fts = self.ft_categories[feature_category]
             all_fts = copy.deepcopy(fts)
+            ft_arrows = None
         
             if colored_feature:
                 all_fts.append(colored_feature)
+                corr_matrix = self.dataframes[dataset][all_fts].corr()
+                ft_arrows = {
+                    ft: (corr_matrix.loc[ft, colored_feature], 1.0, "green") 
+                    for ft in all_fts
+                }
         
             limits = None
         
@@ -324,6 +330,7 @@ class RadVizViewer:
             radviz = RadVizPlotly(
                 self.dataframes[dataset][all_fts],
                 fts,
+                feature_arrows = ft_arrows,
                 colored_feature = colored_feature,
                 optimize_order = "optimize" in bools,
                 corr_dist = "corr_dist" in bools, 
