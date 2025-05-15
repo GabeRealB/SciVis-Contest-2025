@@ -18,6 +18,7 @@ class RadVizPlotly:
         self,
         df: pd.DataFrame,
         features: List[str],
+        feature_arrows: dict[str, tuple[float, float, str]] = None,
         colored_feature: str = None,
         optimize_order: bool = False,
         corr_dist: bool = False,
@@ -28,6 +29,7 @@ class RadVizPlotly:
     ):
         self.df              : pd.DataFrame                         = df
         self.features        : List[str]                            = features
+        self.feature_arrows  : dict[str, tuple[float, float, str]]  = feature_arrows
         self.colored_feature : str                                  = colored_feature
         self.optimize_order  : bool                                 = optimize_order
         self.corr_dist       : bool                                 = corr_dist
@@ -126,6 +128,31 @@ class RadVizPlotly:
             opacity=0.2,
             layer="below"
         )
+
+        if self.feature_arrows:
+            for i in range(len(features)):
+                arrow_props = self.feature_arrows[features[i]]
+                
+                arrow_length = arrow_props[0]
+                arrow_width  = arrow_props[1]
+                arrow_color  = arrow_props[2]
+
+                x0 = ft_pos["x"].iloc[i]
+                y0 = ft_pos["y"].iloc[i]
+                x1 = x0 + math.cos(angles[i]) * arrow_length 
+                y1 = y0 + math.sin(angles[i]) * arrow_length 
+
+                fig.add_annotation(
+                    x=x1, y=y1,
+                    ax=x0, ay=y0,
+                    xref="x", yref="y",
+                    axref="x", ayref="y",
+                    showarrow=True,
+                    arrowhead=3,      # Style of arrowhead
+                    arrowsize=1,      # Relative size of arrowhead
+                    arrowwidth=arrow_width, # Thickness of arrow line
+                    arrowcolor=arrow_color,
+                )
     
         # draw anchor points for the features
         fig.add_trace(
