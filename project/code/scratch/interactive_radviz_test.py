@@ -7,7 +7,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 import dash
 from dash import html
 
-from plots.dynamic.radviz import RadViz 
+from plots.dynamic.radviz import RadVizViewer
 
 import utils.utils as utils
 
@@ -38,7 +38,7 @@ ft_categories["Some Properties"] = ["CSC", "YS(MPa)", "hardness(Vickers)", "Dens
 ft_categories["Microstructure (Volume Fractions)"] = [c for c in df.columns if c.startswith("Vf_")]
 
 
-radviz = RadViz(app, dataframes, ft_categories, "test-radviz") 
+radviz = RadVizViewer(app, dataframes, ft_categories, "test-radviz") 
 
 app.layout = html.Div([
     radviz.layout()
