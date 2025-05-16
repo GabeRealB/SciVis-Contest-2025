@@ -41,13 +41,31 @@ app.layout = html.Div([
     html.Div([
         html.Div([
             html.Label(ft[:-3] + ":"),
-            dcc.Slider(
-                id=slider_ids[ft],
-                min = 0.0,
-                max = 100.0,
-                step = 1.0,
-                value = 0.0 if ft == "4032[%]" else 20.0,
-                marks = {i: (str(int(i)) + "%" if i % 5 == 0 else "") for i in range(0, 101, 1)}
+            html.Div([
+                html.Div([
+                    dcc.Slider(
+                        id=slider_ids[ft],
+                        min = 0.0,
+                        max = 100.0,
+                        step = 1.0,
+                        value = 0.0 if ft == "4032[%]" else 20.0,
+                        marks = {i: (str(int(i)) + "%" if i % 5 == 0 else "") for i in range(0, 101, 1)}
+                    )
+                ], style={"flex": "1"}
+                ),
+                
+                html.Div([
+                    dcc.Slider(
+                        id=slider_ids[ft] + "-target",
+                        min = 0.0,
+                        max = 100.0,
+                        step = 1.0,
+                        value = 0.0 if ft == "4032[%]" else 20.0,
+                        marks = {i: (str(int(i)) + "%" if i % 5 == 0 else "") for i in range(0, 101, 1)}
+                    )
+                ], style={"flex": "1"}
+                )
+                ], style={"width": "100%", "display": "flex", "flexDirection": "row", "alignItems": "center"} 
             )
         ])
         for ft in fts
@@ -62,36 +80,57 @@ app.layout = html.Div([
 
 @app.callback(
     [Output(slider_ids[ft], "disabled") for ft in fts],
+    [Output(slider_ids[ft]+"-target", "disabled") for ft in fts],
     Input("unlocked-element", "value")
 )
 def toggle_unlocked_element(selection):
-    return [slider_ids[ft] == selection for ft in fts]
+    return  [slider_ids[ft] == selection for ft in fts] + [slider_ids[ft] == selection for ft in fts]
 
 
 @app.callback(
     [Output(slider_ids[ft], "value") for ft in fts],
+    [Output(slider_ids[ft] + "-target", "value") for ft in fts],
     Output("radviz", "figure"),
     Input("unlocked-element", "value"),
     [Input(slider_ids[ft], "value") for ft in fts],
+    [Input(slider_ids[ft]+"-target", "value") for ft in fts],
 )
 def rebalance_sliders(unlocked, *values):
     changed = ctx.triggered_id
     
-    out_values = list(values)
-    sid2value = dict(zip(slider_ids.values(), values))
+    out_values = list(values)[0:len(slider_ids)]
+    target_values = list(values)[len(slider_ids):]
+    sid2value = dict(zip(slider_ids.values(), out_values))
+    sid2value2 = dict(zip(slider_ids.values(), target_values))
     sid2idx = dict(zip(slider_ids.values(), range(0, len(slider_ids))))
 
-    if changed:    
-        if sum(values) - sid2value[unlocked] > 100.0:
-            # invalid input
-            out_values[sid2idx[changed]] = 0.0
-            out_values[sid2idx[changed]] = 100.0 - sum(out_values)
+    if changed:
+        if changed.endswith("-target"):
+            if sum(target_values) - sid2value2[unlocked] > 100.0:
+                # invalid input
+                target_values[sid2idx[changed[:-7]]] = 0.0
+                target_values[sid2idx[changed[:-7]]] = 100.0 - sum(target_values)
+            else:
+                target_values[sid2idx[unlocked]] = 0.0
+                target_values[sid2idx[unlocked]] = 100.0 - sum(target_values)
         else:
-            out_values[sid2idx[unlocked]] = 0.0
-            out_values[sid2idx[unlocked]] = 100.0 - sum(out_values)
-    
+            if sum(out_values) - sid2value[unlocked] > 100.0:
+                # invalid input
+                out_values[sid2idx[changed]] = 0.0
+                out_values[sid2idx[changed]] = 100.0 - sum(out_values)
+            else:
+                out_values[sid2idx[unlocked]] = 0.0
+                out_values[sid2idx[unlocked]] = 100.0 - sum(out_values)
+   
+    out_values.extend(target_values)
+
     marker = {
         ft: out_values[sid2idx[slider_ids[ft]]]
+        for ft in fts
+    }
+
+    marker_dir = {
+        ft: target_values[sid2idx[slider_ids[ft]]] - out_values[sid2idx[slider_ids[ft]]]
         for ft in fts
     }
 
@@ -99,6 +138,7 @@ def rebalance_sliders(unlocked, *values):
         df[fts],
         fts,
         marker_pos = marker,
+        marker_dir = marker_dir,
         limits = "percentage"
     )
     out_values.append(radviz.fig)
