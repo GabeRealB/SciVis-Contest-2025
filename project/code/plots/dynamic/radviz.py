@@ -273,7 +273,7 @@ class RadVizPlotly:
                     arrowhead=3,      # Style of arrowhead
                     arrowsize=1.5,      # Relative size of arrowhead
                     arrowwidth=2, # Thickness of arrow line
-                    arrowcolor="green",
+                    arrowcolor="red"
                 )
     
         fig.update_layout(
