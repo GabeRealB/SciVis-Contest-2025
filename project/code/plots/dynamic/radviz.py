@@ -19,6 +19,7 @@ class RadVizPlotly:
         df: pd.DataFrame,
         features: List[str],
         marker_pos: dict[str, float] = None, 
+        marker_dir: dict[str, float] = None,
         feature_arrows: dict[str, tuple[float, float, str]] = None,
         colored_feature: str = None,
         optimize_order: bool = False,
@@ -31,6 +32,7 @@ class RadVizPlotly:
         self.df              : pd.DataFrame                         = df
         self.features        : List[str]                            = features
         self.marker_pos      : dict[str, float]                     = marker_pos
+        self.marker_dir      : dict[str, float]                     = marker_dir
         self.feature_arrows  : dict[str, tuple[float, float, str]]  = feature_arrows
         self.colored_feature : str                                  = colored_feature
         self.optimize_order  : bool                                 = optimize_order
@@ -68,8 +70,17 @@ class RadVizPlotly:
                 limits[f] = (0, 100)
 
         # add marker row if needed
+        marker_pos2 = None
         if self.marker_pos:
             df = pd.concat([df, pd.DataFrame([self.marker_pos])], ignore_index=True)
+        
+            # add marker direction row if needed
+            if self.marker_dir:
+                marker_pos2 = {
+                    ft: self.marker_pos[ft] + self.marker_dir[ft]
+                    for ft in self.features 
+                }
+                df = pd.concat([df, pd.DataFrame([marker_pos2])], ignore_index=True)
         
         # add dummy rows (with min and max values) if custom feature ranges are given to ensure correct normalization
         if limits:
@@ -119,14 +130,25 @@ class RadVizPlotly:
         projected_raw = X_np @ ft_pos
         projected_norm = projected_raw / safe_sum[:, np.newaxis]
         projected_norm[np.abs(ft_sum) < 1e-8] = [0.0, 0.0]
+        projected_datapoints = projected_norm
+        if self.marker_pos:
+            projected_datapoints = projected_norm[:-1]
+            if marker_pos2:
+                projected_datapoints = projected_norm[:-2]
+
         projected = pd.DataFrame(
-            projected_norm[:-1] if self.marker_pos else projected_norm,
+            projected_datapoints,
             columns=["x", "y"]
         )
         
         # get projected marker and remove temporary marker row if needed
         projected_marker = None
-        if self.marker_pos:
+        projected_marker2 = None
+        if self.marker_pos and marker_pos2:
+            projected_marker  = (projected_norm.iloc[-2, 0], projected_norm.iloc[-2, 1])
+            projected_marker2 = (projected_norm.iloc[-1, 0], projected_norm.iloc[-1, 1])
+            df = df.iloc[:-2]
+        elif self.marker_pos:
             projected_marker = (projected_norm.iloc[-1, 0], projected_norm.iloc[-1, 1])
             df = df.iloc[:-1]
     
@@ -225,6 +247,34 @@ class RadVizPlotly:
                     showlegend = False
                 )
             )
+
+            # draw marker direction if needed
+            if marker_pos2:
+                #fig.add_trace(
+                #    go.Scatter(
+                #        x = [projected_marker2[0]], 
+                #        y = [projected_marker2[1]], 
+                #        mode = "markers", 
+                #        marker = {
+                #            "color": "green",
+                #            "size": 10,
+                #        },
+                #        hoverinfo = "skip",
+                #        showlegend = False
+                #    )
+                #)
+
+                fig.add_annotation(
+                    x=projected_marker2[0], y=projected_marker2[1],
+                    ax=projected_marker[0], ay=projected_marker[1],
+                    xref="x", yref="y",
+                    axref="x", ayref="y",
+                    showarrow=True,
+                    arrowhead=3,      # Style of arrowhead
+                    arrowsize=1.5,      # Relative size of arrowhead
+                    arrowwidth=2, # Thickness of arrow line
+                    arrowcolor="green",
+                )
     
         fig.update_layout(
             title = {
