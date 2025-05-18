@@ -180,21 +180,6 @@ def rebalance_sliders(selected_df_id, unlocked, target_ft, *values):
         for ft in fts
     }
 
-    all_fts = copy.deepcopy(fts)
-    
-    if target_ft:
-        all_fts.append(target_ft)
-
-    radviz = RadVizPlotly(
-        selected_df[all_fts],
-        fts,
-        colored_feature = target_ft,
-        marker_pos = marker,
-        marker_dir = marker_dir,
-        limits = "percentage"
-    )
-    out_values.append(radviz.fig)
-    
     # Calculate 1D feature plot
     samples = 1000
     nearest_datapoints = [0] * samples
@@ -209,6 +194,7 @@ def rebalance_sliders(selected_df_id, unlocked, target_ft, *values):
         for ft in fts
     ])
 
+    indices = None
     if target_ft and np.linalg.norm(dir_vec) > 1e-8:
         datapoints = selected_df[fts].to_numpy()
 
@@ -219,7 +205,7 @@ def rebalance_sliders(selected_df_id, unlocked, target_ft, *values):
 
         distances, indices = tree.query(sample_points)
 
-        nearest_datapoints = selected_df[all_fts].iloc[indices].reset_index(drop=True)
+        nearest_datapoints = selected_df.iloc[indices].reset_index(drop=True)
         nearest_datapoints = nearest_datapoints[target_ft]
 
     ft_plot = go.Figure()
@@ -231,6 +217,24 @@ def rebalance_sliders(selected_df_id, unlocked, target_ft, *values):
         )
     )
 
+    # Radviz
+    all_fts = copy.deepcopy(fts)
+    
+    if target_ft:
+        all_fts.append(target_ft)
+
+    radviz = RadVizPlotly(
+        selected_df[all_fts],
+        fts,
+        colored_feature = target_ft,
+        marker_pos = marker,
+        marker_dir = marker_dir,
+        marked_points = indices,
+        dot_size = 3,
+        limits = "percentage"
+    )
+    
+    out_values.append(radviz.fig)
     out_values.append(ft_plot)
     
     return tuple(out_values)

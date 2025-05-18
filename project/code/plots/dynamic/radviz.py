@@ -20,6 +20,7 @@ class RadVizPlotly:
         features: List[str],
         marker_pos: dict[str, float] = None, 
         marker_dir: dict[str, float] = None,
+        marked_points: List[int] = None,
         feature_arrows: dict[str, tuple[float, float, str]] = None,
         colored_feature: str = None,
         optimize_order: bool = False,
@@ -33,6 +34,7 @@ class RadVizPlotly:
         self.features        : List[str]                            = features
         self.marker_pos      : dict[str, float]                     = marker_pos
         self.marker_dir      : dict[str, float]                     = marker_dir
+        self.marked_points   : List[int]                            = marked_points
         self.feature_arrows  : dict[str, tuple[float, float, str]]  = feature_arrows
         self.colored_feature : str                                  = colored_feature
         self.optimize_order  : bool                                 = optimize_order
@@ -231,6 +233,22 @@ class RadVizPlotly:
                 showlegend = False
             )
         )
+
+        # draw markers for marked points if needed
+        if self.marked_points is not None:
+            fig.add_trace(
+                go.Scatter(
+                    x = projected["x"].iloc[self.marked_points], 
+                    y = projected["y"].iloc[self.marked_points], 
+                    mode = "markers", 
+                    marker = {
+                        "color": "red",
+                        "size": dot_size,
+                    },
+                    hoverinfo = "skip",
+                    showlegend = False
+                )
+            )
 
         # draw marker if needed
         if self.marker_pos:
