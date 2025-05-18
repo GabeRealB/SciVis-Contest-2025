@@ -224,24 +224,25 @@ def rebalance_sliders(selected_df_id, unlocked, target_ft, *values):
     ft_plot.add_trace(
         go.Scatter(
             x = sample_ids,
-            y = nearest_datapoints
+            y = nearest_datapoints,
+            marker = {
+                "color": "blue" if indices is None else sample_ids,
+                "colorscale": "Jet",
+                "size": 10
+            }
         )
     )
 
     # Radviz
-    all_fts = copy.deepcopy(fts)
-    
-    if target_ft:
-        all_fts.append(target_ft)
-
     radviz = RadVizPlotly(
-        selected_df[all_fts],
+        selected_df[fts],
         fts,
-        colored_feature = target_ft,
         marker_pos = marker,
         marker_dir = marker_dir,
         marked_points = indices,
-        dot_size = 3,
+        marked_points_coloring = sample_ids,
+        dot_size = 2,
+        dot_opacity = 0.75,
         limits = "percentage"
     )
     

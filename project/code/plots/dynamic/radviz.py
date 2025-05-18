@@ -21,6 +21,7 @@ class RadVizPlotly:
         marker_pos: dict[str, float] = None, 
         marker_dir: dict[str, float] = None,
         marked_points: List[int] = None,
+        marked_points_coloring: List[float] = None,
         feature_arrows: dict[str, tuple[float, float, str]] = None,
         colored_feature: str = None,
         optimize_order: bool = False,
@@ -30,21 +31,22 @@ class RadVizPlotly:
         limits: dict[str, tuple[float, float]] | str = None,
         title: str = None
     ):
-        self.df              : pd.DataFrame                         = df
-        self.features        : List[str]                            = features
-        self.marker_pos      : dict[str, float]                     = marker_pos
-        self.marker_dir      : dict[str, float]                     = marker_dir
-        self.marked_points   : List[int]                            = marked_points
-        self.feature_arrows  : dict[str, tuple[float, float, str]]  = feature_arrows
-        self.colored_feature : str                                  = colored_feature
-        self.optimize_order  : bool                                 = optimize_order
-        self.corr_dist       : bool                                 = corr_dist
-        self.dot_size        : int                                  = dot_size
-        self.dot_opacity     : float                                = dot_opacity
-        self.limits          : dict[str, tuple[float, float]] | str = limits
-        self.title           : str                                  = title
+        self.df                     : pd.DataFrame                         = df
+        self.features               : List[str]                            = features
+        self.marker_pos             : dict[str, float]                     = marker_pos
+        self.marker_dir             : dict[str, float]                     = marker_dir
+        self.marked_points          : List[int]                            = marked_points
+        self.marked_points_coloring : List[float]                          = marked_points_coloring
+        self.feature_arrows         : dict[str, tuple[float, float, str]]  = feature_arrows
+        self.colored_feature        : str                                  = colored_feature
+        self.optimize_order         : bool                                 = optimize_order
+        self.corr_dist              : bool                                 = corr_dist
+        self.dot_size               : int                                  = dot_size
+        self.dot_opacity            : float                                = dot_opacity
+        self.limits                 : dict[str, tuple[float, float]] | str = limits
+        self.title                  : str                                  = title
         
-        self.fig             : go.Figure                            = None
+        self.fig                    : go.Figure                            = None
         
         self.update_all()
 
@@ -242,8 +244,9 @@ class RadVizPlotly:
                     y = projected["y"].iloc[self.marked_points], 
                     mode = "markers", 
                     marker = {
-                        "color": "red",
-                        "size": dot_size,
+                        "color": self.marked_points_coloring if self.marked_points_coloring else "red",
+                        "colorscale": "Jet",
+                        "size": dot_size + 5
                     },
                     hoverinfo = "skip",
                     showlegend = False
@@ -301,7 +304,8 @@ class RadVizPlotly:
                 "xanchor": "center"
             },
             yaxis=dict(scaleanchor="x", scaleratio=1, visible=False),
-            xaxis=dict(constrain="domain", visible=False)
+            xaxis=dict(constrain="domain", visible=False),
+            plot_bgcolor="#ffffff"
         )
     
         self.fig = fig
