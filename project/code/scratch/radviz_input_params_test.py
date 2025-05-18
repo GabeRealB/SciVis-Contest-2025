@@ -1,11 +1,15 @@
 import sys
 import os
+import copy
 import warnings
 warnings.filterwarnings("ignore")
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import dash
 from dash import html, dcc, Input, Output, ctx
+import plotly.graph_objects as go
+import numpy as np
+from scipy.spatial import cKDTree
 
 from plots.dynamic.radviz import RadVizPlotly
 
@@ -18,6 +22,7 @@ app = dash.Dash(__name__)
 df = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-kmeans-5000.txt"))
 
 fts = ["KS1295[%]", "6082[%]", "2024[%]", "bat-box[%]", "3003[%]", "4032[%]"]
+target_fts = [ft for ft in list(df.columns) if ft not in fts]
 
 slider_ids = {
     ft: ft[:-3].lower()
@@ -70,9 +75,22 @@ app.layout = html.Div([
         ])
         for ft in fts
     ]),
+    html.Label("Target Feature:"),
+    dcc.Dropdown(
+        id="target-feature",
+        options=[
+            {"label": ft, "value": ft}
+            for ft in target_fts
+        ],
+        value=None,
+        clearable=True
+    ),
     dcc.Graph(
         id="radviz",
         style={"width": "100%", "height": "80vh"}
+    ),
+    dcc.Graph(
+        id="feature-plot"
     )
 ])
 
@@ -91,11 +109,13 @@ def toggle_unlocked_element(selection):
     [Output(slider_ids[ft], "value") for ft in fts],
     [Output(slider_ids[ft] + "-target", "value") for ft in fts],
     Output("radviz", "figure"),
+    Output("feature-plot", "figure"),
     Input("unlocked-element", "value"),
+    Input("target-feature", "value"),
     [Input(slider_ids[ft], "value") for ft in fts],
     [Input(slider_ids[ft]+"-target", "value") for ft in fts],
 )
-def rebalance_sliders(unlocked, *values):
+def rebalance_sliders(unlocked, target_ft, *values):
     changed = ctx.triggered_id
     
     out_values = list(values)[0:len(slider_ids)]
@@ -134,14 +154,58 @@ def rebalance_sliders(unlocked, *values):
         for ft in fts
     }
 
+    all_fts = copy.deepcopy(fts)
+    
+    if target_ft:
+        all_fts.append(target_ft)
+
     radviz = RadVizPlotly(
-        df[fts],
+        df[all_fts],
         fts,
+        colored_feature = target_ft,
         marker_pos = marker,
         marker_dir = marker_dir,
         limits = "percentage"
     )
     out_values.append(radviz.fig)
+    
+    # Calculate 1D feature plot
+    samples = 1000
+    nearest_datapoints = [0] * samples
+   
+    origin_vec = np.array([
+        marker[ft] 
+        for ft in fts
+    ])
+    
+    dir_vec = np.array([ 
+        marker_dir[ft]
+        for ft in fts
+    ])
+
+    if target_ft and np.linalg.norm(dir_vec) > 1e-8:
+        datapoints = df[fts].to_numpy()
+
+        ts = np.linspace(0, 1, samples)
+        sample_points = origin_vec + dir_vec[None, :] * ts[:, None]
+
+        tree = cKDTree(datapoints)
+
+        distances, indices = tree.query(sample_points)
+
+        nearest_datapoints = df[all_fts].iloc[indices].reset_index(drop=True)
+        nearest_datapoints = nearest_datapoints[target_ft]
+
+    ft_plot = go.Figure()
+    
+    ft_plot.add_trace(
+        go.Scatter(
+            x = list(range(1, samples+1)),
+            y = nearest_datapoints
+        )
+    )
+
+    out_values.append(ft_plot)
     
     return tuple(out_values)
 
