@@ -19,7 +19,21 @@ import utils.utils as utils
 
 app = dash.Dash(__name__)
 
-df = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-kmeans-5000.txt"))
+df = utils.load_data_to_dataframe()
+df_reduced = df[::60]
+df_kmeans50 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-kmeans-50.txt"))
+df_kmeans5000 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-kmeans-5000.txt"))
+df_sample5000 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-sample-5000.txt"))
+df_sample50000 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-sample-50000.txt"))
+
+dataframes = {
+    "kmeans5000" : df_kmeans5000,
+    "kmeans50"   : df_kmeans50,
+    "sample5000" : df_sample5000,
+    "sample50000": df_sample50000,
+    "reduced"    : df_reduced,
+    "all"        : df
+}
 
 fts = ["KS1295[%]", "6082[%]", "2024[%]", "bat-box[%]", "3003[%]", "4032[%]"]
 target_fts = [ft for ft in list(df.columns) if ft not in fts]
@@ -30,6 +44,16 @@ slider_ids = {
 }
 
 app.layout = html.Div([
+    html.Label("Dataset:"),
+    dcc.Dropdown(
+        id="selected-dataset",
+        options=[
+            {"label": ds, "value": ds} for ds in dataframes.keys()
+        ],
+        value=next(iter(dataframes)),
+        clearable = False,
+        disabled = len(dataframes) == 1
+    ),
     html.Label("Unlocked Element:"),
     dcc.RadioItems(
         id="unlocked-element",
@@ -110,12 +134,14 @@ def toggle_unlocked_element(selection):
     [Output(slider_ids[ft] + "-target", "value") for ft in fts],
     Output("radviz", "figure"),
     Output("feature-plot", "figure"),
+    Input("selected-dataset", "value"),
     Input("unlocked-element", "value"),
     Input("target-feature", "value"),
     [Input(slider_ids[ft], "value") for ft in fts],
     [Input(slider_ids[ft]+"-target", "value") for ft in fts],
 )
-def rebalance_sliders(unlocked, target_ft, *values):
+def rebalance_sliders(selected_df_id, unlocked, target_ft, *values):
+    selected_df = dataframes[selected_df_id]
     changed = ctx.triggered_id
     
     out_values = list(values)[0:len(slider_ids)]
@@ -160,7 +186,7 @@ def rebalance_sliders(unlocked, target_ft, *values):
         all_fts.append(target_ft)
 
     radviz = RadVizPlotly(
-        df[all_fts],
+        selected_df[all_fts],
         fts,
         colored_feature = target_ft,
         marker_pos = marker,
@@ -184,7 +210,7 @@ def rebalance_sliders(unlocked, target_ft, *values):
     ])
 
     if target_ft and np.linalg.norm(dir_vec) > 1e-8:
-        datapoints = df[fts].to_numpy()
+        datapoints = selected_df[fts].to_numpy()
 
         ts = np.linspace(0, 1, samples)
         sample_points = origin_vec + dir_vec[None, :] * ts[:, None]
@@ -193,7 +219,7 @@ def rebalance_sliders(unlocked, target_ft, *values):
 
         distances, indices = tree.query(sample_points)
 
-        nearest_datapoints = df[all_fts].iloc[indices].reset_index(drop=True)
+        nearest_datapoints = selected_df[all_fts].iloc[indices].reset_index(drop=True)
         nearest_datapoints = nearest_datapoints[target_ft]
 
     ft_plot = go.Figure()
