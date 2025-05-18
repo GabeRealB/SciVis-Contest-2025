@@ -99,7 +99,7 @@ app.layout = html.Div([
         ])
         for ft in fts
     ]),
-    html.Label("Target Feature:"),
+    html.Label("Target Features:"),
     dcc.Dropdown(
         id="target-feature",
         options=[
@@ -107,15 +107,14 @@ app.layout = html.Div([
             for ft in target_fts
         ],
         value=None,
-        clearable=True
+        clearable=True,
+        multi=True
     ),
     dcc.Graph(
         id="radviz",
         style={"width": "100%", "height": "80vh"}
     ),
-    dcc.Graph(
-        id="feature-plot"
-    )
+    html.Div(id="feature-plots")
 ])
 
 
@@ -133,7 +132,7 @@ def toggle_unlocked_element(selection):
     [Output(slider_ids[ft], "value") for ft in fts],
     [Output(slider_ids[ft] + "-target", "value") for ft in fts],
     Output("radviz", "figure"),
-    Output("feature-plot", "figure"),
+    Output("feature-plots", "children"),
     Input("selected-dataset", "value"),
     Input("unlocked-element", "value"),
     Input("target-feature", "value"),
@@ -196,7 +195,7 @@ def rebalance_sliders(selected_df_id, unlocked, target_ft, *values):
     ])
 
     indices = None
-    if target_ft and np.linalg.norm(dir_vec) > 1e-8:
+    if target_ft is not None and len(target_ft) > 0 and np.linalg.norm(dir_vec) > 1e-8:
         datapoints = selected_df[fts].to_numpy()
 
         ts = np.linspace(0, 1, samples)
@@ -217,21 +216,41 @@ def rebalance_sliders(selected_df_id, unlocked, target_ft, *values):
         indices = filtered_indices
 
         nearest_datapoints = selected_df.iloc[indices].reset_index(drop=True)
-        nearest_datapoints = nearest_datapoints[target_ft]
+       
+    ft_plots = []
 
-    ft_plot = go.Figure()
-    
-    ft_plot.add_trace(
-        go.Scatter(
-            x = sample_ids,
-            y = nearest_datapoints,
-            marker = {
-                "color": "blue" if indices is None else sample_ids,
-                "colorscale": "Jet",
-                "size": 10
-            }
+    if target_ft:
+        for i in range(len(target_ft)):
+            ft_plot = go.Figure()
+            ft_plot.add_trace(
+                go.Scatter(
+                    x = sample_ids,
+                    y = nearest_datapoints[target_ft[i]],
+                    marker = {
+                        "color": "blue" if indices is None else sample_ids,
+                        "colorscale": "Jet",
+                        "size": 10
+                    }
+                )
+            )
+            
+            ft_plot.update_layout(
+                yaxis = dict(
+                    title=dict(
+                        text=target_ft[i]
+                    )
+                )
+            )
+
+            ft_plots.append(ft_plot)
+
+    ft_plot_graphs = [
+        dcc.Graph(
+            id="feature-plot" + str(i),
+            figure = ft_plots[i]
         )
-    )
+        for i in range(0, len(target_ft) if target_ft else 0)
+    ]
 
     # Radviz
     radviz = RadVizPlotly(
@@ -247,7 +266,7 @@ def rebalance_sliders(selected_df_id, unlocked, target_ft, *values):
     )
     
     out_values.append(radviz.fig)
-    out_values.append(ft_plot)
+    out_values.append(ft_plot_graphs)
     
     return tuple(out_values)
 
