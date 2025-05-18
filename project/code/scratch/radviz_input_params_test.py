@@ -110,11 +110,17 @@ app.layout = html.Div([
         clearable=True,
         multi=True
     ),
-    dcc.Graph(
-        id="radviz",
-        style={"width": "100%", "height": "80vh"}
-    ),
-    html.Div(id="feature-plots")
+    html.Div([
+        html.Div([
+            dcc.Graph(
+                id="radviz",
+                style={"width": "100%", "height": "80vh"}
+            )
+        ], style={"flex": "1"}
+        ),
+        html.Div(id="feature-plots", style={"flex": "1"})
+    ], style={"width": "100%", "display": "flex", "flexDirection": "row", "alignItems": "center"} 
+    )
 ])
 
 
@@ -195,7 +201,7 @@ def rebalance_sliders(selected_df_id, unlocked, target_ft, *values):
     ])
 
     indices = None
-    if target_ft is not None and len(target_ft) > 0 and np.linalg.norm(dir_vec) > 1e-8:
+    if target_ft is not None and len(target_ft) > 0:
         datapoints = selected_df[fts].to_numpy()
 
         ts = np.linspace(0, 1, samples)
