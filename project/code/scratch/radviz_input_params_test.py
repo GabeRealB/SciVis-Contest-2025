@@ -110,6 +110,15 @@ app.layout = html.Div([
         clearable=True,
         multi=True
     ),
+    html.Label("Samples:"),
+    dcc.Slider(
+        id="samples-selection",
+        min = 1000,
+        max = 100000,
+        step = 1000,
+        value = 1000,
+        marks = {i: (str(int(i)) if i % 10000 == 0 or i == 1000 else "") for i in range(1000, 100001, 1000)}
+    ),
     html.Div([
         html.Div([
             dcc.Graph(
@@ -141,11 +150,12 @@ def toggle_unlocked_element(selection):
     Output("feature-plots", "children"),
     Input("selected-dataset", "value"),
     Input("unlocked-element", "value"),
+    Input("samples-selection", "value"),
     Input("target-feature", "value"),
     [Input(slider_ids[ft], "value") for ft in fts],
     [Input(slider_ids[ft]+"-target", "value") for ft in fts],
 )
-def rebalance_sliders(selected_df_id, unlocked, target_ft, *values):
+def rebalance_sliders(selected_df_id, unlocked, samples, target_ft, *values):
     selected_df = dataframes[selected_df_id]
     changed = ctx.triggered_id
     
@@ -186,7 +196,6 @@ def rebalance_sliders(selected_df_id, unlocked, target_ft, *values):
     }
 
     # Calculate 1D feature plot
-    samples = 1000
     sample_ids = list(range(1, samples+1))
     nearest_datapoints = [0] * samples
    
