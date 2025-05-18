@@ -182,6 +182,7 @@ def rebalance_sliders(selected_df_id, unlocked, target_ft, *values):
 
     # Calculate 1D feature plot
     samples = 1000
+    sample_ids = list(range(1, samples+1))
     nearest_datapoints = [0] * samples
    
     origin_vec = np.array([
@@ -204,6 +205,16 @@ def rebalance_sliders(selected_df_id, unlocked, target_ft, *values):
         tree = cKDTree(datapoints)
 
         distances, indices = tree.query(sample_points)
+        
+        sample_ids = [0]
+        filtered_indices = [indices[0]]
+        last_index = indices[0]
+        for i in range(1, samples):
+            if indices[i] != indices[i-1]:
+                last_index = indices[i]
+                sample_ids.append(i+1)
+                filtered_indices.append(indices[i])
+        indices = filtered_indices
 
         nearest_datapoints = selected_df.iloc[indices].reset_index(drop=True)
         nearest_datapoints = nearest_datapoints[target_ft]
@@ -212,7 +223,7 @@ def rebalance_sliders(selected_df_id, unlocked, target_ft, *values):
     
     ft_plot.add_trace(
         go.Scatter(
-            x = list(range(1, samples+1)),
+            x = sample_ids,
             y = nearest_datapoints
         )
     )
