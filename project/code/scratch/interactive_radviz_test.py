@@ -87,9 +87,10 @@ app.layout = html.Div([
         marks = {i / 100.0: (str(i) + "%" if i % 5 == 0 else "") for i in range(1, 101, 1)}
     ),
     dcc.Checklist(
-        id="radviz-in-optimize-order",
+        id="radviz-in-bools",
         options=[
-            {"label": "Optimize Feature Order with TSP heuristics", "value": "optimize"}
+            {"label": "Optimize Feature Order with TSP heuristics", "value": "optimize"},
+            {"label": "Use correlation-based distances", "value": "corr_dist"}
         ],
         value=[]
     ),
@@ -108,9 +109,9 @@ app.layout = html.Div([
     Input("radviz-in-colored-feature", "value"),
     Input("radviz-in-dotsize", "value"),
     Input("radviz-in-dot-opacity", "value"),
-    Input("radviz-in-optimize-order", "value")
+    Input("radviz-in-bools", "value")
 )
-def update_radviz(dataset, feature_category, colored_feature, dot_size, dot_opacity, optimize_order):
+def update_radviz(dataset, feature_category, colored_feature, dot_size, dot_opacity, bools):
     fts = ft_categories[feature_category]
     all_fts = copy.deepcopy(fts)
 
@@ -131,7 +132,8 @@ def update_radviz(dataset, feature_category, colored_feature, dot_size, dot_opac
         dataframes[dataset][all_fts],
         fts,
         colored_feature = colored_feature,
-        optimize_order = len(optimize_order) > 0,
+        optimize_order = "optimize" in bools,
+        corr_dist = "corr_dist" in bools, 
         dot_size = dot_size,
         dot_opacity = dot_opacity,
         limits = limits 
