@@ -2,6 +2,7 @@ import sys
 import os
 import copy
 import warnings
+import json
 warnings.filterwarnings("ignore")
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -10,6 +11,8 @@ from dash import html, dcc, Input, Output, ctx
 import plotly.graph_objects as go
 import numpy as np
 from scipy.spatial import cKDTree
+import matplotlib.pyplot as plt
+import matplotlib.colors as mcolors
 
 from plots.dynamic.radviz import RadVizPlotly
 
@@ -25,6 +28,10 @@ df_kmeans50 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-kmea
 df_kmeans5000 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-kmeans-5000.txt"))
 df_sample5000 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-sample-5000.txt"))
 df_sample50000 = utils.load_data_to_dataframe(os.path.join("../data", "Dataset-sample-50000.txt"))
+
+inpt_sens_vol_corr = None
+with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
+    inpt_sens_vol_corr = json.load(json_file)
 
 dataframes = {
     "kmeans5000" : df_kmeans5000,
@@ -233,8 +240,19 @@ def rebalance_sliders(selected_df_id, unlocked, samples, target_ft, *values):
         nearest_datapoints = selected_df.iloc[indices].reset_index(drop=True)
        
     ft_plots = []
+    
+    ft_arrows = None
 
-    if target_ft:
+    if target_ft and len(target_ft) > 0:
+        isvc_entry = inpt_sens_vol_corr[target_ft[0]]
+        
+        cmap = plt.get_cmap("cool")
+
+        ft_arrows = {
+            ft: (isvc_entry[ft]["correlation"], isvc_entry[ft]["sensitivity"]*50.0, mcolors.to_hex(cmap(isvc_entry[ft]["volatility"])))
+            for ft in fts
+        }
+
         for i in range(len(target_ft)):
             ft_plot = go.Figure()
             ft_plot.add_trace(
@@ -271,6 +289,7 @@ def rebalance_sliders(selected_df_id, unlocked, samples, target_ft, *values):
     radviz = RadVizPlotly(
         selected_df[fts],
         fts,
+        feature_arrows = ft_arrows,
         marker_pos = marker,
         marker_dir = marker_dir,
         marked_points = indices,

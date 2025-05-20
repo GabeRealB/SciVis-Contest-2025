@@ -191,7 +191,7 @@ class RadVizPlotly:
                     showarrow=True,
                     arrowhead=3,      # Style of arrowhead
                     arrowsize=1,      # Relative size of arrowhead
-                    arrowwidth=arrow_width, # Thickness of arrow line
+                    arrowwidth=arrow_width if arrow_width > 1.0 else 1.0, # Thickness of arrow line
                     arrowcolor=arrow_color,
                 )
     
