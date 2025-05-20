@@ -4,7 +4,7 @@
 
 - this week: mainly code **design** and **specification** with focus on **project integration** (WIP)
 - added **arrow indicators** for anchor points of features
-- some features for selection and coordinates views
+- some features for selection and coordinated views
 	- added **cursor marker**
 	- added **directional marker**
 	- added **marking of selected points**
