@@ -249,7 +249,7 @@ def rebalance_sliders(selected_df_id, unlocked, samples, target_ft, *values):
         cmap = plt.get_cmap("cool")
 
         ft_arrows = {
-            ft: (isvc_entry[ft]["correlation"], isvc_entry[ft]["sensitivity"]*50.0, mcolors.to_hex(cmap(isvc_entry[ft]["volatility"])))
+            ft: (isvc_entry[ft]["correlation"], isvc_entry[ft]["volatility"]*10.0+1, mcolors.to_hex(cmap(isvc_entry[ft]["sensitivity"])))
             for ft in fts
         }
 
