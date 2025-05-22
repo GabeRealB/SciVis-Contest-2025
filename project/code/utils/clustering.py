@@ -1,8 +1,62 @@
-from scipy.cluster.hierarchy import linkage, fcluster
 from sklearn.cluster import KMeans
 import pandas as pd
 import numpy as np
 from utils.cfg import *
+from sklearn.preprocessing import StandardScaler
+from utils.dimension_reduction import get_reduced_dataset_cached
+from random import randrange
+import os
+import json
+import time
+
+def calculate_metrics(original_dataframe, reps, metrics_path=None):
+    """
+    Calculate various metrics for the clustering results.
+    
+    Args:
+        original_dataframe: The original dataset
+        reps: The representatives/cluster centers
+        metrics_path: Optional path to save the metrics to
+    
+    Returns:
+        dict: Dictionary containing the calculated metrics
+    """
+    t0 = time.time()
+    
+    # Calculate minimum distances
+    min_distances = []
+    for _, row in original_dataframe.iterrows():
+        distances = np.linalg.norm(reps - row.values, axis=1)
+        min_distances.append(np.min(distances))
+    
+    min_distances = np.array(min_distances)
+    
+    # Coverage Distribution als Dictionary: epsilon -> Anteil abgedeckter Punkte
+    coverage_dict = {}
+    # Wähle epsilon-Werte (500 logarithmisch verteilte Werte von 1 bis 2.000.000)
+    epsilons = np.logspace(np.log10(1), np.log10(2_000_000), 500)
+    n = len(min_distances)
+    for eps in epsilons:
+        covered = np.sum(min_distances <= eps)
+        coverage_dict[float(eps)] = covered / n  # Anteil (0..1)
+    
+    # Calculate metrics
+    metrics = {
+        'min_min_distance': float(np.min(min_distances)),
+        'avg_min_distance': float(np.mean(min_distances)),
+        'median_min_distance': float(np.median(min_distances)),
+        'max_min_distance': float(np.max(min_distances)),
+        'reconstruction_error': float(np.mean(min_distances**2)),
+        'coverage_distribution': coverage_dict  # Dictionary: epsilon -> Anteil
+    }
+    
+    # Save metrics if path is provided
+    if metrics_path:
+        with open(metrics_path, 'w') as f:
+            json.dump(metrics, f, indent=4)
+    
+    print(f"[Timing] Metrics calculation: {time.time() - t0:.3f} s")
+    return metrics
 
 def simplify_data(df, k, algorithm='kmeans'):
     """
@@ -13,9 +67,9 @@ def simplify_data(df, k, algorithm='kmeans'):
     df : pandas DataFrame
         The input dataframe containing numeric data
     k : int
-        Number of clusters for kmeans or sample methods
+        Number of clusters
     algorithm : str
-        Clustering algorithm to use: 'kmeans', 'dbscan', or 'sample'
+        Clustering algorithm to use: 'kmeans', 'dbscan', 'sample', 'hierarchical', 'random'
 
     Returns:
     --------
@@ -23,147 +77,136 @@ def simplify_data(df, k, algorithm='kmeans'):
         A simplified dataframe containing representative points
     """
     # Test if given algorithm is supported
-    supported_algorithms = ['kmeans', 'dbscan', 'sample']
+    supported_algorithms = ['kmeans', 'random_2d']
     if algorithm not in supported_algorithms:
         raise ValueError(f"'{algorithm}' is not supported. Use one of {supported_algorithms}")
 
-    numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
-    df = df[numeric_cols].fillna(df.mean())
+    # Normalisiere die numerischen Daten
+    scaler = StandardScaler()
+    df_scaled = pd.DataFrame(scaler.fit_transform(df), columns=df.columns, index=df.index)
 
     print(f"Simplifying data with {algorithm} algorithm...")
 
+    # Get clusters using the appropriate function (jetzt auf den normalisierten Daten!)
     if algorithm == 'kmeans':
-        clusterer = KMeans(n_clusters=k, random_state=42, n_init=10)
-        cluster_labels = clusterer.fit_predict(df)
+        clusters = kmeans_cluster(df_scaled, k)
+    elif algorithm == 'random_2d':
+        clusters = random_2d_cluster(df_scaled, k)
 
-        print("Clusters have been identified")
+    # Create simplified dataframe from representative points (Originaldaten, nicht normiert!)
+    centers = [df.iloc[rep_idx] for rep_idx in clusters.keys()]
+    simplified_df = pd.DataFrame(centers, columns=df.columns)
 
-        centers = []
+    # Create directory structure
+    base_dir = data(algorithm)
+    cluster_dir = os.path.join(base_dir, str(k))
+    os.makedirs(cluster_dir, exist_ok=True)
 
-        for i in range(k):
-            cluster_points = df[cluster_labels == i]
-            center = clusterer.cluster_centers_[i]
+    # Save the simplified data frame
+    data_file = os.path.join(cluster_dir, 'data.txt')
+    simplified_df.to_csv(data_file, sep='\t', index=False)
+    print(f"Simplified data frame with {len(simplified_df)} points was successfully stored in '{data_file}'.")
 
-            distances = np.linalg.norm(cluster_points - center, axis=1)
-            closest_index = np.argmin(distances)
-            centers.append(cluster_points.iloc[closest_index])
+    # Save the cluster dictionary
+    dict_file = os.path.join(cluster_dir, 'dict.txt')
+    with open(dict_file, 'w') as f:
+        for rep_idx, cluster_indices in clusters.items():
+            f.write(f"{rep_idx}\t{','.join(map(str, cluster_indices))}\n")
+    print(f"Cluster dictionary was successfully stored in '{dict_file}'.")
 
-    elif algorithm == 'dbscan':
-        from sklearn.cluster import DBSCAN
-
-        # Apply DBSCAN
-        clusterer = DBSCAN(eps=0.5, min_samples=5)
-        cluster_labels = clusterer.fit_predict(df)
-
-        # Get unique labels (-1 is noise)
-        unique_labels = set(cluster_labels)
-        if -1 in unique_labels:
-            unique_labels.remove(-1)  # Remove noise label
-
-        print(f"DBSCAN identified {len(unique_labels)} clusters and {sum(cluster_labels == -1)} noise points")
-
-        # For each cluster, find the point closest to the center
-        centers = []
-
-        for label in unique_labels:
-            cluster_points = df[cluster_labels == label]
-            cluster_center = cluster_points.mean().values
-
-            # Find the point closest to the cluster center
-            distances = np.linalg.norm(cluster_points - cluster_center, axis=1)
-            closest_index = np.argmin(distances)
-            centers.append(cluster_points.iloc[closest_index])
-
-        # If we have noise points and fewer centers than k, add some noise points
-        noise_points = df[cluster_labels == -1]
-        if not noise_points.empty and len(centers) < k:
-            # Add some representative noise points to reach k centers if possible
-            num_noise_to_add = min(k - len(centers), len(noise_points))
-            if num_noise_to_add > 0:
-                # Use K-means to find representative noise points
-                if len(noise_points) > num_noise_to_add:
-                    noise_kmeans = KMeans(n_clusters=num_noise_to_add, random_state=42, n_init=10)
-                    noise_labels = noise_kmeans.fit_predict(noise_points)
-
-                    for i in range(num_noise_to_add):
-                        noise_cluster = noise_points[noise_labels == i]
-                        noise_center = noise_kmeans.cluster_centers_[i]
-                        distances = np.linalg.norm(noise_cluster - noise_center, axis=1)
-                        closest_index = np.argmin(distances)
-                        centers.append(noise_cluster.iloc[closest_index])
-                else:
-                    # If we have fewer noise points than needed, take all of them
-                    for _, noise_point in noise_points.iterrows():
-                        centers.append(noise_point)
-
-    elif algorithm == 'sample':
-        centers = df.sample(n=k, random_state=42)
-    else:
-        centers = []
-
-    # Simplify the data frame
-    if isinstance(centers, list):
-        simplified_df = pd.DataFrame(centers, columns=df.columns)
-    else:
-        simplified_df = centers.reset_index(drop=True)
-
-    # Save the data frame to a file
-    filename = data(f"Dataset-{algorithm}-{k}.txt")
-    simplified_df.to_csv(filename, sep='\t', index=False)
-
-    print(f"Simplified data frame with {len(simplified_df)} points was successfully stored in '{filename}'.")
+    # Calculate and save metrics
+    metrics_path = os.path.join(cluster_dir, 'metrics.json')
+    calculate_metrics(df, simplified_df.values, metrics_path)
+    print(f"Metrics were successfully stored in '{metrics_path}'.")
 
     return simplified_df
 
+def kmeans_cluster(df, n_clusters):
+    # Führe KMeans durch
+    kmeans = KMeans(n_clusters=n_clusters, random_state=42, n_init=10)
+    cluster_labels = kmeans.fit_predict(df)
+    
+    # Initialisiere das Dictionary
+    clusters = {}
 
-def hierarchical_cluster(df, method='ward', metric='euclidean', n_clusters=None, distance_threshold=None):
+    print("KMeans clustering completed, now creating dictionary...")
+    
+    # Für jeden Cluster
+    for i in range(n_clusters):
+        # Finde die Indizes der Punkte in diesem Cluster
+        cluster_indices = np.where(cluster_labels == i)[0]
+        
+        # Finde den Punkt, der am nächsten am Clusterzentrum liegt
+        cluster_points = df.iloc[cluster_indices]
+        center = kmeans.cluster_centers_[i]
+        distances = np.linalg.norm(cluster_points - center, axis=1)
+        representative_idx = cluster_indices[np.argmin(distances)]
+        
+        # Stelle sicher, dass der Repräsentant im Array ist
+        if representative_idx not in cluster_indices:
+            cluster_indices = np.append(cluster_indices, representative_idx)
+        
+        # Speichere den repräsentativen Punkt als Key und die Cluster-Indizes als Value
+        clusters[representative_idx] = cluster_indices
+        
+        # Drucke Fortschritt
+        print(f"\rKMeans clustering progress: {((i+1)/n_clusters)*100:.1f}%", end="")
+    print()  # Neue Zeile am Ende
+    return clusters
+
+def random_2d_cluster(df, n_clusters):
     """
-    Führt hierarchisches Clustering auf einem Pandas DataFrame durch.
-
-    Parameters:
-    -----------
-    df : pandas.DataFrame
-        Der DataFrame, der geclustert werden soll. Jede Zeile ist eine Beobachtung, jede Spalte eine Dimension.
-    method : str, default='ward'
-        Die Linkage-Methode für das hierarchische Clustering.
-        Optionen: 'single', 'complete', 'average', 'weighted', 'centroid', 'median', 'ward'
-    metric : str, default='euclidean'
-        Das Distanzmaß, das verwendet werden soll.
-        Optionen: 'euclidean', 'manhattan', 'correlation', 'cosine', etc.
-    n_clusters : int, optional
-        Die Anzahl der Cluster, in die das Dendrogramm geschnitten werden soll.
-        Wenn None, wird kein Cutting durchgeführt.
-    distance_threshold : float, optional
-        Ein Distanzschwellenwert, bei dem das Dendrogramm geschnitten werden soll.
-        Wird nur verwendet, wenn n_clusters None ist.
-
+    Generates random points in 2D space and finds the closest points from the PCA dataset.
+    Then assigns each point to its nearest cluster center.
+    
+    Args:
+        df: The original dataset
+        n_clusters: Number of points to generate
+    
     Returns:
-    --------
-    tuple
-        (linkage_matrix, cluster_labels)
-        - linkage_matrix: Die berechnete Linkage-Matrix
-        - cluster_labels: Die Cluster-Labels für jede Beobachtung im originalen DataFrame
+        dict: Dictionary mapping representative indices to lists of their cluster members
     """
-    # Sicherstellen, dass nur numerische Daten verwendet werden
-    numeric_df = df.select_dtypes(include=[np.number])
-    if numeric_df.shape[1] < df.shape[1]:
-        print(
-            f"Warnung: Nicht-numerische Spalten wurden ignoriert. {numeric_df.shape[1]} von {df.shape[1]} Spalten werden verwendet.")
+    print(f"\nStarting random 2D clustering with {n_clusters} clusters...")
+    
+    # Load PCA reduced data
+    print("Loading PCA reduced data...")
+    pca_data = pd.read_csv(data('Dataset-pca.txt'), sep='\t').values
+    print(f"Loaded {len(pca_data)} PCA points")
+    
+    # Find closest points for each random point
+    print("\nFinding cluster centers...")
+    representative_indices = []
 
-    # NaN-Werte behandeln
-    if numeric_df.isnull().any().any():
-        print("Warnung: NaN-Werte gefunden. Sie werden durch den Mittelwert der jeweiligen Spalte ersetzt.")
-        numeric_df = numeric_df.fillna(numeric_df.mean())
+    while len(representative_indices) < n_clusters:
+        random_point = (np.random.uniform(-20, 20), np.random.uniform(-10, 20))
+        
+        distances = np.linalg.norm(pca_data - random_point, axis=1)
+        
+        neighbor_count = np.sum(distances < 0.5)
 
-    # Linkage-Matrix berechnen
-    linkage_matrix = linkage(numeric_df.values, method=method, metric=metric)
+        closest_idx = np.argmin(distances)
 
-    # Cluster-Labels basierend auf der Linkage-Matrix zuweisen
-    if n_clusters is not None:
-        cluster_labels = fcluster(linkage_matrix, n_clusters, criterion='maxclust')
-    elif distance_threshold is not None:
-        cluster_labels = fcluster(linkage_matrix, distance_threshold, criterion='distance')
-    else:
-        cluster_labels = None
+        if closest_idx not in representative_indices and neighbor_count > 3:
+            representative_indices.append(closest_idx)
+            print(f"\rRandom points found: {(len(representative_indices)/n_clusters)*100:.1f}%", end="")
 
-    return linkage_matrix, cluster_labels
+    print("\nFound all cluster centers")
+    
+    # Initialize clusters dictionary with empty lists
+    clusters = {idx: [] for idx in representative_indices}
+    
+    # Assign each point to its nearest cluster center
+    print("\nAssigning points to clusters...")
+    total_points = len(pca_data)
+    for point_idx in range(total_points):
+        # Calculate distances to all cluster centers
+        distances = np.linalg.norm(pca_data[representative_indices] - pca_data[point_idx], axis=1)
+        # Get index of closest cluster center
+        closest_cluster_idx = representative_indices[np.argmin(distances)]
+        # Add point to its cluster
+        clusters[closest_cluster_idx].append(point_idx)
+        
+        if (point_idx + 1) % 1000 == 0 or point_idx == total_points - 1:
+            print(f"\rAssigning points: {((point_idx+1)/total_points)*100:.1f}% ({point_idx+1}/{total_points})", end="")
+    
+    return clusters

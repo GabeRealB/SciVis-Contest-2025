@@ -2,6 +2,21 @@ import pandas as pd
 import numpy as np
 from sklearn.preprocessing import StandardScaler
 import os
+from sklearn.decomposition import PCA
+import umap
+
+def data(filename):
+    """
+    Gibt den absoluten Pfad zu einer Datei im data-Verzeichnis zurück.
+    
+    Args:
+        filename (str): Name der Datei im data-Verzeichnis
+        
+    Returns:
+        str: Absoluter Pfad zur Datei
+    """
+    here = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(here, '..', '..', 'data', filename)
 
 def load_data_to_dataframe(filepath=None, encoding="latin-1", load_from_textfile_ovverride=False):
     """
@@ -112,6 +127,11 @@ def normalize(df):
         index=df.index
     )
 
+def get_attribute_options(df):
+    options = []
+    for col in df.columns:
+        options.append({'label': col, 'value': col})
+    return options
 
 def get_categories_finer(df):
     """Get mappings for semantically connected column categories and finer subcategories with explanations."""
@@ -226,3 +246,90 @@ def explain_micro_col(col):
         return f"Solidification interval: {col}"
     else:
         return "Unknown microstructure column"
+
+def generate_dim_reduced_files(input_path, output_pca_path=None, output_umap_path=None):
+    """
+    Reduziert einen Datensatz auf 2 Dimensionen mit PCA und UMAP und speichert die Ergebnisse als neue Dateien.
+    Die Reihenfolge der Punkte bleibt erhalten.
+    Args:
+        input_path (str): Pfad zur Input-Datei
+        output_pca_path (str): Pfad zur PCA-Ausgabedatei (optional, Standard: input_pca.txt im gleichen Verzeichnis)
+        output_umap_path (str): Pfad zur UMAP-Ausgabedatei (optional, Standard: input_umap.txt im gleichen Verzeichnis)
+    """
+    df = pd.read_csv(input_path, sep='\t', encoding='latin1')
+    X = df.values
+
+    # PCA
+    pca = PCA(n_components=2, random_state=42)
+    X_pca = pca.fit_transform(X)
+    df_pca = pd.DataFrame(X_pca, columns=['PCA1', 'PCA2'])
+    if output_pca_path is None:
+        base, ext = os.path.splitext(input_path)
+        output_pca_path = f"{base}-pca{ext}"
+    df_pca.to_csv(output_pca_path, sep='\t', index=False)
+
+    # UMAP
+    reducer = umap.UMAP(n_components=2, random_state=42)
+    X_umap = reducer.fit_transform(X)
+    df_umap = pd.DataFrame(X_umap, columns=['UMAP1', 'UMAP2'])
+    if output_umap_path is None:
+        base, ext = os.path.splitext(input_path)
+        output_umap_path = f"{base}-umap{ext}"
+    df_umap.to_csv(output_umap_path, sep='\t', index=False)
+
+    print(f"PCA und UMAP Dateien wurden erstellt: {output_pca_path}, {output_umap_path}")
+
+def get_cluster_indices(base_name):
+    """
+    Liest die Cluster-Indizes aus einer Dictionary-Datei aus.
+    
+    Args:
+        base_name (str): Der Basisname des Datensatzes (z.B. 'random_2d-500')
+        
+    Returns:
+        numpy.ndarray: Array mit den Cluster-Indizes
+    """
+    from utils.cfg import data
+    
+    # Konstruiere den Dateinamen
+    dict_filename = data(f"Dataset-{base_name}-dict.txt")
+    
+    # Lese die Datei und extrahiere die Indizes
+    indices = []
+    with open(dict_filename, 'r') as f:
+        for line in f:
+            # Teile die Zeile am Tab und nehme nur den ersten Teil (den Index)
+            index = int(line.split('\t')[0])
+            indices.append(index)
+    
+    return np.array(indices)
+
+def get_available_cluster_sizes(algorithm):
+    """Get list of available cluster sizes for the selected algorithm."""
+    if not algorithm:
+        return []
+    
+    algorithm_path = os.path.join(data(""), algorithm)
+    if not os.path.exists(algorithm_path):
+        return []
+    
+    cluster_sizes = []
+    for size in os.listdir(algorithm_path):
+        size_path = os.path.join(algorithm_path, size)
+        if os.path.isdir(size_path) and os.path.exists(os.path.join(size_path, 'data.txt')):
+            try:
+                cluster_sizes.append(int(size))
+            except ValueError:
+                continue
+    
+    return sorted(cluster_sizes)
+
+def get_next_cluster_size(algorithm, current_size):
+    cluster_sizes = get_available_cluster_sizes(algorithm)
+
+    for cluster_size in cluster_sizes:
+        if cluster_size > current_size:
+            return cluster_size
+        
+    return None
+

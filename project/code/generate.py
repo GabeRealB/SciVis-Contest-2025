@@ -1,28 +1,50 @@
 from utils.clustering import *
 from utils.cfg import *
-from plots.static.correlation_scatter_matrix import *
-from plots.static.dendogram import plot_dendrogram
+from sklearn.preprocessing import StandardScaler
 
 def generate_simplified_data():
-    # simplify_data(original_dataframe, k=5000, algorithm='sample')
-    # simplify_data(original_dataframe, k=50000, algorithm='sample')
-    # simplify_data(original_dataframe, k=50, algorithm='kmeans')
-    # simplify_data(original_dataframe, k=5000, algorithm='kmeans')
-    simplify_data(original_dataframe, k=50000, algorithm='kmeans')
-    simplify_data(original_dataframe, k=5000, algorithm='dbscan')
-    simplify_data(original_dataframe, k=50000, algorithm='dbscan')
+    #simplify_data(original_dataframe, k=5000, algorithm='random')
+    #simplify_data(original_dataframe, k=50000, algorithm='random')
+    #simplify_data(original_dataframe, k=50, algorithm='kmeans')
+    simplify_data(original_dataframe, k=5000, algorithm='random_2d')
+    
+    #simplify_data(original_dataframe, k=50000, algorithm='kmeans')
+    #simplify_data(original_dataframe, k=5000, algorithm='dbscan')
+    #simplify_data(original_dataframe, k=50000, algorithm='dbscan')
+    #simplify_data(original_dataframe, k=5000, algorithm='hierarchical')
+    #simplify_data(original_dataframe, k=5000, algorithm='hierarchical')
 
-def generate_diagrams():
-    plot_correlation_scatter_matrix(columns=get_categories(dataframe)["Properties"], cmap="viridis", save_path="matrix")
-    plt.show()
+def generate_dim_reductions_for_all():
+    """
+    Reduziert original_dataframe (aus cfg.py) mit PCA und UMAP und speichert die Ergebnisse als Dataset-pca.txt und Dataset-umap.txt im data-Verzeichnis.
+    Die Daten werden vorher normalisiert.
+    """
+    import pandas as pd
+    from sklearn.decomposition import PCA
+    import umap
 
-    linkage_matrix, cluster_labels = hierarchical_cluster(dataframe, method='ward', n_clusters=3)
+    df = original_dataframe.copy()
+    X = df.values
+    # Normalisierung
+    scaler = StandardScaler()
+    X_scaled = scaler.fit_transform(X)
+    output_pca_path = data('Dataset-pca.txt')
+    output_umap_path = data('Dataset-umap.txt')
 
-    fig = plot_dendrogram(linkage_matrix, dataframe, selected_dims=['Density(g/cm3)', 'hardness(Vickers)'],
-                          cluster_labels=cluster_labels,
-                          title="Beispiel Dendrogramm")
+    # PCA
+    pca = PCA(n_components=2, random_state=42)
+    X_pca = pca.fit_transform(X_scaled)
+    df_pca = pd.DataFrame(X_pca, columns=['PCA1', 'PCA2'])
+    df_pca.to_csv(output_pca_path, sep='\t', index=False)
 
-    plt.show()
+    # UMAP
+    reducer = umap.UMAP(n_components=2, random_state=42)
+    X_umap = reducer.fit_transform(X_scaled)
+    df_umap = pd.DataFrame(X_umap, columns=['UMAP1', 'UMAP2'])
+    df_umap.to_csv(output_umap_path, sep='\t', index=False)
+
+    print(f"PCA und UMAP Dateien wurden erstellt: {output_pca_path}, {output_umap_path}")
 
 if __name__ == '__main__':
     generate_simplified_data()
+    #generate_dim_reductions_for_all()
