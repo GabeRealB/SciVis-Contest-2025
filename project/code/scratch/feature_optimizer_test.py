@@ -72,7 +72,7 @@ def update(selected_df_id, selected_target_fts):
 
     ft_plot_figs = []
     if selected_target_fts is not None and len(selected_target_fts) > 0:
-        sorted_df = df.sort_values(selected_target_fts)
+        sorted_df = selected_df.sort_values(selected_target_fts)
 
         for i in range(len(selected_target_fts)):
             ft_plot = go.Figure()
