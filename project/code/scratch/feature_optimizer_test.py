@@ -68,14 +68,18 @@ app.layout = html.Div([
 def update(selected_df_id, selected_target_fts):
     selected_df = dataframes[selected_df_id]
     
+    sorted_df = selected_df
+
     ft_plot_figs = []
-    if selected_target_fts is not None:
+    if selected_target_fts is not None and len(selected_target_fts) > 0:
+        sorted_df = df.sort_values(selected_target_fts)
+
         for i in range(len(selected_target_fts)):
             ft_plot = go.Figure()
             ft_plot.add_trace(
                 go.Scatter(
-                    x = list(range(len(selected_df))),
-                    y = selected_df[selected_target_fts[i]]
+                    x = list(range(len(sorted_df))),
+                    y = sorted_df[selected_target_fts[i]]
                 )
             )
             
