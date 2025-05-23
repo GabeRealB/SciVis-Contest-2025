@@ -5,7 +5,7 @@ warnings.filterwarnings("ignore")
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import dash
-from dash import html, dcc, Input, Output
+from dash import html, dcc, Input, Output, ctx
 import plotly.graph_objects as go
 
 import utils.utils as utils
@@ -55,30 +55,53 @@ app.layout = html.Div([
         clearable=True,
         multi=True
     ),
+    html.Label("Datapoint Filter:"),
+    dcc.RangeSlider(
+        id="datapoint-interval",
+        min=0,
+        max=4999,
+        step=1,
+        value=[0, 4999],
+        marks={i: str(i) for i in range(0, 5000, 250)},
+        allowCross=False
+    ),
     html.Div(id="feature-plots")
 ])
 
 
 
 @app.callback(
+    Output("datapoint-interval", "max"),
+    Output("datapoint-interval", "marks"),
+    Output("datapoint-interval", "value"),
     Output("feature-plots", "children"),
     Input("selected-dataset", "value"),
+    Input("datapoint-interval", "value"),
     Input("selected-target-features", "value"),
 )
-def update(selected_df_id, selected_target_fts):
+def update(selected_df_id, datapoint_interval, selected_target_fts):
+    output_values = []
+    
     selected_df = dataframes[selected_df_id]
+
+    output_values.append(len(selected_df)-1)
+    output_values.append({i: str(i) for i in range(0, len(selected_df), len(selected_df) // 20)})
+
+    if ctx.triggered_id == "selected-dataset":
+        datapoint_interval = [0, len(selected_df)-1]
+    output_values.append(datapoint_interval)
     
     sorted_df = selected_df
 
     ft_plot_figs = []
     if selected_target_fts is not None and len(selected_target_fts) > 0:
-        sorted_df = selected_df.sort_values(selected_target_fts)
+        sorted_df = selected_df.sort_values(selected_target_fts)[datapoint_interval[0]:datapoint_interval[1]+1]
 
         for i in range(len(selected_target_fts)):
             ft_plot = go.Figure()
             ft_plot.add_trace(
                 go.Scatter(
-                    x = list(range(len(sorted_df))),
+                    x = list(range(datapoint_interval[0], datapoint_interval[1]+1, 1)),
                     y = sorted_df[selected_target_fts[i]]
                 )
             )
@@ -101,7 +124,9 @@ def update(selected_df_id, selected_target_fts):
         for i in range(0, len(selected_target_fts) if selected_target_fts else 0)
     ]
     
-    return ft_plot_graphs 
+    output_values.append(ft_plot_graphs)
+
+    return tuple(output_values) 
 
 
 
