@@ -7,6 +7,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 import dash
 from dash import html, dcc, Input, Output, ctx
 import plotly.graph_objects as go
+import plotly.express as px
 
 import utils.utils as utils
 
@@ -130,11 +131,23 @@ def update(selected_df_id, datapoint_interval, selected_target_fts):
             limits = "percentage"
         )
 
+        parallel_coordinates = px.parallel_coordinates(
+            sorted_df,
+            dimensions=fts+selected_target_fts
+        )
+
         input_graphs.append(
             dcc.Graph(
                 id="radviz",
                 figure = radviz.fig,
                 style={"width": "100%", "height": "80vh"}
+            )
+        )
+
+        input_graphs.append(
+            dcc.Graph(
+                id="parallel-coordinates",
+                figure = parallel_coordinates
             )
         )
 
