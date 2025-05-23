@@ -105,13 +105,20 @@ def update(selected_df_id, datapoint_interval, selected_target_fts):
     input_graphs = []
     if selected_target_fts is not None and len(selected_target_fts) > 0:
         sorted_df = selected_df.sort_values(selected_target_fts)[datapoint_interval[0]:datapoint_interval[1]+1]
+        
+        color_ids = list(range(0, len(sorted_df)))
 
         for i in range(len(selected_target_fts)):
             ft_plot = go.Figure()
             ft_plot.add_trace(
                 go.Scatter(
                     x = list(range(datapoint_interval[0], datapoint_interval[1]+1, 1)),
-                    y = sorted_df[selected_target_fts[i]]
+                    y = sorted_df[selected_target_fts[i]],
+                    marker = dict(
+                        color=color_ids,
+                        colorscale="Jet",
+                        size=10
+                    )
                 )
             )
             
@@ -128,13 +135,19 @@ def update(selected_df_id, datapoint_interval, selected_target_fts):
         radviz = RadVizPlotly(
             sorted_df[fts],
             fts,
+            marked_points=color_ids,
+            marked_points_coloring=color_ids,
             limits = "percentage"
         )
 
         parallel_coordinates = px.parallel_coordinates(
             sorted_df,
-            dimensions=fts+selected_target_fts
+            dimensions=fts+selected_target_fts,
+            color=color_ids,
+            color_continuous_scale=px.colors.sequential.Jet
         )
+
+        parallel_coordinates.update_coloraxes(showscale=False)
 
         input_graphs.append(
             dcc.Graph(
