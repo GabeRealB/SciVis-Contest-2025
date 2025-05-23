@@ -10,6 +10,8 @@ import plotly.graph_objects as go
 
 import utils.utils as utils
 
+from plots.dynamic.radviz import RadVizPlotly
+
 
 
 app = dash.Dash(__name__)
@@ -65,7 +67,11 @@ app.layout = html.Div([
         marks={i: str(i) for i in range(0, 5000, 250)},
         allowCross=False
     ),
-    html.Div(id="feature-plots")
+    html.Div([
+        html.Div(id="input-plots", style={"flex": "1"}),
+        html.Div(id="feature-plots", style={"flex": "1"})
+    ], style={"width": "100%", "display": "flex", "flexDirection": "row", "alignItems": "center"} 
+    )
 ])
 
 
@@ -74,6 +80,7 @@ app.layout = html.Div([
     Output("datapoint-interval", "max"),
     Output("datapoint-interval", "marks"),
     Output("datapoint-interval", "value"),
+    Output("input-plots", "children"),
     Output("feature-plots", "children"),
     Input("selected-dataset", "value"),
     Input("datapoint-interval", "value"),
@@ -94,6 +101,7 @@ def update(selected_df_id, datapoint_interval, selected_target_fts):
     sorted_df = selected_df
 
     ft_plot_figs = []
+    input_graphs = []
     if selected_target_fts is not None and len(selected_target_fts) > 0:
         sorted_df = selected_df.sort_values(selected_target_fts)[datapoint_interval[0]:datapoint_interval[1]+1]
 
@@ -116,12 +124,28 @@ def update(selected_df_id, datapoint_interval, selected_target_fts):
 
             ft_plot_figs.append(ft_plot)
 
+        radviz = RadVizPlotly(
+            sorted_df[fts],
+            fts,
+            limits = "percentage"
+        )
+
+        input_graphs.append(
+            dcc.Graph(
+                id="radviz",
+                figure = radviz.fig,
+                style={"width": "100%", "height": "80vh"}
+            )
+        )
+
+    output_values.append(input_graphs)
+
     ft_plot_graphs = [
         dcc.Graph(
             id="feature-plot" + str(i),
             figure = ft_plot_figs[i]
         )
-        for i in range(0, len(selected_target_fts) if selected_target_fts else 0)
+        for i in range(0, len(ft_plot_figs))
     ]
     
     output_values.append(ft_plot_graphs)
