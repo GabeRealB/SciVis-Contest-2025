@@ -69,6 +69,16 @@ app.layout = html.Div([
         allowCross=False
     ),
     html.Div([
+        dcc.Input(
+            id='datapoint-interval-lower', type='number',
+            min=0, max=4999, value=0, step=1
+        ),
+        dcc.Input(
+            id='datapoint-interval-upper', type='number',
+            min=0, max=4999, value=4999, step=1
+        ),
+    ], style={'display': 'flex', 'gap': '10px'}),
+    html.Div([
         html.Div(id="input-plots", style={"flex": "1"}),
         html.Div(id="feature-plots", style={"flex": "1"})
     ], style={"width": "100%", "display": "flex", "flexDirection": "row", "alignItems": "center"} 
@@ -79,32 +89,49 @@ app.layout = html.Div([
 
 @app.callback(
     Output("datapoint-interval", "max"),
+    Output("datapoint-interval-lower", "max"),
+    Output("datapoint-interval-upper", "max"),
     Output("datapoint-interval", "marks"),
     Output("datapoint-interval", "value"),
+    Output("datapoint-interval-lower", "value"),
+    Output("datapoint-interval-upper", "value"),
     Output("input-plots", "children"),
     Output("feature-plots", "children"),
     Input("selected-dataset", "value"),
     Input("datapoint-interval", "value"),
+    Input("datapoint-interval-lower", "value"),
+    Input("datapoint-interval-upper", "value"),
     Input("selected-target-features", "value"),
 )
-def update(selected_df_id, datapoint_interval, selected_target_fts):
+def update(selected_df_id, datapoint_interval, datapoint_interval_lower, datapoint_interval_upper, selected_target_fts):
     output_values = []
     
     selected_df = dataframes[selected_df_id]
 
     output_values.append(len(selected_df)-1)
+    output_values.append(len(selected_df)-1)
+    output_values.append(len(selected_df)-1)
     output_values.append({i: str(i) for i in range(0, len(selected_df), len(selected_df) // 20)})
 
     if ctx.triggered_id == "selected-dataset":
         datapoint_interval = [0, len(selected_df)-1]
+    if ctx.triggered_id == "datapoint-interval-lower" and datapoint_interval_lower is not None:
+        if datapoint_interval_lower <= datapoint_interval_upper:
+            datapoint_interval[0] = datapoint_interval_lower
+    if ctx.triggered_id == "datapoint-interval-upper" and datapoint_interval_upper is not None:
+        if datapoint_interval_upper >= datapoint_interval_lower:
+            datapoint_interval[1] = datapoint_interval_upper
+
     output_values.append(datapoint_interval)
+    output_values.append(datapoint_interval[0])
+    output_values.append(datapoint_interval[1])
     
     sorted_df = selected_df
 
     ft_plot_figs = []
     input_graphs = []
     if selected_target_fts is not None and len(selected_target_fts) > 0:
-        sorted_df = selected_df.sort_values(selected_target_fts)[datapoint_interval[0]:datapoint_interval[1]+1]
+        sorted_df = selected_df.sort_values(selected_target_fts, ignore_index=True)[datapoint_interval[0]:datapoint_interval[1]+1].reset_index(drop=True)
         
         color_ids = list(range(0, len(sorted_df)))
 
