@@ -163,6 +163,7 @@ def toggle_unlocked_element(selection):
     [Input(slider_ids[ft]+"-target", "value") for ft in fts],
 )
 def rebalance_sliders(selected_df_id, unlocked, samples, target_ft, *values):
+    use_colored_feature = False
     selected_df = dataframes[selected_df_id]
     changed = ctx.triggered_id
     
@@ -285,15 +286,24 @@ def rebalance_sliders(selected_df_id, unlocked, samples, target_ft, *values):
         for i in range(0, len(target_ft) if target_ft else 0)
     ]
 
+    all_fts = copy.deepcopy(fts)
+    
+    colored_ft = None
+
+    if use_colored_feature and target_ft is not None and len(target_ft) > 0:
+        colored_ft = target_ft[0]
+        all_fts.append(colored_ft)
+
     # Radviz
     radviz = RadVizPlotly(
-        selected_df[fts],
+        selected_df[all_fts],
         fts,
         feature_arrows = ft_arrows,
         marker_pos = marker,
         marker_dir = marker_dir,
         marked_points = indices,
         marked_points_coloring = sample_ids,
+        colored_feature = colored_ft,
         dot_size = 2,
         dot_opacity = 0.75,
         limits = "percentage"
