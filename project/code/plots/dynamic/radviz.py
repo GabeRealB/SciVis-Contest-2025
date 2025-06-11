@@ -359,6 +359,11 @@ class RadVizPlotly:
 
 
 class RadVizViewer:
+    """
+    This class is just for testing purposes as of now.
+    It is a proposal draft for how preconfigured dash views/elements could be encapsulated in a class.
+    """
+
     def __init__(
         self, 
         app: dash.Dash,
