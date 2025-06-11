@@ -302,7 +302,7 @@ def rebalance_sliders(selected_df_id, unlocked, samples, target_ft, *values):
         marker_pos = marker,
         marker_dir = marker_dir,
         marked_points = indices,
-        marked_points_coloring = sample_ids,
+        marked_points_color = sample_ids,
         colored_feature = colored_ft,
         dot_size = 2,
         dot_opacity = 0.75,

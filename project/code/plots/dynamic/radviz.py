@@ -41,7 +41,7 @@ class RadVizPlotly:
         If not None, a dictionary with feature->value-direction mapping that describes a direction relative to the given marker_pos (must be not None) which will be drawn as an arrow into the RadViz.
     marked_points : typing.List[int]
         If not None, a list of indices of datapoints from the given dataframe, that will be highlighted in the RadViz.
-    marked_points_coloring : typing.List[float]
+    marked_points_color : typing.List[float]
         If not None, a list of values that will be mapped via the 'Jet' colorscale to color encode each of the marked_points (must be not None). If None and marked_points not None the marked_points will all be highlighted in red.
     limits : dict[str, tuple[float, float]] | str
         If not None, a dictionary with feature->(min, max) mapping which defines a value range for certain features of the features (anchor points) list (used for normalization). Alternatively "percentage" can be given as a string, which uses (0,100) as a range for all features in the features list. This is especially necessary (to get intuitive projections) if the anchor point features describe a distribution via percentages but the data-points in df do not cover the complete 0-100 range in each column.
@@ -64,7 +64,7 @@ class RadVizPlotly:
         marker_pos: dict[str, float] = None, 
         marker_dir: dict[str, float] = None,
         marked_points: List[int] = None,
-        marked_points_coloring: List[float] = None,
+        marked_points_color: List[float] = None,
         limits: dict[str, tuple[float, float]] | str = None,
         title: str = None
     ):
@@ -85,7 +85,7 @@ class RadVizPlotly:
         self.marker_pos             : dict[str, float]                     = marker_pos
         self.marker_dir             : dict[str, float]                     = marker_dir
         self.marked_points          : List[int]                            = marked_points
-        self.marked_points_coloring : List[float]                          = marked_points_coloring
+        self.marked_points_color    : List[float]                          = marked_points_color
         self.limits                 : dict[str, tuple[float, float]] | str = limits
         self.title                  : str                                  = title
         
@@ -291,7 +291,7 @@ class RadVizPlotly:
                     y = projected["y"].iloc[self.marked_points], 
                     mode = "markers", 
                     marker = {
-                        "color": self.marked_points_coloring if self.marked_points_coloring else "red",
+                        "color": self.marked_points_color if self.marked_points_color else "red",
                         "colorscale": "Jet",
                         "size": dot_size + 5
                     },
