@@ -68,6 +68,12 @@ class RadVizPlotly:
         limits: dict[str, tuple[float, float]] | str = None,
         title: str = None
     ):
+        """
+        The parameters of the RadVizPlotly constructor are just used for the corresponding object attributes.
+        It also invokes update_all(), so it is not necessary to invoke an update method as long as no attribute changes after the constructor call.
+        If some attributes change, invoke a suitable update method to refresh the fig attribute.
+        """
+
         self.df                     : pd.DataFrame                         = df
         self.features               : List[str]                            = features
         self.marker_pos             : dict[str, float]                     = marker_pos
@@ -89,6 +95,10 @@ class RadVizPlotly:
 
 
     def update_all(self) -> None:
+        """
+        Refreshes the fig attribute based on the values of all other attributes.
+        """
+
         df              = self.df
         features        = self.features.copy()
         optimize_order  = self.optimize_order
