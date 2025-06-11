@@ -14,6 +14,43 @@ from utils.algorithms import radviz_optimal_ft_order
 
 
 class RadVizPlotly:
+    """
+    This class encapsulates a RadViz diagram implemented in plotly.
+
+    Attributes
+    ----------
+    df : pandas.DataFrame
+        The dataframe which contains the data-points to render into the RadViz.
+    features : typing.List[str]
+        The list of features to use for the anchor points in the RadViz (counter-clockwise). All given features have to be columns of df and may occur maximally once.
+    marker_pos : dict[str, float]
+        If not None, a dictionary with feature->value mapping that describes a marker point which will be drawn into the RadViz.
+    marker_dir : dict[str, float]
+        If not None, a dictionary with feature->value-direction mapping that describes a direction relative to the given marker_pos (must be not None) which will be drawn as an arrow into the RadViz.
+    marked_points : typing.List[int]
+        If not None, a list of indices of datapoints from the given dataframe, that will be highlighted in the RadViz.
+    marked_points_coloring : typing.List[float]
+        If not None, a list of values that will be mapped via the 'Jet' colorscale to color encode each of the marked_points (must be not None). If None and marked_points not None the marked_points will all be highlighted in red.
+    feature_arrows : dict[str, tuple[float, float, str]]
+        If not None, a dictionary with feature->(length, thickness, color) mapping which describes an arrow for each feature anchor point that will be drawn into the RadViz.
+    colored_feature : str
+        If not None, uses the given feature to color encode the projected RadViz data-points according to that feature using the Viridis color-scale. The given feature has to be a column of df and may not occur in the features (anchor points) list.
+    optimize_order : bool
+        If True, uses Travelling-Salesman heuristics based on Pearson-Correlation to optimize the order of the features (anchor points) of the RadViz.
+    corr_dist : bool
+        If True, places anchor points around the RadViz such that the distance between them is proportional to the Pearson-Correlation of the corresponding features, rather than placing the anchor points with equal spacing around the circle. Two feature anchor points will be placed closer together if they have a more positive correlation, and further apart if they have a more negative correlation. 
+    dot_size : int
+        The size of the rendered RadViz points.
+    dot_opacity : float
+        The opacity of the rendered RadViz points. Useful to determine density of data-points at certain RadViz regions.
+    limits : dict[str, tuple[float, float]] | str
+        If not None, a dictionary with feature->(min, max) mapping which defines a value range for certain features of the features (anchor points) list (used for normalization). Alternatively "percentage" can be given as a string, which uses (0,100) as a range for all features in the features list. This is especially necessary (to get intuitive projections) if the anchor point features describe a distribution via percentages but the data-points in df do not cover the complete 0-100 range in each column.
+    title : str
+        An optional title for the resulting figure.
+    fig : plotly.graph_objects.Figure
+        Holds the resulting figure as a plotly graph object. After changing certain attributes, a suitable update method needs to be invoked to refresh fig. No need to update immediately after constructor call.
+    """
+
     def __init__(
         self,
         df: pd.DataFrame,
