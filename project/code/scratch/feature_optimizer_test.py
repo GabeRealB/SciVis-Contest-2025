@@ -12,6 +12,7 @@ import plotly.express as px
 import utils.utils as utils
 
 from plots.dynamic.radviz import RadVizPlotly
+from plots.dynamic.parallel_coordinates import ParallelCoordinatesPlotly
 
 
 
@@ -167,14 +168,13 @@ def update(selected_df_id, datapoint_interval, datapoint_interval_lower, datapoi
             limits = "percentage"
         )
 
-        parallel_coordinates = px.parallel_coordinates(
+        parallel_coordinates = ParallelCoordinatesPlotly(
             sorted_df,
-            dimensions=fts+selected_target_fts,
+            fts+selected_target_fts,
             color=color_ids,
-            color_continuous_scale=px.colors.sequential.Jet
+            color_scale=px.colors.sequential.Jet,
+            show_colormap=False
         )
-
-        parallel_coordinates.update_coloraxes(showscale=False)
 
         input_graphs.append(
             dcc.Graph(
@@ -187,7 +187,7 @@ def update(selected_df_id, datapoint_interval, datapoint_interval_lower, datapoi
         input_graphs.append(
             dcc.Graph(
                 id="parallel-coordinates",
-                figure = parallel_coordinates
+                figure = parallel_coordinates.fig
             )
         )
 
