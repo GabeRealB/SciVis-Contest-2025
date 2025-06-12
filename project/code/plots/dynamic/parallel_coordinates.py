@@ -33,14 +33,3 @@ class ParallelCoordinatesPlotly:
             dimensions=self.features,
             color_continuous_scale=px.colors.diverging.Tealrose
         )
-
-
-
-def parallel_coordinates_input_mixture_vs_param(param: str) -> ParallelCoordinatesPlotly:
-    pc = ParallelCoordinatesPlotly(
-        cfg.dataframe,
-        utils.get_categories(cfg.dataframe)["Inputs"],
-        colored_feature = param
-    )
-
-    return pc
