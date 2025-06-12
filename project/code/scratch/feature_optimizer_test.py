@@ -163,7 +163,7 @@ def update(selected_df_id, datapoint_interval, datapoint_interval_lower, datapoi
             sorted_df[fts],
             fts,
             marked_points=color_ids,
-            marked_points_coloring=color_ids,
+            marked_points_color=color_ids,
             limits = "percentage"
         )
 
