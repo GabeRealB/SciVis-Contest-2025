@@ -4,9 +4,6 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.express as px
 
-import utils.cfg as cfg
-import utils.utils as utils
-
 
 
 class ParallelCoordinatesPlotly:
@@ -15,13 +12,17 @@ class ParallelCoordinatesPlotly:
         self,
         df: pd.DataFrame,
         features: List[str],
-        colored_feature: str
+        color: str | List[float] = None,
+        color_scale: List[str] = px.colors.sequential.Viridis,
+        show_colormap: bool = True
     ):
-        self.df              : pd.DataFrame = df
-        self.features        : List[str]    = features
-        self.colored_feature : str          = colored_feature
+        self.df            : pd.DataFrame      = df
+        self.features      : List[str]         = features
+        self.color         : str | List[float] = color
+        self.color_scale   : List[str]         = color_scale
+        self.show_colormap : bool              = show_colormap
         
-        self.fig             : go.Figure    = None
+        self.fig           : go.Figure         = None
 
         self.update_all()
 
@@ -29,7 +30,9 @@ class ParallelCoordinatesPlotly:
     def update_all(self) -> None:
         self.fig = px.parallel_coordinates(
             self.df,
-            color=self.colored_feature,
+            color=self.color,
             dimensions=self.features,
-            color_continuous_scale=px.colors.diverging.Tealrose
+            color_continuous_scale=self.color_scale
         )
+
+        self.fig.update_coloraxes(showscale=self.show_colormap)
