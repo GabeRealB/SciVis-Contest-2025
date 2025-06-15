@@ -44,6 +44,16 @@ In order to help reveal promising material design candidates explorative visuali
 
 Due to the complexity of the simulation and respective computational efforts, only subsets of combinations can be sampled. The complexity of respective simulations is even further elevated when mixing more scrap materials. Subtle changes in the material composition may yield strong impacts in the simulated parameters. With the target of identifying chemical compositions that possess ideal target parameters for a specific application, optimization algorithms are used. In this challenge (intermediate) results from the multi-dimensional visualization and analysis should therefore be used to communicate with respective optimization algorithms.
 
+#### Challenge 2: Questions and Problem Statement Summary
+
+- use visualization/analysis to support **optimization algorithms**  (to identify chemical compositions with desired target parameters)
+
 #### Task 1 (Website)
 
 For the exploration of alloy combination methodologies of visual steering should be explored. Interactive tools should be developed and applied to help understand how to determine the direction in which the optimization should go. Related research targets for this purpose could, e.g., be the exploration of the sensitivity of inputs versus the generated output or the stability / volatility of output regions with respect to their inputs.
+
+##### Task 1: Summary
+
+- develop visual steering tools for determining optimization direction of alloy combinations
+- explore sensitivity of inputs on generated outputs
+- explore stability/volatility of output regions based on their inputs
