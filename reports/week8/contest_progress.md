@@ -25,7 +25,7 @@ For a proper global determination of interactions between all considered paramet
 ##### Task 1: Summary
 
 - visualize **global** interactions between **all** considered parameters
-- multi-dimensional visualization
+- (novel) multi-dimensional visualization
 - create overview on **all** simulated candidate materials
 - dimension reduction + embedding space visualization
 - visualize in-/output correlation
@@ -54,6 +54,6 @@ For the exploration of alloy combination methodologies of visual steering should
 
 ##### Task 1: Summary
 
-- develop visual steering tools for determining optimization direction of alloy combinations
+- develop/apply interactive/explorative visual steering tools for determining optimization direction of alloy combinations
 - explore sensitivity of inputs on generated outputs
 - explore stability/volatility of output regions based on their inputs
