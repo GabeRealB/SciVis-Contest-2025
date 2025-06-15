@@ -295,6 +295,7 @@ def rebalance_sliders(selected_df_id, unlocked, samples, target_ft, *values):
         selected_df[all_fts],
         fts,
         feature_arrows = ft_arrows,
+        feature_arrows_color = "Sensitivity",
         marker_pos = marker,
         marker_dir = marker_dir,
         marked_points = indices,

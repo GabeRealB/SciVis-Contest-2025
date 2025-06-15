@@ -3,10 +3,9 @@ import copy
 from typing import List
 
 import numpy as np
-import matplotlib.pyplot as plt
-import matplotlib.colors as mcolors
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.colors import sample_colorscale
 import dash
 from dash import html, dcc, Input, Output
 from sklearn.preprocessing import minmax_scale
@@ -29,6 +28,8 @@ class RadVizPlotly:
         If not None, uses the given feature to color encode the projected RadViz data-points according to that feature using the Viridis color-scale. The given feature has to be a column of df and may not occur in the features (anchor points) list.
     feature_arrows : dict[str, tuple[float, float, float | str]]
         If not None, a dictionary with feature->(length, thickness, color) mapping which describes an arrow for each feature anchor point that will be drawn into the RadViz. length should be in [-1, 1] (directional), thickness should be in [0, 1], color should be either color strings or float values that will be mapped via a colormap.
+    feature_arrows_color : str
+        A name string for what the colors of the feature arrows mean if using color encoding. Primarily used for the caption of the colorbar.
     optimize_order : bool
         If True, uses Travelling-Salesman heuristics based on Pearson-Correlation to optimize the order of the features (anchor points) of the RadViz.
     corr_dist : bool
@@ -59,6 +60,7 @@ class RadVizPlotly:
         features: List[str],
         colored_feature: str = None,
         feature_arrows: dict[str, tuple[float, float, float | str]] = None,
+        feature_arrows_color: str = "",
         optimize_order: bool = False,
         corr_dist: bool = False,
         dot_size: int = 2,
@@ -80,6 +82,7 @@ class RadVizPlotly:
         self.features               : List[str]                                    = features
         self.colored_feature        : str                                          = colored_feature
         self.feature_arrows         : dict[str, tuple[float, float, float | str]]  = feature_arrows
+        self.feature_arrows_color   : str                                          = feature_arrows_color
         self.optimize_order         : bool                                         = optimize_order
         self.corr_dist              : bool                                         = corr_dist
         self.dot_size               : int                                          = dot_size
@@ -249,7 +252,19 @@ class RadVizPlotly:
                 layer="below"
             ) 
             
-            cmap = plt.get_cmap("cool")
+            need_colorbar = False
+            colorbar_min = float("inf")
+            colorbar_max = float("-inf")
+
+            arrow_colors = [self.feature_arrows[features[i]][2] for i in range(len(features))]
+
+            for i in range(len(features)):
+                if isinstance(arrow_colors[i], float):
+                    need_colorbar = True
+                    if arrow_colors[i] < colorbar_min:
+                        colorbar_min = arrow_colors[i]
+                    if arrow_colors[i] > colorbar_max:
+                        colorbar_max = arrow_colors[i]
 
             for i in range(len(features)):
                 arrow_props = self.feature_arrows[features[i]]
@@ -261,7 +276,7 @@ class RadVizPlotly:
                 arrow_color  = arrow_props[2]
 
                 if isinstance(arrow_color, float):
-                    arrow_color = mcolors.to_hex(cmap(arrow_color))
+                    arrow_color = sample_colorscale("Bluered", [(arrow_color - colorbar_min) / (colorbar_max - colorbar_min)])[0]
 
                 if abs(arrow_length) < length_threshold:
                     if arrow_length < 0:
@@ -287,6 +302,27 @@ class RadVizPlotly:
                     arrowcolor=arrow_color,
                 )
     
+            if need_colorbar:
+                # fake trace to get a color bar
+                fig.add_trace(go.Scatter(
+                    x=[None],
+                    y=[None],
+                    mode='markers',
+                    marker=dict(
+                        color=np.linspace(colorbar_min, colorbar_max, 100),
+                        colorscale='Bluered',
+                        cmin=colorbar_min,
+                        cmax=colorbar_max,
+                        size=0.1,
+                        colorbar=dict(
+                            title=self.feature_arrows_color,
+                        ),
+                        showscale=True,
+                    ),
+                    showlegend=False,
+                    hoverinfo='none'
+                )) 
+
         # draw anchor points for the features
         fig.add_trace(
             go.Scatter(
