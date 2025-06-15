@@ -12,3 +12,6 @@ project/out
 
 # vim swap files
 *.swp
+
+# generated docs
+project/code/html
