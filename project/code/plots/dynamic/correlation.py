@@ -6,61 +6,63 @@ import os
 import matplotlib.pyplot as plt
 from utils.cfg import data
 import dash
-from dash import html, dcc, callback, Input, Output
-from utils.utils import get_categories
+from dash import html, dcc, callback, Input, Output, State
+from utils.utils import get_categories, get_next_cluster_size
 from utils.cfg import original_dataframe
 
 def create_correlation_component():
     """Create the correlation matrix component."""
     return html.Div([
-        html.H2('Correlation Matrix'),
-        html.Div([
-            html.Label('Select Category:'),
-            dcc.Dropdown(
-                id='correlation-category',
-                options=[{'label': cat, 'value': cat} for cat in get_categories(original_dataframe)],
-                value='Properties',
-                placeholder='Select category...'
-            ),
-            html.Label('Select Attributes:'),
-            dcc.Dropdown(
-                id='correlation-attributes',
-                multi=True,
-                placeholder='Select attributes...'
-            ),
-            html.Label('Correlation Method:'),
-            dcc.Dropdown(
-                id='correlation-method',
-                options=[
-                    {'label': 'Pearson', 'value': 'pearson'},
-                    {'label': 'Spearman', 'value': 'spearman'},
-                    {'label': 'Kendall', 'value': 'kendall'}
-                ],
-                value='pearson'
-            )
-        ], style={'width': '50%', 'margin': '20px'}),
-        dcc.Graph(id='correlation-matrix')
-    ], style={
-        'margin': '20px',
-        'border': '1px solid #ccc',
-        'padding': '20px',
-        'border-radius': '8px',
-        'background-color': 'white'
-    })
+        html.Div(
+            style={
+                'overflowX': 'auto',
+                'overflowY': 'visible',  # Wichtig für Dropdowns
+                'paddingBottom': '10px'  # Um den Scrollbalken sichtbar zu machen
+            },
+            children=[
+                html.Div([
+                    html.Label('Select Category:'),
+                    dcc.Dropdown(
+                        id='correlation-category',
+                        options=[{'label': cat, 'value': cat} for cat in get_categories(original_dataframe)],
+                        value='Properties',
+                        placeholder='Select category...'
+                    ),
+                    html.Label('Select Attributes:'),
+                    dcc.Dropdown(
+                        id='correlation-attributes',
+                        multi=True,
+                        placeholder='Select attributes...'
+                    ),
+                    html.Label('Correlation Method:'),
+                    dcc.Dropdown(
+                        id='correlation-method',
+                        options=[
+                            {'label': 'Pearson', 'value': 'pearson'},
+                            {'label': 'Spearman', 'value': 'spearman'},
+                            {'label': 'Kendall', 'value': 'kendall'}
+                        ],
+                        value='pearson'
+                    )
+                ], style={'width': '50%', 'minWidth': '250px', 'margin': '20px'}), # Adjusted minWidth for controls
+                dcc.Graph(id='correlation-matrix', style={'minWidth': '500px'}) # Ensure graph has minWidth
+            ]
+        )
+    ])
 
 @callback(
     [Output('correlation-attributes', 'options'),
      Output('correlation-attributes', 'value')],
-    [Input('selected-dataset', 'data'),
+    [Input('selected-algorithm', 'data'),
+     Input('selected-cluster-size', 'data'),
      Input('correlation-category', 'value')]
 )
-def update_correlation_attributes(selected_dataset, selected_category):
+def update_correlation_attributes(selected_algorithm, cluster_size, selected_category):
     """Update available attributes based on the selected dataset and category."""
-    if not selected_dataset:
+    if not selected_algorithm:
         return [], []
-    
     # Load the dataset
-    full_filename = os.path.join(selected_dataset, "data.txt")
+    full_filename = os.path.join(selected_algorithm, str(cluster_size), "data.txt")
     df = pd.read_csv(data(full_filename), sep='\t', encoding='latin1')
     
     # Get numeric columns
@@ -82,22 +84,25 @@ def update_correlation_attributes(selected_dataset, selected_category):
     return options, default_values
 
 @callback(
-    Output('correlation-matrix', 'figure'),
+    [Output('correlation-matrix', 'figure')],
     [Input('correlation-attributes', 'value'),
      Input('correlation-method', 'value'),
-     Input('selected-dataset', 'data')]
+     Input('selected-algorithm', 'data'),
+     Input('selected-cluster-size', 'data')],
 )
-def update_correlation_matrix(selected_attributes, correlation_method, selected_dataset):
+def update_correlation_matrix(selected_attributes, correlation_method, algorithm, cluster_size):
     """Update correlation matrix based on selected attributes and method."""
-    if not selected_attributes or not selected_dataset:
-        return go.Figure()
-    
+    if not selected_attributes or not algorithm or not cluster_size:
+        return [go.Figure()]
+
     # Load the dataset
-    full_filename = os.path.join(selected_dataset, "data.txt")
+    full_filename = os.path.join(algorithm, str(cluster_size), "data.txt")
     df = pd.read_csv(data(full_filename), sep='\t', encoding='latin1')
     
     # Create correlation matrix
-    return create_correlation_matrix(df, selected_attributes, correlation_method)
+    fig = create_correlation_matrix(df, selected_attributes, correlation_method)
+    
+    return [fig]
 
 def create_correlation_matrix(df, selected_attributes, correlation_method='pearson'):
     """
@@ -113,10 +118,6 @@ def create_correlation_matrix(df, selected_attributes, correlation_method='pears
     """
     if not selected_attributes or len(selected_attributes) < 2:
         return go.Figure()
-        
-    # Limit to max 8 columns for readability
-    if len(selected_attributes) > 8:
-        selected_attributes = selected_attributes[:8]
         
     df = df[selected_attributes].copy()
     df = df.fillna(df.mean())

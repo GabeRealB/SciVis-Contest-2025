@@ -6,7 +6,7 @@ def generate_simplified_data():
     #simplify_data(original_dataframe, k=5000, algorithm='random')
     #simplify_data(original_dataframe, k=50000, algorithm='random')
     #simplify_data(original_dataframe, k=50, algorithm='kmeans')
-    simplify_data(original_dataframe, k=5000, algorithm='random_2d')
+    simplify_data(original_dataframe, k=[100_000, 50_000, 25_000, 12_500, 6_250, 3_125, 1_562, 500], algorithm='kmeans')
     
     #simplify_data(original_dataframe, k=50000, algorithm='kmeans')
     #simplify_data(original_dataframe, k=5000, algorithm='dbscan')

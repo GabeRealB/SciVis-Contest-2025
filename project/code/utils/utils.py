@@ -325,11 +325,24 @@ def get_available_cluster_sizes(algorithm):
     return sorted(cluster_sizes)
 
 def get_next_cluster_size(algorithm, current_size):
+
+    if current_size is None:
+        return get_available_cluster_sizes(algorithm)[0]
+
     cluster_sizes = get_available_cluster_sizes(algorithm)
 
     for cluster_size in cluster_sizes:
         if cluster_size > current_size:
             return cluster_size
         
-    return None
+    return current_size
 
+def get_indices(full_filename):
+    dict_file = os.path.join(data(full_filename), 'dict.txt')
+
+    with open(dict_file, 'r') as f:
+        indices = []
+        for line in f:
+            indices.append(int(line.strip().split('\t')[0]))
+
+    return indices

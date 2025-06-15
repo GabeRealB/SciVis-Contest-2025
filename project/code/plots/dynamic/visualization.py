@@ -5,7 +5,7 @@ import os
 import pandas as pd
 from dash import html, dcc, callback, Input, Output, State
 from utils.cfg import *
-from utils.utils import get_attribute_options
+from utils.utils import get_attribute_options, get_next_cluster_size, get_indices
 
 # Global variable to store selected points
 current_selected_points = None
@@ -56,19 +56,20 @@ def create_reduced_data_component():
     [Input('reduction-method', 'value'),
      Input('colored-attribute', 'value'),
      Input('reduced-data-plot', 'selectedData'),
-     Input('clustered-indices', 'data'),
-     Input('selected-dataset', 'data')],
+     Input('selected-algorithm', 'data')],
     [State('reduced-data-plot', 'selectedData')]
 )
-def update_reduced_data_visualization(reduction_method, colored_attribute, selected_points, clustered_indices, selected_dataset, current_selection):
+def update_reduced_data_visualization(reduction_method, colored_attribute, selected_points, selected_algorithm, current_selection):
     """Update reduced data visualization and selected members plot."""
     global current_selected_points
     
-    if not reduction_method or not colored_attribute or not clustered_indices or not selected_dataset:
+    if not reduction_method or not colored_attribute or not selected_algorithm:
         return go.Figure(), go.Figure()
     
     # Initialize selected_indices
     selected_indices = []
+    full_filename = os.path.join(selected_algorithm, str(get_next_cluster_size(selected_algorithm, None)))
+    indices = get_indices(full_filename)
     
     # Update selected points if new selection is made
     if selected_points and selected_points.get('points'):  # Only update if there are actually points selected
@@ -90,7 +91,7 @@ def update_reduced_data_visualization(reduction_method, colored_attribute, selec
     try:
         # Create reduced data plot using clustered indices
         reduced_fig = create_reduced_data_plot(
-            clustered_indices,
+            indices,
             reduction_method,
             colored_attribute,
             selected_indices
@@ -104,7 +105,7 @@ def update_reduced_data_visualization(reduction_method, colored_attribute, selec
                 print(f"[DEBUG] Processing {len(selected_indices)} selected points")
                 
                 # Get cluster members for selected points
-                cluster_members = get_cluster_members(selected_indices, selected_dataset)
+                cluster_members = get_cluster_members(selected_indices, full_filename)
                 if cluster_members:
                     # Create selected members plot
                     selected_members_fig = create_selected_members_plot(

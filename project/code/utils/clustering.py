@@ -61,69 +61,90 @@ def calculate_metrics(original_dataframe, reps, metrics_path=None):
 def simplify_data(df, k, algorithm='kmeans'):
     """
     Simplify a dataframe by reducing it to representative points using different clustering algorithms.
+    Multiple cluster sizes can be specified, and results are computed efficiently by using previous results.
 
     Parameters:
     -----------
     df : pandas DataFrame
         The input dataframe containing numeric data
-    k : int
-        Number of clusters
+    k : list[int]
+        List of cluster sizes to compute
     algorithm : str
         Clustering algorithm to use: 'kmeans', 'dbscan', 'sample', 'hierarchical', 'random'
 
     Returns:
     --------
-    pandas DataFrame
-        A simplified dataframe containing representative points
+    dict
+        Dictionary mapping cluster sizes to their respective simplified dataframes
     """
     # Test if given algorithm is supported
     supported_algorithms = ['kmeans', 'random_2d']
     if algorithm not in supported_algorithms:
         raise ValueError(f"'{algorithm}' is not supported. Use one of {supported_algorithms}")
 
-    # Normalisiere die numerischen Daten
+    # Convert single k to list if necessary
+    if isinstance(k, int):
+        k = [k]
+    
+    # Sort k in descending order
+    k = sorted(k, reverse=True)
+
+    # Normalize the numeric data
     scaler = StandardScaler()
     df_scaled = pd.DataFrame(scaler.fit_transform(df), columns=df.columns, index=df.index)
 
-    print(f"Simplifying data with {algorithm} algorithm...")
+    print(f"Simplifying data with {algorithm} algorithm for cluster sizes: {k}...")
 
-    # Get clusters using the appropriate function (jetzt auf den normalisierten Daten!)
-    if algorithm == 'kmeans':
-        clusters = kmeans_cluster(df_scaled, k)
-    elif algorithm == 'random_2d':
-        clusters = random_2d_cluster(df_scaled, k)
+    # Dictionary to store results for each k
+    results = {}
+    current_df = df_scaled
 
-    # Create simplified dataframe from representative points (Originaldaten, nicht normiert!)
-    centers = [df.iloc[rep_idx] for rep_idx in clusters.keys()]
-    simplified_df = pd.DataFrame(centers, columns=df.columns)
+    # Process each cluster size
+    for cluster_size in k:
+        print(f"\nProcessing cluster size: {cluster_size}")
+        
+        # Get clusters using the appropriate function
+        if algorithm == 'kmeans':
+            clusters = kmeans_cluster(current_df, cluster_size)
+        elif algorithm == 'random_2d':
+            clusters = random_2d_cluster(current_df, cluster_size)
 
-    # Create directory structure
-    base_dir = data(algorithm)
-    cluster_dir = os.path.join(base_dir, str(k))
-    os.makedirs(cluster_dir, exist_ok=True)
+        # Create simplified dataframe from representative points
+        centers = [df.iloc[rep_idx] for rep_idx in clusters.keys()]
+        simplified_df = pd.DataFrame(centers, columns=df.columns)
+        results[cluster_size] = simplified_df
 
-    # Save the simplified data frame
-    data_file = os.path.join(cluster_dir, 'data.txt')
-    simplified_df.to_csv(data_file, sep='\t', index=False)
-    print(f"Simplified data frame with {len(simplified_df)} points was successfully stored in '{data_file}'.")
+        # Create directory structure
+        base_dir = data(algorithm)
+        cluster_dir = os.path.join(base_dir, str(cluster_size))
+        os.makedirs(cluster_dir, exist_ok=True)
 
-    # Save the cluster dictionary
-    dict_file = os.path.join(cluster_dir, 'dict.txt')
-    with open(dict_file, 'w') as f:
-        for rep_idx, cluster_indices in clusters.items():
-            f.write(f"{rep_idx}\t{','.join(map(str, cluster_indices))}\n")
-    print(f"Cluster dictionary was successfully stored in '{dict_file}'.")
+        # Save the simplified data frame
+        data_file = os.path.join(cluster_dir, 'data.txt')
+        simplified_df.to_csv(data_file, sep='\t', index=False)
+        print(f"Simplified data frame with {len(simplified_df)} points was successfully stored in '{data_file}'.")
 
-    # Calculate and save metrics
-    metrics_path = os.path.join(cluster_dir, 'metrics.json')
-    calculate_metrics(df, simplified_df.values, metrics_path)
-    print(f"Metrics were successfully stored in '{metrics_path}'.")
+        # Save the cluster dictionary
+        dict_file = os.path.join(cluster_dir, 'dict.txt')
+        with open(dict_file, 'w') as f:
+            for rep_idx, cluster_indices in clusters.items():
+                f.write(f"{rep_idx}\t{','.join(map(str, cluster_indices))}\n")
+        print(f"Cluster dictionary was successfully stored in '{dict_file}'.")
 
-    return simplified_df
+        print(f"Calculating metrics")
+        # Calculate and save metrics
+        metrics_path = os.path.join(cluster_dir, 'metrics.json')
+        calculate_metrics(df, simplified_df.values, metrics_path)
+        print(f"Metrics were successfully stored in '{metrics_path}'.")
+
+        # Use the current simplified dataframe as input for the next iteration
+        current_df = simplified_df
+
+    return results
 
 def kmeans_cluster(df, n_clusters):
     # Führe KMeans durch
-    kmeans = KMeans(n_clusters=n_clusters, random_state=42, n_init=10)
+    kmeans = KMeans(n_clusters=n_clusters, random_state=42, n_init=1, max_iter=100)
     cluster_labels = kmeans.fit_predict(df)
     
     # Initialisiere das Dictionary

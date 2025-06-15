@@ -131,17 +131,17 @@ def create_metrics_component():
 @callback(
     [Output('metrics-display', 'children'),
      Output('coverage-plot', 'figure')],
-    [Input('selected-dataset', 'data'),
-     Input('clustered-indices', 'data')]
+    [Input('selected-algorithm', 'data'),
+     Input('selected-cluster-size', 'data')]
 )
-def update_metrics(selected_dataset, clustered_indices):
+def update_metrics(selected_algorithm, selected_cluster_size):
     """Update metrics display and coverage plot when dataset changes."""
-    if not selected_dataset or not clustered_indices:
+    if not selected_algorithm or not selected_cluster_size:
         return html.Div('Please select a dataset'), go.Figure()
     
     try:
         # Load metrics from the JSON file
-        metrics_path = os.path.join(data(selected_dataset), 'metrics.json')
+        metrics_path = os.path.join(data(selected_algorithm), str(selected_cluster_size), 'metrics.json')
         if not os.path.exists(metrics_path):
             return html.Div('No metrics found for this dataset'), go.Figure()
         
