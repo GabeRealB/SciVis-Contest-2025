@@ -24,9 +24,9 @@ For a proper global determination of interactions between all considered paramet
 
 ##### Task 1: Summary
 
-- create overview on **all** simulated candidate materials
 - visualize **global** interactions between **all** considered parameters
 - multi-dimensional visualization
+- create overview on **all** simulated candidate materials
 - dimension reduction + embedding space visualization
 - visualize in-/output correlation
 - visualize sensitivity of specific inputs on outputs
@@ -34,6 +34,11 @@ For a proper global determination of interactions between all considered paramet
 #### Task 2 (Website)
 
 In order to help reveal promising material design candidates explorative visualization techniques need to be provided which facilitate the exploration and comparison of candidates with respect to composition – microstructure – properties of the alloy compositions (i.e. between input and output data) generated from scrap mixtures.
+
+##### Task 2: Summary
+
+- explorative visualization techniques
+- exploration/comparison of material candidates based on input/output parameters
 
 ### Challenge 2 (Website)
 
