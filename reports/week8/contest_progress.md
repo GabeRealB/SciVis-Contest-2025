@@ -12,7 +12,7 @@ This year, the contest is looking into the visualization-supported discovery of 
 
 Material Scientists are increasingly employing simulations to predict the properties of novel alloy candidates using high-throughput combinatoric approaches. These simulations cover a large search space of chemical compositions and materials properties and, therefore, researchers have to deal with multidimensional data to find optimum and robust solutions. Currently, mainly parallel coordinate plots as well as scatter plots are used to get an impression of the composition–microstructure–properties relationship of the alloys designed virtually, i.e., only selected input and output parameters are visualized to find a correlation.
 
-#### Challenge 1: Question- and Problem Statement Summary
+#### Challenge 1: Questions and Problem Statement Summary
 
 - want to **find optimal alloy candidates** in large search space of chemical compositions and material properties (multidimensional data)
 - analyze composition–microstructure–properties relationship
@@ -21,6 +21,15 @@ Material Scientists are increasingly employing simulations to predict the proper
 #### Task 1 (Website)
 
 For a proper global determination of interactions between all considered parameters, more sophisticated multi-dimensional visualization techniques are required. Contestants are expected to develop multi-dimensional data visualization methods to generate overview on all simulated candidate materials. Research directions could, e.g., follow the paths of dimensionality reduction and visualization of respective embedding spaces or provide suitable means to visualize correlations in in- and outputs as well as the sensitivity of specific inputs on respective outputs.
+
+##### Task 1: Summary
+
+- create overview on **all** simulated candidate materials
+- visualize **global** interactions between **all** considered parameters
+- multi-dimensional visualization
+- dimension reduction + embedding space visualization
+- visualize in-/output correlation
+- visualize sensitivity of specific inputs on outputs
 
 #### Task 2 (Website)
 
