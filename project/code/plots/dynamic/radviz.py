@@ -3,6 +3,8 @@ import copy
 from typing import List
 
 import numpy as np
+import matplotlib.pyplot as plt
+import matplotlib.colors as mcolors
 import pandas as pd
 import plotly.graph_objects as go
 import dash
@@ -25,8 +27,8 @@ class RadVizPlotly:
         The list of features to use for the anchor points in the RadViz (counter-clockwise). All given features have to be columns of df and may occur maximally once.
     colored_feature : str
         If not None, uses the given feature to color encode the projected RadViz data-points according to that feature using the Viridis color-scale. The given feature has to be a column of df and may not occur in the features (anchor points) list.
-    feature_arrows : dict[str, tuple[float, float, str]]
-        If not None, a dictionary with feature->(length, thickness, color) mapping which describes an arrow for each feature anchor point that will be drawn into the RadViz.
+    feature_arrows : dict[str, tuple[float, float, float | str]]
+        If not None, a dictionary with feature->(length, thickness, color) mapping which describes an arrow for each feature anchor point that will be drawn into the RadViz. length should be in [-1, 1] (directional), thickness should be in [0, 1], color should be either color strings or float values that will be mapped via a colormap.
     optimize_order : bool
         If True, uses Travelling-Salesman heuristics based on Pearson-Correlation to optimize the order of the features (anchor points) of the RadViz.
     corr_dist : bool
@@ -56,7 +58,7 @@ class RadVizPlotly:
         df: pd.DataFrame,
         features: List[str],
         colored_feature: str = None,
-        feature_arrows: dict[str, tuple[float, float, str]] = None,
+        feature_arrows: dict[str, tuple[float, float, float | str]] = None,
         optimize_order: bool = False,
         corr_dist: bool = False,
         dot_size: int = 2,
@@ -74,22 +76,22 @@ class RadVizPlotly:
         If some attributes change, invoke a suitable update method to refresh the fig attribute.
         """
 
-        self.df                     : pd.DataFrame                         = df
-        self.features               : List[str]                            = features
-        self.colored_feature        : str                                  = colored_feature
-        self.feature_arrows         : dict[str, tuple[float, float, str]]  = feature_arrows
-        self.optimize_order         : bool                                 = optimize_order
-        self.corr_dist              : bool                                 = corr_dist
-        self.dot_size               : int                                  = dot_size
-        self.dot_opacity            : float                                = dot_opacity
-        self.marker_pos             : dict[str, float]                     = marker_pos
-        self.marker_dir             : dict[str, float]                     = marker_dir
-        self.marked_points          : List[int]                            = marked_points
-        self.marked_points_color    : List[float]                          = marked_points_color
-        self.limits                 : dict[str, tuple[float, float]] | str = limits
-        self.title                  : str                                  = title
+        self.df                     : pd.DataFrame                                 = df
+        self.features               : List[str]                                    = features
+        self.colored_feature        : str                                          = colored_feature
+        self.feature_arrows         : dict[str, tuple[float, float, float | str]]  = feature_arrows
+        self.optimize_order         : bool                                         = optimize_order
+        self.corr_dist              : bool                                         = corr_dist
+        self.dot_size               : int                                          = dot_size
+        self.dot_opacity            : float                                        = dot_opacity
+        self.marker_pos             : dict[str, float]                             = marker_pos
+        self.marker_dir             : dict[str, float]                             = marker_dir
+        self.marked_points          : List[int]                                    = marked_points
+        self.marked_points_color    : List[float]                                  = marked_points_color
+        self.limits                 : dict[str, tuple[float, float]] | str         = limits
+        self.title                  : str                                          = title
         
-        self.fig                    : go.Figure                            = None
+        self.fig                    : go.Figure                                    = None
         
         self.update_all()
 
@@ -230,7 +232,7 @@ class RadVizPlotly:
                     "width": 1
                 },
                 line_color="Black",
-                opacity=0.1,
+                opacity=1.0,
                 layer="below"
             )
 
@@ -243,9 +245,11 @@ class RadVizPlotly:
                     "width": 1
                 },
                 line_color="Black",
-                opacity=0.1,
+                opacity=0.2,
                 layer="below"
             ) 
+            
+            cmap = plt.get_cmap("cool")
 
             for i in range(len(features)):
                 arrow_props = self.feature_arrows[features[i]]
@@ -253,8 +257,11 @@ class RadVizPlotly:
                 length_threshold = 0.1
 
                 arrow_length = arrow_props[0]
-                arrow_width  = arrow_props[1]
+                arrow_width  = arrow_props[1] * 30 
                 arrow_color  = arrow_props[2]
+
+                if isinstance(arrow_color, float):
+                    arrow_color = mcolors.to_hex(cmap(arrow_color))
 
                 if abs(arrow_length) < length_threshold:
                     if arrow_length < 0:
