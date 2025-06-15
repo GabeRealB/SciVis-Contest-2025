@@ -217,18 +217,55 @@ class RadVizPlotly:
             layer="below"
         )
 
+        # draw feature arrows if needed
         if self.feature_arrows:
+            
+            # draw inner feature arrow ring
+            ring_size = 0.25
+            ring_radius = 1 + ring_size
+            fig.add_shape(type="circle",
+                xref="x", yref="y",
+                x0=-ring_radius, y0=-ring_radius, x1=ring_radius, y1=ring_radius,
+                line = {
+                    "width": 1
+                },
+                line_color="Black",
+                opacity=0.1,
+                layer="below"
+            )
+
+            # draw outer feature arrow ring
+            ring_radius_outer = 1 + ring_size*2
+            fig.add_shape(type="circle",
+                xref="x", yref="y",
+                x0=-ring_radius_outer, y0=-ring_radius_outer, x1=ring_radius_outer, y1=ring_radius_outer,
+                line = {
+                    "width": 1
+                },
+                line_color="Black",
+                opacity=0.1,
+                layer="below"
+            ) 
+
             for i in range(len(features)):
                 arrow_props = self.feature_arrows[features[i]]
                 
+                length_threshold = 0.1
+
                 arrow_length = arrow_props[0]
                 arrow_width  = arrow_props[1]
                 arrow_color  = arrow_props[2]
 
-                x0 = ft_pos["x"].iloc[i]
-                y0 = ft_pos["y"].iloc[i]
-                x1 = x0 + math.cos(angles[i]) * arrow_length 
-                y1 = y0 + math.sin(angles[i]) * arrow_length 
+                if abs(arrow_length) < length_threshold:
+                    if arrow_length < 0:
+                        arrow_length = -length_threshold
+                    else:
+                        arrow_length = length_threshold
+
+                x0 = ft_pos["x"].iloc[i] + math.cos(angles[i]) * ring_size
+                y0 = ft_pos["y"].iloc[i] + math.sin(angles[i]) * ring_size 
+                x1 = x0 + math.cos(angles[i]) * arrow_length * ring_size 
+                y1 = y0 + math.sin(angles[i]) * arrow_length * ring_size 
 
                 fig.add_annotation(
                     x=x1, y=y1,
@@ -236,7 +273,8 @@ class RadVizPlotly:
                     xref="x", yref="y",
                     axref="x", ayref="y",
                     showarrow=True,
-                    arrowhead=3,      # Style of arrowhead
+                    text = "",
+                    arrowhead=0,      # Style of arrowhead
                     arrowsize=1,      # Relative size of arrowhead
                     arrowwidth=arrow_width if arrow_width > 1.0 else 1.0, # Thickness of arrow line
                     arrowcolor=arrow_color,
