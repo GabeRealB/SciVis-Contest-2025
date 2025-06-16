@@ -11,8 +11,6 @@ from dash import html, dcc, Input, Output, ctx
 import plotly.graph_objects as go
 import numpy as np
 from scipy.spatial import cKDTree
-import matplotlib.pyplot as plt
-import matplotlib.colors as mcolors
 
 from plots.dynamic.radviz import RadVizPlotly
 
@@ -247,10 +245,8 @@ def rebalance_sliders(selected_df_id, unlocked, samples, target_ft, *values):
     if target_ft and len(target_ft) > 0:
         isvc_entry = inpt_sens_vol_corr[target_ft[0]]
         
-        cmap = plt.get_cmap("cool")
-
         ft_arrows = {
-            ft: (isvc_entry[ft]["correlation"], isvc_entry[ft]["volatility"]*10.0+1, mcolors.to_hex(cmap(isvc_entry[ft]["sensitivity"])))
+            ft: (isvc_entry[ft]["correlation"], isvc_entry[ft]["volatility"], isvc_entry[ft]["sensitivity"])
             for ft in fts
         }
 
@@ -299,6 +295,7 @@ def rebalance_sliders(selected_df_id, unlocked, samples, target_ft, *values):
         selected_df[all_fts],
         fts,
         feature_arrows = ft_arrows,
+        feature_arrows_color = "Sensitivity",
         marker_pos = marker,
         marker_dir = marker_dir,
         marked_points = indices,

@@ -5,6 +5,7 @@ from typing import List
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.colors import sample_colorscale
 import dash
 from dash import html, dcc, Input, Output
 from sklearn.preprocessing import minmax_scale
@@ -25,8 +26,10 @@ class RadVizPlotly:
         The list of features to use for the anchor points in the RadViz (counter-clockwise). All given features have to be columns of df and may occur maximally once.
     colored_feature : str
         If not None, uses the given feature to color encode the projected RadViz data-points according to that feature using the Viridis color-scale. The given feature has to be a column of df and may not occur in the features (anchor points) list.
-    feature_arrows : dict[str, tuple[float, float, str]]
-        If not None, a dictionary with feature->(length, thickness, color) mapping which describes an arrow for each feature anchor point that will be drawn into the RadViz.
+    feature_arrows : dict[str, tuple[float, float, float | str]]
+        If not None, a dictionary with feature->(length, thickness, color) mapping which describes an arrow for each feature anchor point that will be drawn into the RadViz. length should be in [-1, 1] (directional), thickness should be in [0, 1], color should be either color strings or float values that will be mapped via a colormap.
+    feature_arrows_color : str
+        A name string for what the colors of the feature arrows mean if using color encoding. Primarily used for the caption of the colorbar.
     optimize_order : bool
         If True, uses Travelling-Salesman heuristics based on Pearson-Correlation to optimize the order of the features (anchor points) of the RadViz.
     corr_dist : bool
@@ -56,7 +59,8 @@ class RadVizPlotly:
         df: pd.DataFrame,
         features: List[str],
         colored_feature: str = None,
-        feature_arrows: dict[str, tuple[float, float, str]] = None,
+        feature_arrows: dict[str, tuple[float, float, float | str]] = None,
+        feature_arrows_color: str = "",
         optimize_order: bool = False,
         corr_dist: bool = False,
         dot_size: int = 2,
@@ -74,22 +78,23 @@ class RadVizPlotly:
         If some attributes change, invoke a suitable update method to refresh the fig attribute.
         """
 
-        self.df                     : pd.DataFrame                         = df
-        self.features               : List[str]                            = features
-        self.colored_feature        : str                                  = colored_feature
-        self.feature_arrows         : dict[str, tuple[float, float, str]]  = feature_arrows
-        self.optimize_order         : bool                                 = optimize_order
-        self.corr_dist              : bool                                 = corr_dist
-        self.dot_size               : int                                  = dot_size
-        self.dot_opacity            : float                                = dot_opacity
-        self.marker_pos             : dict[str, float]                     = marker_pos
-        self.marker_dir             : dict[str, float]                     = marker_dir
-        self.marked_points          : List[int]                            = marked_points
-        self.marked_points_color    : List[float]                          = marked_points_color
-        self.limits                 : dict[str, tuple[float, float]] | str = limits
-        self.title                  : str                                  = title
+        self.df                     : pd.DataFrame                                 = df
+        self.features               : List[str]                                    = features
+        self.colored_feature        : str                                          = colored_feature
+        self.feature_arrows         : dict[str, tuple[float, float, float | str]]  = feature_arrows
+        self.feature_arrows_color   : str                                          = feature_arrows_color
+        self.optimize_order         : bool                                         = optimize_order
+        self.corr_dist              : bool                                         = corr_dist
+        self.dot_size               : int                                          = dot_size
+        self.dot_opacity            : float                                        = dot_opacity
+        self.marker_pos             : dict[str, float]                             = marker_pos
+        self.marker_dir             : dict[str, float]                             = marker_dir
+        self.marked_points          : List[int]                                    = marked_points
+        self.marked_points_color    : List[float]                                  = marked_points_color
+        self.limits                 : dict[str, tuple[float, float]] | str         = limits
+        self.title                  : str                                          = title
         
-        self.fig                    : go.Figure                            = None
+        self.fig                    : go.Figure                                    = None
         
         self.update_all()
 
@@ -217,18 +222,72 @@ class RadVizPlotly:
             layer="below"
         )
 
+        # draw feature arrows if needed
         if self.feature_arrows:
+            
+            # draw inner feature arrow ring
+            ring_size = 0.25
+            ring_radius = 1 + ring_size
+            fig.add_shape(type="circle",
+                xref="x", yref="y",
+                x0=-ring_radius, y0=-ring_radius, x1=ring_radius, y1=ring_radius,
+                line = {
+                    "width": 1
+                },
+                line_color="Black",
+                opacity=1.0,
+                layer="below"
+            )
+
+            # draw outer feature arrow ring
+            ring_radius_outer = 1 + ring_size*2
+            fig.add_shape(type="circle",
+                xref="x", yref="y",
+                x0=-ring_radius_outer, y0=-ring_radius_outer, x1=ring_radius_outer, y1=ring_radius_outer,
+                line = {
+                    "width": 1
+                },
+                line_color="Black",
+                opacity=0.2,
+                layer="below"
+            ) 
+            
+            need_colorbar = False
+            colorbar_min = float("inf")
+            colorbar_max = float("-inf")
+
+            arrow_colors = [self.feature_arrows[features[i]][2] for i in range(len(features))]
+
+            for i in range(len(features)):
+                if isinstance(arrow_colors[i], float):
+                    need_colorbar = True
+                    if arrow_colors[i] < colorbar_min:
+                        colorbar_min = arrow_colors[i]
+                    if arrow_colors[i] > colorbar_max:
+                        colorbar_max = arrow_colors[i]
+
             for i in range(len(features)):
                 arrow_props = self.feature_arrows[features[i]]
                 
+                length_threshold = 0.1
+
                 arrow_length = arrow_props[0]
-                arrow_width  = arrow_props[1]
+                arrow_width  = arrow_props[1] * 30 
                 arrow_color  = arrow_props[2]
 
-                x0 = ft_pos["x"].iloc[i]
-                y0 = ft_pos["y"].iloc[i]
-                x1 = x0 + math.cos(angles[i]) * arrow_length 
-                y1 = y0 + math.sin(angles[i]) * arrow_length 
+                if isinstance(arrow_color, float):
+                    arrow_color = sample_colorscale("Bluered", [(arrow_color - colorbar_min) / (colorbar_max - colorbar_min)])[0]
+
+                if abs(arrow_length) < length_threshold:
+                    if arrow_length < 0:
+                        arrow_length = -length_threshold
+                    else:
+                        arrow_length = length_threshold
+
+                x0 = ft_pos["x"].iloc[i] + math.cos(angles[i]) * ring_size
+                y0 = ft_pos["y"].iloc[i] + math.sin(angles[i]) * ring_size 
+                x1 = x0 + math.cos(angles[i]) * arrow_length * ring_size 
+                y1 = y0 + math.sin(angles[i]) * arrow_length * ring_size 
 
                 fig.add_annotation(
                     x=x1, y=y1,
@@ -236,12 +295,34 @@ class RadVizPlotly:
                     xref="x", yref="y",
                     axref="x", ayref="y",
                     showarrow=True,
-                    arrowhead=3,      # Style of arrowhead
+                    text = "",
+                    arrowhead=0,      # Style of arrowhead
                     arrowsize=1,      # Relative size of arrowhead
                     arrowwidth=arrow_width if arrow_width > 1.0 else 1.0, # Thickness of arrow line
                     arrowcolor=arrow_color,
                 )
     
+            if need_colorbar:
+                # fake trace to get a color bar
+                fig.add_trace(go.Scatter(
+                    x=[None],
+                    y=[None],
+                    mode='markers',
+                    marker=dict(
+                        color=np.linspace(colorbar_min, colorbar_max, 100),
+                        colorscale='Bluered',
+                        cmin=colorbar_min,
+                        cmax=colorbar_max,
+                        size=0.1,
+                        colorbar=dict(
+                            title=self.feature_arrows_color,
+                        ),
+                        showscale=True,
+                    ),
+                    showlegend=False,
+                    hoverinfo='none'
+                )) 
+
         # draw anchor points for the features
         fig.add_trace(
             go.Scatter(
