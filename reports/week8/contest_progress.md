@@ -161,3 +161,7 @@ For the exploration of alloy combination methodologies of visual steering should
 ![](radviz_sens.png)
 
 ###### Explore Stability/Volatility of Output Regions Based on Their Inputs 🟡
+
+- using RadViz for Sensitivity Regions
+
+![](radviz_sens-region.jpeg)
