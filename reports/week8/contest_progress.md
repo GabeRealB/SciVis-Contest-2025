@@ -143,4 +143,9 @@ For the exploration of alloy combination methodologies of visual steering should
 ![](../week4/radviz_marked-points_plot.png)
 
 ###### Explore Sensitivity of Inputs on Generated Outputs 🟢
+
+- using annotations on RadViz
+
+![](radviz_sens.png)
+
 ###### Explore Stability/Volatility of Output Regions Based on Their Inputs 🟡
