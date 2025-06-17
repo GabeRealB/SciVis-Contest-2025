@@ -30,9 +30,10 @@ Material Scientists are increasingly employing simulations to predict the proper
 - Mutual Information
 
 ![](../week1/image-7.png)
+
 ![](../week1/image-8.png)
 
-###### Current *Main Problem: Only *Selected* Input/Output Parameters Are Considered 🟢
+###### Current *Main Problem*: Only *Selected* Input/Output Parameters Are Considered 🟢
 
 - some of our prototypes consider all parameters and therefore yield a "global" insight
 
@@ -42,7 +43,7 @@ For a proper global determination of interactions between all considered paramet
 
 ##### Task 1: Summary 🟢
 
-###### Visualize **Global** Interactions between **All** Considered Parameters 🟢
+###### Visualize *Global* Interactions between *All* Considered Parameters 🟢
 
 - MI Heatmap
 
@@ -62,24 +63,29 @@ For a proper global determination of interactions between all considered paramet
 
 ![](vae.png)
 
-###### Create Overview on **All** Simulated Candidate Materials 🟢
+###### Create Overview on *All* Simulated Candidate Materials 🟢
 
 - using Latent Space Visualization
+
 ![](../week2/image.png) 
 
 
 ###### Dimension Reduction + Embedding Space Visualization 🟢
 
 * Auto Encoders
+
 ![](../week1/image-10.png)
 
 * PCA
+
 ![](../week1/image-11.png)
 
 * t-SNE
+
 ![](../week1/image-12.png)
 
 * UMAP
+
 ![](../week1/image-13.png)
 
 ###### Visualize In-/Output Correlation 🟢
@@ -91,6 +97,7 @@ For a proper global determination of interactions between all considered paramet
 ###### Visualize Sensitivity of Specific Inputs on Outputs 🟢
 
 - via Radar Plots:
+
 ![](../week5/sens-vor-corr_radar.png)
 
 #### Task 2 (Website) 🟡
@@ -102,9 +109,10 @@ In order to help reveal promising material design candidates explorative visuali
 ###### Explorative Visualization Techniques 🟢
 
 - Regression-Aligned Embeddings / Compass Rose
+
 ![](compass.png)
 
-- Clustering for Performance
+- Clustering for Performance/Clarity
 
 ![](clustering1.png)
 
@@ -115,7 +123,9 @@ In order to help reveal promising material design candidates explorative visuali
 - an experimental interactive view for exploring/comparing material candidates with certain features
 
 ![](../week5/ftopt_settings_filtered.png)
+
 ![](../week5/ftopt_radviz_filtered.png)
+
 ![](../week5/ftopt_parallel_filtered.png)
 
 ### Challenge 2 (Website) 🟡
@@ -124,7 +134,7 @@ Due to the complexity of the simulation and respective computational efforts, on
 
 #### Challenge 2: Questions and Problem Statement Summary 🔴
 
-###### Use Visualization/Analysis to Support **Optimization Algorithms**  (to Identify Chemical Compositions with Desired Target Parameters) 🔴
+###### Use Visualization/Analysis to Support *Optimization Algorithms*  (to Identify Chemical Compositions with Desired Target Parameters) 🔴
 
 - some prototypes, but they require a lot of additional development and improvements
 
@@ -139,7 +149,9 @@ For the exploration of alloy combination methodologies of visual steering should
 - RadViz for Interactive Exploration/Comparison of Target Output Parameters along given Input Directions
 
 ![](../week4/radviz_direction-marker_sliders.png)
+
 ![](../week4/radviz_marked-points.png)
+
 ![](../week4/radviz_marked-points_plot.png)
 
 ###### Explore Sensitivity of Inputs on Generated Outputs 🟢
