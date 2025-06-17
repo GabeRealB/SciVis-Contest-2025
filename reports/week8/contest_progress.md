@@ -20,9 +20,9 @@ Material Scientists are increasingly employing simulations to predict the proper
 
 #### Challenge 1: Questions and Problem Statement Summary 🟡
 
-- want to **find optimal alloy candidates** in large search space of chemical compositions and material properties (multidimensional data) 🟡
-- analyze composition–microstructure–properties relationship 🟢
-- current **main problem**: only **selected** input/output parameters are considered 🟢
+###### Want to Find *optimal alloy candidates* in Large Search Space of Chemical Compositions and Material Properties (Multidimensional Data) 🟡
+###### Analyze Composition–Microstructure–Properties Relationship 🟢
+###### Current *Main Problem: Only *Selected* Input/Output Parameters Are Considered 🟢
 
 #### Task 1 (Website) 🟢
 
@@ -30,12 +30,12 @@ For a proper global determination of interactions between all considered paramet
 
 ##### Task 1: Summary 🟢
 
-- visualize **global** interactions between **all** considered parameters 🟢
-- (novel) multi-dimensional visualization 🟢
-- create overview on **all** simulated candidate materials 🟢
-- dimension reduction + embedding space visualization 🟢
-- visualize in-/output correlation 🟢
-- visualize sensitivity of specific inputs on outputs 🟢
+###### Visualize **Global** Interactions between **All** Considered Parameters 🟢
+###### (Novel) Multi-Dimensional Visualization 🟢
+###### Create Overview on **All** Simulated Candidate Materials 🟢
+###### Dimension Reduction + Embedding Space Visualization 🟢
+###### Visualize In-/Output Correlation 🟢
+###### Visualize Sensitivity of Specific Inputs on Outputs 🟢
 
 #### Task 2 (Website) 🟡
 
@@ -43,8 +43,8 @@ In order to help reveal promising material design candidates explorative visuali
 
 ##### Task 2: Summary 🟢
 
-- explorative visualization techniques 🟢
-- exploration/comparison of material candidates based on input/output parameters 🟢
+###### Explorative Visualization Techniques 🟢
+###### Exploration/Comparison of Material Candidates Based on Input/Output Parameters 🟢
 
 ### Challenge 2 (Website) 🟡
 
@@ -52,7 +52,7 @@ Due to the complexity of the simulation and respective computational efforts, on
 
 #### Challenge 2: Questions and Problem Statement Summary 🔴
 
-- use visualization/analysis to support **optimization algorithms**  (to identify chemical compositions with desired target parameters) 🔴
+###### Use Visualization/Analysis to Support **Optimization Algorithms**  (to Identify Chemical Compositions with Desired Target Parameters) 🔴
 
 #### Task 1 (Website) 🟡
 
@@ -60,6 +60,6 @@ For the exploration of alloy combination methodologies of visual steering should
 
 ##### Task 1: Summary 🟡
 
-- develop/apply interactive/explorative visual steering tools for determining optimization direction of alloy combinations 🟡
-- explore sensitivity of inputs on generated outputs 🟢
-- explore stability/volatility of output regions based on their inputs 🟡
+###### Develop/Apply Interactive/Explorative Visual Steering Tools for Determining Optimization Direction of Alloy Combinations 🟡
+###### Explore Sensitivity of Inputs on Generated Outputs 🟢
+###### Explore Stability/Volatility of Output Regions Based on Their Inputs 🟡
