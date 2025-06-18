@@ -88,14 +88,14 @@ def create_dataset_selector():
                 html.Div([
                     html.Label('Select Category:'),
                     dcc.Dropdown(
-                        id='selected-feature-category',
+                        id='feature-category-dropdown',
                         options=[{'label': cat, 'value': cat} for cat in get_categories(original_dataframe)],
                         value='Properties',
                         placeholder='Select category...'
                     ),
                     html.Label('Select Attributes:'),
                     dcc.Dropdown(
-                        id='selected-features',
+                        id='features-dropdown',
                         multi=True,
                         placeholder='Select attributes...'
                     )
