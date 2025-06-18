@@ -1,6 +1,7 @@
 import dash
 from dash import html, dcc, callback, Input, Output, State
 import pandas as pd
+import numpy as np
 import os
 from utils.cfg import data, original_dataframe
 from utils.utils import get_available_cluster_sizes, get_next_cluster_size, get_indices, get_categories
@@ -153,3 +154,36 @@ def update_dataframe(selected_algorithm, cluster_size):
     indices = get_indices(full_filename)
 
     return selected_algorithm, cluster_size, indices
+
+@callback(
+    [Output('features-dropdown', 'options'),
+     Output('features-dropdown', 'value')],
+    [Input('selected-algorithm', 'data'),
+     Input('selected-cluster-size', 'data'),
+     Input('feature-category-dropdown', 'value')]
+)
+def update_features(selected_algorithm, cluster_size, selected_category):
+    """Update available attributes based on the selected dataset and category."""
+    if not selected_algorithm:
+        return [], []
+    # Load the dataset
+    full_filename = os.path.join(selected_algorithm, str(cluster_size), "data.txt")
+    df = pd.read_csv(data(full_filename), sep='\t', encoding='latin1')
+    
+    # Get numeric columns
+    numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
+    
+    # Filter by category if one is selected
+    if selected_category:
+        categories = get_categories(df)
+        category_attrs = categories[selected_category]
+        numeric_cols = [col for col in numeric_cols if col in category_attrs]
+    
+    # Create options for dropdown
+    options = [{'label': col, 'value': col} for col in numeric_cols]
+    
+    # Select first 5 numeric columns by default if no category is selected
+    # If category is selected, select all attributes in that category
+    default_values = numeric_cols[:5] if not selected_category else numeric_cols
+    
+    return options, default_values
