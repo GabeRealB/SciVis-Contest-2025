@@ -2,8 +2,8 @@ import dash
 from dash import html, dcc, callback, Input, Output, State
 import pandas as pd
 import os
-from utils.cfg import data
-from utils.utils import get_available_cluster_sizes, get_next_cluster_size, get_indices
+from utils.cfg import data, original_dataframe
+from utils.utils import get_available_cluster_sizes, get_next_cluster_size, get_indices, get_categories
 
 def get_available_algorithms():
     """Get list of available clustering algorithms."""
@@ -25,6 +25,7 @@ def create_dataset_selector():
     algorithms = get_available_algorithms()
 
     return html.Div([
+        html.Label("Dataset:"),
         html.Div(
             style={
                 'overflowX': 'auto',
@@ -74,7 +75,33 @@ def create_dataset_selector():
                     'cursor': 'pointer'
                 }
             )
-        ], style={'textAlign': 'center'})
+        ], style={'textAlign': 'center'}),
+
+        html.Label("Features:"),
+        html.Div(
+            style={
+                'overflowX': 'auto',
+                'overflowY': 'visible',  # Wichtig für Dropdowns
+                'paddingBottom': '10px'  # Um den Scrollbalken sichtbar zu machen
+            },
+            children=[
+                html.Div([
+                    html.Label('Select Category:'),
+                    dcc.Dropdown(
+                        id='selected-feature-category',
+                        options=[{'label': cat, 'value': cat} for cat in get_categories(original_dataframe)],
+                        value='Properties',
+                        placeholder='Select category...'
+                    ),
+                    html.Label('Select Attributes:'),
+                    dcc.Dropdown(
+                        id='selected-features',
+                        multi=True,
+                        placeholder='Select attributes...'
+                    )
+                    ], style={'width': '95%', 'minWidth': '250px', 'margin': '20px'}) # Adjusted minWidth for controls
+            ]
+        )
     ])
 
 @callback(
