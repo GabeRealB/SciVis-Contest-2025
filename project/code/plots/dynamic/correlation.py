@@ -21,19 +21,6 @@ def create_correlation_component():
             },
             children=[
                 html.Div([
-                    html.Label('Select Category:'),
-                    dcc.Dropdown(
-                        id='correlation-category',
-                        options=[{'label': cat, 'value': cat} for cat in get_categories(original_dataframe)],
-                        value='Properties',
-                        placeholder='Select category...'
-                    ),
-                    html.Label('Select Attributes:'),
-                    dcc.Dropdown(
-                        id='correlation-attributes',
-                        multi=True,
-                        placeholder='Select attributes...'
-                    ),
                     html.Label('Correlation Method:'),
                     dcc.Dropdown(
                         id='correlation-method',
@@ -51,41 +38,8 @@ def create_correlation_component():
     ])
 
 @callback(
-    [Output('correlation-attributes', 'options'),
-     Output('correlation-attributes', 'value')],
-    [Input('selected-algorithm', 'data'),
-     Input('selected-cluster-size', 'data'),
-     Input('correlation-category', 'value')]
-)
-def update_correlation_attributes(selected_algorithm, cluster_size, selected_category):
-    """Update available attributes based on the selected dataset and category."""
-    if not selected_algorithm:
-        return [], []
-    # Load the dataset
-    full_filename = os.path.join(selected_algorithm, str(cluster_size), "data.txt")
-    df = pd.read_csv(data(full_filename), sep='\t', encoding='latin1')
-    
-    # Get numeric columns
-    numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
-    
-    # Filter by category if one is selected
-    if selected_category:
-        categories = get_categories(df)
-        category_attrs = categories[selected_category]
-        numeric_cols = [col for col in numeric_cols if col in category_attrs]
-    
-    # Create options for dropdown
-    options = [{'label': col, 'value': col} for col in numeric_cols]
-    
-    # Select first 5 numeric columns by default if no category is selected
-    # If category is selected, select all attributes in that category
-    default_values = numeric_cols[:5] if not selected_category else numeric_cols
-    
-    return options, default_values
-
-@callback(
     [Output('correlation-matrix', 'figure')],
-    [Input('correlation-attributes', 'value'),
+    [Input('selected-features', 'data'),
      Input('correlation-method', 'value'),
      Input('selected-algorithm', 'data'),
      Input('selected-cluster-size', 'data')],

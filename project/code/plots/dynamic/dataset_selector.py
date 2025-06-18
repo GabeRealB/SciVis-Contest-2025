@@ -187,3 +187,10 @@ def update_features(selected_algorithm, cluster_size, selected_category):
     default_values = numeric_cols[:5] if not selected_category else numeric_cols
     
     return options, default_values
+
+@callback(
+    Output('selected-features', 'data'),
+    Input('features-dropdown', 'value')
+)
+def update_selected_features(selected_features):
+    return selected_features    

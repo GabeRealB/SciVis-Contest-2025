@@ -27,6 +27,7 @@ app.layout = html.Div([
     dcc.Store(id='selected-algorithm'),
     dcc.Store(id='clustered-indices'),
     dcc.Store(id='selected-cluster-size'),
+    dcc.Store(id='selected-features'),
     dcc.Store(id='panels-store', data=[]),  # Store for panels
     
     # Container for all panels
