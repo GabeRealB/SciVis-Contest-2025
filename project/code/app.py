@@ -16,9 +16,12 @@ from plots.dynamic.framework import PanelSelector, EmbeddingPanel
 # Helper functions for clustering data
 # -------------------------
 
-def data(base_path=""):
-    return r"F:/repos/group-01/project/data"
-
+def data(file=None):
+    base_dir = r"F:/repos/group-01/project/data"
+    if file is None:
+        return base_dir
+    else:
+        return os.path.join(base_dir, file)
 def get_available_algorithms():
     base_dir = data()
     if not os.path.isdir(base_dir):
@@ -41,13 +44,13 @@ def get_available_cluster_sizes(algorithm):
             size_path = os.path.join(algo_path, item)
             if os.path.isdir(size_path) and os.path.exists(os.path.join(size_path, "data.txt")):
                 sizes.append(item)
-        return sizes
+        return sorted(sizes, key=lambda x: int(x) if x.isdigit() else x)
     except Exception as e:
         print(f"Error listing cluster sizes in {algo_path}: {e}")
         return []
 
 def get_next_cluster_size(algorithm, current_size):
-    sizes = sorted(get_available_cluster_sizes(algorithm), key=lambda x: int(x) if x.isdigit() else x)
+    sizes = get_available_cluster_sizes(algorithm)
     if not sizes:
         return None
     if current_size is None:
@@ -57,7 +60,7 @@ def get_next_cluster_size(algorithm, current_size):
             if int(size) > int(current_size):
                 return size
         except Exception:
-            return sizes[0]
+            continue
     return sizes[-1]
 
 def get_indices(full_filename):
@@ -74,7 +77,7 @@ def get_indices(full_filename):
         return []
 
 # -------------------------
-# Start dash app and panel selector setup
+# Dash app and panel selector
 # -------------------------
 
 app = dash.Dash(__name__, prevent_initial_callbacks=True, suppress_callback_exceptions=True)
@@ -90,12 +93,13 @@ _embedding_cache = {}
 # -------------------------
 
 app.layout = html.Div([
+    # Stores to hold shared data
     dcc.Store(id='selected-algorithm', storage_type='session'),
     dcc.Store(id='selected-cluster-size', storage_type='session'),
     dcc.Store(id='clustered-indices', storage_type='session'),
     dcc.Store(id='panels-store', data=[], storage_type='session'),
 
-    # Controls and panel selector
+    # Controls and panel selector row
     html.Div([
         html.Div([
             html.Label('Select Algorithm:'),
@@ -133,7 +137,7 @@ app.layout = html.Div([
 
         html.Div([
             html.Label('Add Panel:'),
-            panel_selector.get_layout(),  # Must contain dropdown id='panel-selector'
+            panel_selector.get_layout(),  # Contains dropdown with id='panel-selector' and add button
         ], style={'display': 'inline-block', 'marginLeft': '40px', 'verticalAlign': 'bottom'}),
     ], style={
         'margin': '20px',
@@ -143,6 +147,7 @@ app.layout = html.Div([
         'flexWrap': 'wrap'
     }),
 
+    # Container to render panels dynamically
     html.Div(
         id='panels-container',
         style={
@@ -157,16 +162,17 @@ app.layout = html.Div([
         }
     ),
 
+    # Debug info output
     html.Div(id='debug-output', style={'margin': '20px', 'whiteSpace': 'pre-wrap', 'fontFamily': 'monospace'}),
 ])
 
 # -------------------------
-# Callbacks
+# Callback to update cluster sizes when algorithm changes
 # -------------------------
 
 @callback(
-    Output('cluster-size-dropdown', 'options', allow_duplicate=True),
-    Output('cluster-size-dropdown', 'value', allow_duplicate=True),
+    Output('cluster-size-dropdown', 'options'),
+    Output('cluster-size-dropdown', 'value'),
     Input('algorithm-dropdown', 'value'),
     prevent_initial_call=True
 )
@@ -176,12 +182,16 @@ def update_cluster_sizes(selected_algorithm):
     sizes = get_available_cluster_sizes(selected_algorithm)
     if not sizes:
         return [], None
-    options = [{'label': size, 'value': size} for size in sorted(sizes, key=lambda x: int(x) if x.isdigit() else x)]
+    options = [{'label': size, 'value': size} for size in sizes]
     default_val = get_next_cluster_size(selected_algorithm, None)
     return options, default_val
 
+# -------------------------
+# Callback to bump cluster size to next bigger on button click
+# -------------------------
+
 @callback(
-    Output('cluster-size-dropdown', 'value', allow_duplicate=True),
+    Output('cluster-size-dropdown', 'value'),
     Input('next-cluster-size-button', 'n_clicks'),
     State('algorithm-dropdown', 'value'),
     State('cluster-size-dropdown', 'value'),
@@ -192,10 +202,15 @@ def bump_cluster_size(n_clicks, selected_algorithm, current_size):
         return no_update
     next_size = get_next_cluster_size(selected_algorithm, current_size)
     return next_size if next_size else current_size
+
+# -------------------------
+# Callback to update selected algorithm, cluster size, and indices stores
+# -------------------------
+
 @callback(
-    Output('selected-algorithm', 'data', allow_duplicate=True),
-    Output('selected-cluster-size', 'data', allow_duplicate=True),
-    Output('clustered-indices', 'data', allow_duplicate=True),
+    Output('selected-algorithm', 'data'),
+    Output('selected-cluster-size', 'data'),
+    Output('clustered-indices', 'data'),
     Input('algorithm-dropdown', 'value'),
     Input('cluster-size-dropdown', 'value'),
     prevent_initial_call=True
@@ -207,20 +222,10 @@ def update_selection(algorithm, cluster_size):
     indices = get_indices(full_path)
     return algorithm, cluster_size, indices
 
-@callback(
-    Output('panels-store', 'data', allow_duplicate=True),
-    Input({'type': 'delete-panel', 'index': ALL}, 'n_clicks'),
-    State('panels-store', 'data'),
-    prevent_initial_call=True
-)
-def delete_panel(n_clicks_list, current_panels):
-    if not current_panels or not n_clicks_list or n_clicks_list == [None] * len(n_clicks_list):
-        raise dash.exceptions.PreventUpdate
-    triggered_id = ctx.triggered_id
-    if triggered_id:
-        panel_id = triggered_id['index']
-        current_panels = [p for p in current_panels if p['id'] != panel_id]
-    return current_panels
+# -------------------------
+# Callbacks to add and remove panels dynamically
+# -------------------------
+
 @callback(
     Output('panels-store', 'data'),
     Input('add-panel-button', 'n_clicks'),
@@ -245,6 +250,21 @@ def add_panel(n_clicks, selected_panel, current_panels):
     return current_panels
 
 @callback(
+    Output('panels-store', 'data'),
+    Input({'type': 'delete-panel', 'index': ALL}, 'n_clicks'),
+    State('panels-store', 'data'),
+    prevent_initial_call=True
+)
+def delete_panel(n_clicks_list, current_panels):
+    if not current_panels or not n_clicks_list or all(click is None for click in n_clicks_list):
+        raise dash.exceptions.PreventUpdate
+    triggered_id = ctx.triggered_id
+    if triggered_id:
+        panel_id = triggered_id['index']
+        current_panels = [p for p in current_panels if p['id'] != panel_id]
+    return current_panels
+
+@callback(
     Output('panels-container', 'children'),
     Input('panels-store', 'data'),
 )
@@ -261,6 +281,10 @@ def render_panels(panels_data):
         panel.width = p.get('width', 1)
         children.append(panel.get_layout())
     return children
+
+# -------------------------
+# Embedding panel callbacks
+# -------------------------
 
 @callback(
     Output({'type': 'embedding-data-store', 'index': MATCH}, 'data'),
@@ -318,6 +342,10 @@ def update_embedding_graph(jsonified_df, selected_embedding_name):
     )
     return fig
 
+# -------------------------
+# Debug info display
+# -------------------------
+
 @callback(
     Output('debug-output', 'children'),
     Input('selected-algorithm', 'data'),
@@ -333,6 +361,10 @@ def show_debug_info(algorithm, cluster_size, indices, panels):
         f"Panels: {panels}",
     ]
     return "\n".join(str(line) for line in lines)
+
+# -------------------------
+# Run app
+# -------------------------
 
 if __name__ == '__main__':
     app.run(debug=True)
