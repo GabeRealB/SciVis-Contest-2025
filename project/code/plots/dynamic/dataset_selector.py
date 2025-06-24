@@ -1,9 +1,69 @@
 import dash
 from dash import html, dcc, callback, Input, Output, State
-import pandas as pd
 import os
 from utils.cfg import data
 from utils.utils import get_available_cluster_sizes, get_next_cluster_size, get_indices
+from plots.dynamic.framework import Panel
+import pandas as pd
+
+class DatasetSelectorPanel(Panel):
+    _cached_layout = None
+
+    def __init__(self):
+        """Ein Panel für die Dataset-Auswahl."""
+        super().__init__(title="Dataset Selection")
+        
+    def get_layout(self):
+        if self._cached_layout is None:
+            print("New layout!!!")
+            base_layout = super().get_layout()
+            content_div = base_layout.children[1]  # Get the content div
+            content_div.children = html.Div([
+                html.Div([
+                    html.Div([
+                        html.Label('Select Algorithm:'),
+                        dcc.Dropdown(
+                            id='algorithm-dropdown',
+                            options=[{'label': algo, 'value': algo} for algo in get_available_algorithms()],
+                            placeholder='Select an algorithm...',
+                            style={'width': '100%', 'zIndex': 1000}
+                        )
+                    ], style={'width': '45%', 'minWidth': '200px', 'marginRight': '20px', 'position': 'relative'}),
+                    html.Div([
+                        html.Label('Select Number of Clusters:'),
+                        dcc.Dropdown(
+                            id='cluster-size-dropdown',
+                            options=[],
+                            placeholder='Select number of clusters...',
+                            style={'width': '100%', 'zIndex': 1000}
+                        )
+                    ], style={'width': '45%', 'minWidth': '200px', 'position': 'relative'})
+                ], style={
+                    'display': 'flex',
+                    'justifyContent': 'space-between',
+                    'alignItems': 'flex-start',
+                    'minWidth': 'fit-content',
+                    'position': 'relative'
+                }),
+                html.Div([
+                    html.Button(
+                        'Next Larger Cluster Size',
+                        id='next-cluster-size-button',
+                        style={
+                            'marginTop': '10px',
+                            'marginBottom': '10px',
+                            'padding': '10px 20px',
+                            'backgroundColor': '#4CAF50',
+                            'color': 'white',
+                            'border': 'none',
+                            'borderRadius': '4px',
+                            'cursor': 'pointer'
+                        }
+                    )
+                ], style={'textAlign': 'left'})
+            ], style={'position': 'relative'})
+            self._cached_layout = base_layout
+        return self._cached_layout
 
 def get_available_algorithms():
     """Get list of available clustering algorithms."""
@@ -23,49 +83,41 @@ def get_available_algorithms():
 def create_dataset_selector():
     """Create the dataset selector component."""
     algorithms = get_available_algorithms()
-
+    print("Created dataset selector!!!")
     return html.Div([
-        html.Div(
-            style={
-                'overflowX': 'auto',
-                'overflowY': 'visible',  # Wichtig für Dropdowns
-                'paddingBottom': '10px'  # Um den Scrollbalken sichtbar zu machen
-            },
-            children=[
-                html.Div([
-                    html.Div([
-                        html.Label('Select Algorithm:'),
-                        dcc.Dropdown(
-                            id='algorithm-dropdown',
-                            options=[{'label': algo, 'value': algo} for algo in algorithms],
-                            placeholder='Select an algorithm...',
-                            style={'width': '100%'}
-                        )
-                    ], style={'width': '45%', 'minWidth': '200px', 'marginRight': '20px'}),
-                    html.Div([
-                        html.Label('Select Number of Clusters:'),
-                        dcc.Dropdown(
-                            id='cluster-size-dropdown',
-                            options=[],
-                            placeholder='Select number of clusters...',
-                            style={'width': '100%'}
-                        )
-                    ], style={'width': '45%', 'minWidth': '200px'})
-                ], style={
-                    'display': 'flex',
-                    'justifyContent': 'space-between',
-                    'alignItems': 'flex-start',
-                    'margin': '20px',
-                    'minWidth': 'fit-content'  # Verhindert, dass der Inhalt schrumpft
-                })
-            ]
-        ),
+        html.Div([
+            html.Div([
+                html.Label('Select Algorithm:'),
+                dcc.Dropdown(
+                    id='algorithm-dropdown',
+                    options=[{'label': algo, 'value': algo} for algo in algorithms],
+                    placeholder='Select an algorithm...',
+                    style={'width': '100%', 'zIndex': 1000}
+                )
+            ], style={'width': '45%', 'minWidth': '200px', 'marginRight': '20px', 'position': 'relative'}),
+            html.Div([
+                html.Label('Select Number of Clusters:'),
+                dcc.Dropdown(
+                    id='cluster-size-dropdown',
+                    options=[],
+                    placeholder='Select number of clusters...',
+                    style={'width': '100%', 'zIndex': 1000}
+                )
+            ], style={'width': '45%', 'minWidth': '200px', 'position': 'relative'})
+        ], style={
+            'display': 'flex',
+            'justifyContent': 'space-between',
+            'alignItems': 'flex-start',
+            'minWidth': 'fit-content',
+            'position': 'relative'
+        }),
         html.Div([
             html.Button(
                 'Next Larger Cluster Size',
                 id='next-cluster-size-button',
                 style={
-                    'margin': '10px',
+                    'marginTop': '10px',
+                    'marginBottom': '10px',
                     'padding': '10px 20px',
                     'backgroundColor': '#4CAF50',
                     'color': 'white',
@@ -74,8 +126,8 @@ def create_dataset_selector():
                     'cursor': 'pointer'
                 }
             )
-        ], style={'textAlign': 'center'})
-    ])
+        ], style={'textAlign': 'left'})
+    ], style={'position': 'relative'})
 
 @callback(
     [Output('cluster-size-dropdown', 'options'),
@@ -121,8 +173,6 @@ def update_dataframe(selected_algorithm, cluster_size):
     """Update the dataframe based on the selected algorithm and cluster size."""
     if not selected_algorithm or not cluster_size:
         return None, None, None
-    
     full_filename = os.path.join(selected_algorithm, str(cluster_size))
     indices = get_indices(full_filename)
-
     return selected_algorithm, cluster_size, indices
