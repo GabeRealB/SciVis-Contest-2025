@@ -5,6 +5,7 @@ import numpy as np
 import os
 from utils.cfg import data, original_dataframe
 from utils.utils import get_available_cluster_sizes, get_next_cluster_size, get_indices, get_categories
+from plots.dynamic.framework import Panel
 
 def get_available_algorithms():
     """Get list of available clustering algorithms."""
@@ -25,43 +26,30 @@ def create_dataset_selector():
     """Create the dataset selector component."""
     algorithms = get_available_algorithms()
     print("Created dataset selector!!!")
+    dropdown_style = {'width': '100%', 'marginLeft': '0px'}
+    label_style = {'marginLeft': '0px', 'display': 'block'}
     return html.Div([
-        html.Label("Dataset:"),
-        html.Div(
-            style={
-                'overflowX': 'auto',
-                'overflowY': 'visible',  # Wichtig für Dropdowns
-                'paddingBottom': '10px'  # Um den Scrollbalken sichtbar zu machen
-            },
-            children=[
-                html.Div([
-                    html.Div([
-                        html.Label('Select Algorithm:'),
-                        dcc.Dropdown(
-                            id='algorithm-dropdown',
-                            options=[{'label': algo, 'value': algo} for algo in algorithms],
-                            placeholder='Select an algorithm...',
-                            style={'width': '100%'}
-                        )
-                    ], style={'width': '45%', 'minWidth': '200px', 'marginRight': '20px'}),
-                    html.Div([
-                        html.Label('Select Number of Clusters:'),
-                        dcc.Dropdown(
-                            id='cluster-size-dropdown',
-                            options=[],
-                            placeholder='Select number of clusters...',
-                            style={'width': '100%'}
-                        )
-                    ], style={'width': '45%', 'minWidth': '200px'})
-                ], style={
-                    'display': 'flex',
-                    'justifyContent': 'space-between',
-                    'alignItems': 'flex-start',
-                    'margin': '20px',
-                    'minWidth': 'fit-content'  # Verhindert, dass der Inhalt schrumpft
-                })
-            ]
-        ),
+        html.Label("Dataset:", style=label_style),
+        html.Div([
+            html.Div([
+                html.Label('Select Algorithm:', style=label_style),
+                dcc.Dropdown(
+                    id='algorithm-dropdown',
+                    options=[{'label': algo, 'value': algo} for algo in algorithms],
+                    placeholder='Select an algorithm...',
+                    style=dropdown_style
+                )
+            ], style={'flex': 1, 'marginRight': '20px'}),
+            html.Div([
+                html.Label('Select Number of Clusters:', style=label_style),
+                dcc.Dropdown(
+                    id='cluster-size-dropdown',
+                    options=[],
+                    placeholder='Select number of clusters...',
+                    style=dropdown_style
+                )
+            ], style={'flex': 1})
+        ], style={'display': 'flex', 'alignItems': 'center', 'margin': '20px 0 0 0', 'gap': '20px', 'width': '100%'}),
         html.Div([
             html.Button(
                 'Next Larger Cluster Size',
@@ -74,36 +62,34 @@ def create_dataset_selector():
                     'color': 'white',
                     'border': 'none',
                     'borderRadius': '4px',
-                    'cursor': 'pointer'
+                    'cursor': 'pointer',
+                    'textAlign': 'left',
+                    'display': 'block'
                 }
             )
-        ], style={'textAlign': 'center'}),
-
-        html.Label("Features:"),
-        html.Div(
-            style={
-                'overflowX': 'auto',
-                'overflowY': 'visible',  # Wichtig für Dropdowns
-                'paddingBottom': '10px'  # Um den Scrollbalken sichtbar zu machen
-            },
-            children=[
-                html.Div([
-                    html.Label('Select Category:'),
-                    dcc.Dropdown(
-                        id='feature-category-dropdown',
-                        options=[{'label': cat, 'value': cat} for cat in get_categories(original_dataframe)],
-                        value='Properties',
-                        placeholder='Select category...'
-                    ),
-                    html.Label('Select Attributes:'),
-                    dcc.Dropdown(
-                        id='features-dropdown',
-                        multi=True,
-                        placeholder='Select attributes...'
-                    )
-                    ], style={'width': '95%', 'minWidth': '250px', 'margin': '20px'}) # Adjusted minWidth for controls
-            ]
-        )
+        ], style={'textAlign': 'left', 'width': '100%'}),
+        html.Label("Features:", style=label_style),
+        html.Div([
+            html.Div([
+                html.Label('Select Category:', style=label_style),
+                dcc.Dropdown(
+                    id='feature-category-dropdown',
+                    options=[{'label': cat, 'value': cat} for cat in get_categories(original_dataframe)],
+                    value='Properties',
+                    placeholder='Select category...',
+                    style=dropdown_style
+                )
+            ], style={'flex': 1, 'marginRight': '20px'}),
+            html.Div([
+                html.Label('Select Attributes:', style=label_style),
+                dcc.Dropdown(
+                    id='features-dropdown',
+                    multi=True,
+                    placeholder='Select attributes...',
+                    style=dropdown_style
+                )
+            ], style={'flex': 1})
+        ], style={'display': 'flex', 'alignItems': 'center', 'margin': '20px 0 0 0', 'gap': '20px', 'width': '100%'})
     ])
 
 @callback(
@@ -193,3 +179,13 @@ def update_features(selected_algorithm, cluster_size, selected_category):
 )
 def update_selected_features(selected_features):
     return selected_features    
+
+class DatasetSelectorPanel(Panel):
+    def __init__(self, title: str = "Dataset Selector", id: str = None, width: int = 1):
+        super().__init__(title=title, id=id, width=width)
+
+    def get_layout(self):
+        base_layout = super().get_layout()
+        content_div = base_layout.children[1]
+        content_div.children = create_dataset_selector()
+        return base_layout    
