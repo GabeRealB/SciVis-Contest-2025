@@ -32,19 +32,6 @@ def create_correlation_component():
             },
             children=[
                 html.Div([
-                    html.Label('Select Category:'),
-                    dcc.Dropdown(
-                        id='correlation-category',
-                        options=[],  # Wird dynamisch gesetzt
-                        value=None,
-                        placeholder='Select category...'
-                    ),
-                    html.Label('Select Attributes:'),
-                    dcc.Dropdown(
-                        id='correlation-attributes',
-                        multi=True,
-                        placeholder='Select attributes...'
-                    ),
                     html.Label('Correlation Method:'),
                     dcc.Dropdown(
                         id='correlation-method',
@@ -78,29 +65,8 @@ def update_correlation_categories(df_records):
 
 # Callback: Setze die Attribut-Optionen dynamisch basierend auf Kategorie und DataFrame
 @callback(
-    [Output('correlation-attributes', 'options'),
-     Output('correlation-attributes', 'value')],
-    [Input('correlation-category', 'value'),
-     Input('current-df', 'data')]
-)
-def update_correlation_attributes(selected_category, df_records):
-    if not df_records or not selected_category:
-        return [], []
-    df = pd.DataFrame.from_records(df_records)
-    # Get numeric columns
-    numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
-    # Filter by category
-    categories = get_categories(df)
-    category_attrs = categories.get(selected_category, [])
-    numeric_cols = [col for col in numeric_cols if col in category_attrs]
-    options = [{'label': col, 'value': col} for col in numeric_cols]
-    default_values = numeric_cols[:5] if not selected_category else numeric_cols
-    return options, default_values
-
-# Callback: Erzeuge die Korrelationsmatrix basierend auf Attributen, Methode und DataFrame
-@callback(
     [Output('correlation-matrix', 'figure')],
-    [Input('correlation-attributes', 'value'),
+    [Input('selected-features', 'data'),
      Input('correlation-method', 'value'),
      Input('current-df', 'data')],
 )

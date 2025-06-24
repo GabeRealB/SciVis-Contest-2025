@@ -38,8 +38,9 @@ app.layout = html.Div([
     dcc.Store(id='current-filter', data={}),
     dcc.Store(id='current-df', data=None),
     dcc.Store(id='column-selection', data=None),
-
-    # Container for all panels that will be dynamically updated
+    dcc.Store(id='selected-features'),
+    
+    # Container for all panels
     html.Div(
         id='panels-container',
         style={
@@ -219,4 +220,4 @@ def render_panels(panels_data):
     return rendered_panels
 
 if __name__ == '__main__':
-    app.run_server(debug=True) 
+    app.run(debug=True)
