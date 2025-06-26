@@ -4,14 +4,14 @@ from plots.dynamic.dataset_selector import create_dataset_selector
 from plots.dynamic.metrics import create_metrics_component
 from plots.dynamic.visualization import create_reduced_data_component
 from plots.dynamic.correlation import create_correlation_component
-from plots.dynamic.framework import PanelSelector
+from plots.dynamic.framework import PanelSelector, EmbeddingPanel
 
 # Initialize the Dash app
 app = dash.Dash(__name__, prevent_initial_callbacks=True, suppress_callback_exceptions=True)
 
 # Create panel selector instance
 panel_selector = PanelSelector()
-
+panel_selector.available_panels['Embedding Panel'] = EmbeddingPanel
 # Common style for graph containers
 graph_container_style = {
     'margin': '20px',
@@ -112,6 +112,68 @@ def render_panels(panels_data):
         rendered_panels.append(panel.get_layout())
     
     return rendered_panels
+
+
+import pandas as pd
+import plotly.express as px
+import os
+
+_embedding_cache = {}  # Cache loaded CSVs
+
+@app.callback(
+    Output({'type': 'embedding-data-store', 'index': MATCH}, 'data'),
+    Input({'type': 'embedding-file-dropdown', 'index': MATCH}, 'value'),
+    prevent_initial_call=True
+)
+def load_embedding_file(filepath):
+    if not filepath or not os.path.isfile(filepath):
+        return no_update
+    if filepath not in _embedding_cache:
+        try:
+            df = pd.read_csv(filepath)
+            _embedding_cache[filepath] = df
+        except:
+            return no_update
+    df = _embedding_cache[filepath]
+    return df.to_json(date_format='iso', orient='split')
+
+@app.callback(
+    Output({'type': 'embedding-column-dropdown', 'index': MATCH}, 'options'),
+    Output({'type': 'embedding-column-dropdown', 'index': MATCH}, 'value'),
+    Input({'type': 'embedding-data-store', 'index': MATCH}, 'data'),
+    prevent_initial_call=True
+)
+def update_embedding_columns(jsonified_df):
+    if jsonified_df is None:
+        return [], None
+    df = pd.read_json(jsonified_df, orient='split')
+    col_names = df.columns
+    options = []
+    for col in col_names:
+        if col.endswith('_1') and (col[:-2] + '_2') in col_names:
+            options.append({'label': col[:-2], 'value': col[:-2]})
+    if options:
+        return options, options[0]['value']
+    return [], None
+
+@app.callback(
+    Output({'type': 'embedding-graph', 'index': MATCH}, 'figure'),
+    Input({'type': 'embedding-data-store', 'index': MATCH}, 'data'),
+    Input({'type': 'embedding-column-dropdown', 'index': MATCH}, 'value'),
+    prevent_initial_call=True
+)
+def update_embedding_plot(jsonified_df, selected_embedding_name):
+    if jsonified_df is None or selected_embedding_name is None:
+        return {}
+    df = pd.read_json(jsonified_df, orient='split')
+    x_col = selected_embedding_name + '_1'
+    y_col = selected_embedding_name + '_2'
+    if x_col not in df.columns or y_col not in df.columns:
+        return {}
+    fig = px.scatter(df, x=x_col, y=y_col, title=f"Embedding: {selected_embedding_name}", template='plotly_white')
+    return fig
+
+
 
 if __name__ == '__main__':
     app.run (debug=True) 
