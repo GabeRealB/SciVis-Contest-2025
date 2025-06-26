@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 import matplotlib.cm as cm
 import matplotlib.colors as mcolors
 from sklearn.preprocessing import minmax_scale
+from utils.cfg import *
 
 from utils.utils import *
 from utils.algorithms import radviz_optimal_ft_order
