@@ -1,3 +1,4 @@
+from plots.dynamic.framework import Panel
 import plotly.graph_objects as go
 import numpy as np
 from utils.dimension_reduction import get_reduced_dataset_cached
@@ -10,28 +11,35 @@ from utils.utils import get_attribute_options, get_next_cluster_size, get_indice
 # Global variable to store selected points
 current_selected_points = None
 
+class VisualizationPanel(Panel):
+    def __init__(self, title: str = "Reduced Data Visualization", id: str = None, width: int = 2):
+        super().__init__(title=title, id=id, width=width)
+
+    def get_layout(self):
+        base_layout = super().get_layout()
+        content_div = base_layout.children[1]  # Get the content div
+        content_div.children = create_reduced_data_component()
+        return base_layout
+
 def create_reduced_data_component():
     """Create the reduced data visualization component."""
     return html.Div([
-        html.H2('Reduced Data Visualization'),
-        html.Div([
-            html.Label('Reduction Method:'),
-            dcc.Dropdown(
-                id='reduction-method',
-                options=[
-                    {'label': 'PCA', 'value': 'PCA'},
-                    {'label': 'Autoencoder', 'value': 'AE'},
-                    {'label': 'UMAP', 'value': 'UMAP'}
-                ],
-                value='PCA'
-            ),
-            html.Label('Colored attribute:'),
-            dcc.Dropdown(
-                id='colored-attribute',
-                options=get_attribute_options(original_dataframe),
-                value='KS1295[%]'
-            )
-        ], style={'width': '50%', 'margin': '20px'}),
+        html.Label('Reduction Method:'),
+        dcc.Dropdown(
+            id='reduction-method',
+            options=[
+                {'label': 'PCA', 'value': 'PCA'},
+                {'label': 'Autoencoder', 'value': 'AE'},
+                {'label': 'UMAP', 'value': 'UMAP'}
+            ],
+            value='PCA'
+        ),
+        html.Label('Colored attribute:'),
+        dcc.Dropdown(
+            id='colored-attribute',
+            options=get_attribute_options(original_dataframe),
+            value='KS1295[%]'
+        ),
         html.Div([
             html.Div([
                 html.H3('Original Data'),
@@ -42,13 +50,7 @@ def create_reduced_data_component():
                 dcc.Graph(id='selected-members-plot')
             ], style={'width': '50%', 'display': 'inline-block'})
         ], style={'display': 'flex', 'flexDirection': 'row'})
-    ], style={
-        'margin': '20px',
-        'border': '1px solid #ccc',
-        'padding': '20px',
-        'border-radius': '8px',
-        'background-color': 'white'
-    })
+    ])
 
 @callback(
     [Output('reduced-data-plot', 'figure'),

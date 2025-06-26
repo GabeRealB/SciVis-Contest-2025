@@ -5,8 +5,7 @@ I improved the already existing clustering algorithm (K-Means) and added 2 more 
 
 I also started comparing the different results.
 
-## Other improvements
-I improved the project structure, to utilize the new data.
+![myplot2.png](myplot2.png)
 
 # K-Means 50
 
@@ -613,3 +612,9 @@ Durchschnittliche euklidische Distanz zwischen den Punkten: 789593.0059
 Minimale Distanz: 15.1320
 Maximale Distanz: 4210894.2907
 
+# Hierarchical Clustering
+I also added a hierarchical clustering algorithm. But so far I did not find a good application for it
+![myplot.png](myplot.png)
+
+## Other improvements
+I improved the project structure, to utilize the new data.

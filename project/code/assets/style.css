@@ -1,0 +1,48 @@
+/* Global styles for the Dash application */
+
+* {
+    font-family: Arial, sans-serif !important;
+}
+
+body {
+    font-family: Arial, sans-serif !important;
+}
+
+html {
+    font-family: Arial, sans-serif !important;
+}
+
+/* Ensure all Dash components use Arial */
+.dash-graph,
+.dash-dropdown,
+.dash-input,
+.dash-button,
+.dash-table,
+.dash-html-div,
+.dash-html-h1,
+.dash-html-h2,
+.dash-html-h3,
+.dash-html-h4,
+.dash-html-h5,
+.dash-html-h6,
+.dash-html-p,
+.dash-html-span,
+.dash-html-label {
+    font-family: Arial, sans-serif !important;
+}
+
+/* Override any component-specific fonts */
+.Select-control,
+.Select-menu-outer,
+.Select-value,
+.Select-placeholder {
+    font-family: Arial, sans-serif !important;
+}
+
+/* Ensure buttons and inputs use Arial */
+button,
+input,
+select,
+textarea {
+    font-family: Arial, sans-serif !important;
+} 
