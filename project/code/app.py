@@ -40,7 +40,8 @@ app.layout = html.Div([
     dcc.Store(id='selected-cluster-size'),
     dcc.Store(id='panels-store', data=[]),
     dcc.Store(id='current-filter', data={}),
-    dcc.Store(id='current-df', data=None),
+    dcc.Store(id='current-indices', data=None),
+    dcc.Store(id='current-columns', data=None),
     dcc.Store(id='column-selection', data=None),
     dcc.Store(id='selected-features'),
     
@@ -92,43 +93,30 @@ def update_column_selection(values_list):
 
 # Zentraler DataFrame-Callback
 @app.callback(
-    Output('current-df', 'data'),
+    Output('current-indices', 'data'),
+    Output('current-columns', 'data'),
     [Input('selected-algorithm', 'data'),
      Input('selected-cluster-size', 'data'),
      Input('current-filter', 'data'),
      Input('column-selection', 'data')]
 )
-def update_current_df(selected_algorithm, cluster_size, filter_dict, column_selection): 
+def update_current_indices(selected_algorithm, cluster_size, filter_dict, column_selection): 
     if not selected_algorithm or not cluster_size:
-        return None
-    
-    # Check if masks/cluster exist and then fetch from loaded bitmasks for filters
+        return None, None
+
     try:
         cluster_mask = row_masks[selected_algorithm][str(cluster_size)]
     except KeyError:
-        try:  # maybe cluster_size was int in the dicts
+        try:
             cluster_mask = row_masks[selected_algorithm][int(cluster_size)]
         except Exception:
-            return None
-    
-    # Compute filter mask 
+            return None, None
+
     filter_mask = filter_mask_for_df(original_dataframe, filter_dict)
-
-    # Combine by AND  with the cluster mask from the selected algorithm as well as cluster size
     combined_mask = cluster_mask & filter_mask
+    indices = np.where(combined_mask)[0].tolist()
 
-    # Slice the DataFrame ONCE
-    df_filtered = original_dataframe[combined_mask]
-    
-    # If columns selected, narrow it
-    if column_selection:
-        all_possible_cols = set(original_dataframe.columns)
-        cols = [col for col in column_selection if col in all_possible_cols]
-        if cols:
-            df_filtered = df_filtered.reindex(columns=cols)
-    
-    # Return result
-    return df_filtered.to_dict('records')
+    return indices, column_selection
 
 # Callback for delete button
 @app.callback(

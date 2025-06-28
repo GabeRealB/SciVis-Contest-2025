@@ -3,8 +3,7 @@ from dash import html, dcc, callback, Input, Output, State, MATCH
 import pandas as pd
 import uuid
 import os
-from utils.cfg import data
-from utils.cfg import original_dataframe
+from utils.cfg import data,original_dataframe
 
 class DatasetInfoPanel(Panel):
     def __init__(self, title: str = "Dataset Info", id: str = None, width: int = 1):
@@ -32,10 +31,15 @@ class DatasetInfoPanel(Panel):
 @callback(
     Output({'type': 'n-rows', 'index': MATCH}, 'children'),
     Output({'type': 'n-cols', 'index': MATCH}, 'children'),
-    Input('current-df', 'data')
+    Input('current-indices', 'data'),
+    Input('current-columns', 'data')
 )
-def update_info_panel(df_records):
-    if not df_records:
+def update_info_panel(indices, selected_columns):
+    if not indices:
         return "Rows: -", "Columns: -"
-    df = pd.DataFrame.from_records(df_records)
+    df = original_dataframe.iloc[indices]
+    if selected_columns:
+        df = df[[col for col in selected_columns if col in df.columns]]
     return f"Rows: {df.shape[0]}", f"Columns: {df.shape[1]}"
+		
+		

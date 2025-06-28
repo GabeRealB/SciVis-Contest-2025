@@ -4,10 +4,9 @@ import numpy as np
 import pandas as pd
 import os
 import matplotlib.pyplot as plt
-from utils.cfg import data
+from utils.cfg import data, original_dataframe
 from dash import html, dcc, callback, Input, Output, State
 from utils.utils import get_categories, get_next_cluster_size
-from utils.cfg import original_dataframe
 from plots.dynamic.framework import Panel
 
 class CorrelationPanel(Panel):
@@ -52,30 +51,35 @@ def create_correlation_component():
 @callback(
     Output('correlation-category', 'options'),
     Output('correlation-category', 'value'),
-    Input('current-df', 'data')
+    Input('current-indices', 'data'),
+    Input('current-columns', 'data')
 )
-def update_correlation_categories(df_records):
-    if not df_records:
+def update_correlation_categories(indices, columns):
+    if not indices:
         return [], None
-    df = pd.DataFrame.from_records(df_records)
+    df = original_dataframe.iloc[indices]
+    if columns:
+        df = df[[col for col in columns if col in df.columns]]
     categories = get_categories(df)
     options = [{'label': cat, 'value': cat} for cat in categories.keys()]
     default_value = 'Properties' if 'Properties' in categories else (options[0]['value'] if options else None)
     return options, default_value
-
 # Callback: Setze die Attribut-Optionen dynamisch basierend auf Kategorie und DataFrame
 @callback(
-    [Output('correlation-matrix', 'figure')],
-    [Input('selected-features', 'data'),
-     Input('correlation-method', 'value'),
-     Input('current-df', 'data')],
+    Output('correlation-matrix', 'figure'),
+    Input('selected-features', 'data'),
+    Input('correlation-method', 'value'),
+    Input('current-indices', 'data'),
+    Input('current-columns', 'data'),
 )
-def update_correlation_matrix(selected_attributes, correlation_method, df_records):
-    if not selected_attributes or not df_records:
-        return [go.Figure()]
-    df = pd.DataFrame.from_records(df_records)
+def update_correlation_matrix(selected_attributes, correlation_method, indices, columns):
+    if not selected_attributes or not indices:
+        return go.Figure()
+    df = original_dataframe.iloc[indices]
+    if columns:
+        df = df[[col for col in columns if col in df.columns]]
     fig = create_correlation_matrix(df, selected_attributes, correlation_method)
-    return [fig]
+    return fig  #TODO NOT [fig] (since only 1 Output) @Phillip
 
 def create_correlation_matrix(df, selected_attributes, correlation_method='pearson'):
     """
