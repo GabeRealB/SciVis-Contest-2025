@@ -46,6 +46,19 @@ def create_dictionaries(original_dataframe,data_dir):
 
     return all_dicts, boolmasks
 
+
+def load_computed_columns(data_dir, exclude_files=('original_dataframe.csv',)):
+    #to optionally exclude other csvs IF we ever added them. Remember to change the exclude files default then!
+    computed_columns = {}
+    for fname in os.listdir(data_dir):
+        if not fname.endswith('.csv'):
+            continue
+        if fname in exclude_files:
+            continue
+        key = os.path.splitext(fname)[0]
+        computed_columns[key] = pd.read_csv(os.path.join(data_dir, fname), index_col=0)
+    return computed_columns
+
 def data(filename):
     """
     Gibt den absoluten Pfad zu einer Datei im data-Verzeichnis zurück.

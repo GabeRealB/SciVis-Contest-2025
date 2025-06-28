@@ -5,7 +5,7 @@ from utils.dimension_reduction import get_reduced_dataset_cached
 import os
 import pandas as pd
 from dash import html, dcc, callback, Input, Output, State
-from utils.cfg import *
+from utils.cfg import original_dataframe, computated_columns
 from utils.utils import get_attribute_options, get_next_cluster_size, get_indices
 from dash import ALL
 
@@ -128,20 +128,32 @@ def create_reduced_data_plot(df, reduction_method, colored_attribute, selected_i
     
     Returns:
         go.Figure: The reduced data plot
-    """
-    # Berechne die Reduktion für die gegebenen Indizes
-    reduced_data = get_reduced_dataset_cached(df.index, method=reduction_method)
+    """ 
+    # Map method to Dict key
+    reduction_method_key = {
+        "PCA": "pca_2d_embeddings",
+    }
+
+    key = reduction_method_key.get(reduction_method)
+    if key and key in computated_columns:
+        embedding = computated_columns[key]
+        # Get the embedding for the indices in the df (order preserved)
+        coords = embedding.loc[df.index].values  # shape: (n_rows, 2)
+    else:
+        # Fallback: compute on the fly
+        print("Fallbag to manual Comp")
+        coords = get_reduced_dataset_cached(df.index, method=reduction_method)
     
-    # Titel dynamisch anpassen
     if selected_indices and len(selected_indices) > 0:
         title = f'2D Visualization of Clustered Data ({len(selected_indices)} clusters selected)'
     else:
         title = '2D Visualization of Clustered Data'
+    
     marker_colors = df[colored_attribute].values
     reduced_fig = go.Figure()
     reduced_fig.add_trace(go.Scatter(
-        x=reduced_data[:, 0],
-        y=reduced_data[:, 1],
+        x=coords[:, 0],
+        y=coords[:, 1],
         mode='markers',
         marker=dict(
             size=5,
