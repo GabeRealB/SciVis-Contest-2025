@@ -1,9 +1,50 @@
 import pandas as pd
 import numpy as np
 from sklearn.preprocessing import StandardScaler
-import os
 from sklearn.decomposition import PCA
 import umap
+import glob
+import os
+
+def create_dictionaries(original_dataframe,data_dir):
+    #here we read in all clusterings and store them properly in a dictionary. Also we create boolmasks for the clusters
+    all_dicts = {}
+    top_level_dirs = [d for d in glob.glob(os.path.join(data_dir, '*')) if os.path.isdir(d)]
+    exclude = {'trained_models'}  # Set of dirs to exclude
+
+    for top_dir in top_level_dirs:
+        top_name = os.path.basename(top_dir)
+        if top_name in exclude:
+            continue
+        all_dicts[top_name] = {}
+        for subdir in glob.glob(os.path.join(top_dir, '*')):
+            if not os.path.isdir(subdir):
+                continue
+            dict_path = os.path.join(subdir, "dict.txt")
+            if not os.path.isfile(dict_path):
+                continue
+            sub_name = os.path.basename(subdir)
+            with open(dict_path, "r") as f:
+                d = {}
+                for line in f:
+                    if not line.strip():
+                        continue
+                    key, vals = line.strip().split("\t")
+                    d[int(key)] = [int(x) for x in vals.split(',')]
+                all_dicts[top_name][sub_name] = d
+
+
+    boolmasks = {}
+
+    for top_name, subfolders in all_dicts.items():
+        boolmasks[top_name] = {}
+        for sub_name, cluster_dict in subfolders.items():
+            mask_index = set(cluster_dict.keys())
+            # We only check the indices to see what matches
+            mask = pd.Index(original_dataframe.index).isin(mask_index) 
+            boolmasks[top_name][sub_name] = mask
+
+    return all_dicts, boolmasks
 
 def data(filename):
     """

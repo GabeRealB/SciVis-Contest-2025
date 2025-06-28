@@ -5,10 +5,14 @@ from plots.dynamic.dataset_selector import DatasetSelectorPanel
 from plots.dynamic.dataset_info import DatasetInfoPanel
 import pandas as pd
 import os
-from utils.cfg import data, original_dataframe
-
+from utils.cfg import data,original_dataframe,DATA_DIR
+from utils.utils import create_dictionaries
+import numpy as np 
 # Initialize the Dash app
 app = dash.Dash(__name__, prevent_initial_callbacks=True, suppress_callback_exceptions=True)
+all_clusterdicts, row_masks=create_dictionaries(original_dataframe,DATA_DIR) 
+
+
 
 # Create panel selector instance
 panel_selector = PanelSelector()
@@ -64,13 +68,14 @@ app.layout = html.Div([
 ])
 
 
-def apply_filter_to_df(df, filter_dict):
+def filter_mask_for_df(df, filter_dict):
     if not filter_dict:
-        return df
+        return np.ones(len(df), dtype=bool)
+    mask = np.ones(len(df), dtype=bool)
     for attr, (min_val, max_val) in filter_dict.items():
         if attr in df.columns:
-            df = df[df[attr].between(min_val, max_val)]
-    return df
+            mask &= df[attr].between(min_val, max_val)
+    return mask.values if hasattr(mask, "values") else mask
 
 # Callback für column-selection Store
 @app.callback(
@@ -93,27 +98,36 @@ def update_column_selection(values_list):
      Input('current-filter', 'data'),
      Input('column-selection', 'data')]
 )
-def update_current_df(selected_algorithm, cluster_size, filter_dict, column_selection):
+def update_current_df(selected_algorithm, cluster_size, filter_dict, column_selection): 
     if not selected_algorithm or not cluster_size:
         return None
-    full_filename = os.path.join(selected_algorithm, str(cluster_size))
-    data_path = os.path.join(full_filename, 'data.txt')
-    abs_data_path = data(data_path)
-    if not os.path.exists(abs_data_path):
-        return None
     
-    if abs_data_path not in dataframe_cache:
-        dataframe_cache[abs_data_path] = pd.read_csv(abs_data_path, sep='\t', encoding='latin1')
-        print("Not found :(")
+    # Check if masks/cluster exist and then fetch from loaded bitmasks for filters
+    try:
+        cluster_mask = row_masks[selected_algorithm][str(cluster_size)]
+    except KeyError:
+        try:  # maybe cluster_size was int in the dicts
+            cluster_mask = row_masks[selected_algorithm][int(cluster_size)]
+        except Exception:
+            return None
+    
+    # Compute filter mask 
+    filter_mask = filter_mask_for_df(original_dataframe, filter_dict)
 
-    df = dataframe_cache[abs_data_path]
-    df_filtered = apply_filter_to_df(df, filter_dict)
+    # Combine by AND  with the cluster mask from the selected algorithm as well as cluster size
+    combined_mask = cluster_mask & filter_mask
+
+    # Slice the DataFrame ONCE
+    df_filtered = original_dataframe[combined_mask]
+    
+    # If columns selected, narrow it
     if column_selection:
-        # Hole die Spalten aus original_dataframe, nicht aus df_filtered
         all_possible_cols = set(original_dataframe.columns)
         cols = [col for col in column_selection if col in all_possible_cols]
         if cols:
             df_filtered = df_filtered.reindex(columns=cols)
+    
+    # Return result
     return df_filtered.to_dict('records')
 
 # Callback for delete button

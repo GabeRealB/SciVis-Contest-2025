@@ -12,3 +12,5 @@ def out(file):
 
 def data(file):
     return os.path.join(DATA_DIR, file)
+
+original_dataframe=load_data_to_dataframe()
