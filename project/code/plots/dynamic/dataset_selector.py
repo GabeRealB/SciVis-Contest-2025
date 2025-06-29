@@ -1,5 +1,5 @@
 import dash
-from dash import html, dcc, callback, Input, Output, State
+from dash import html, dcc, callback, Input, Output, State, MATCH, ALL
 import pandas as pd
 import numpy as np
 import os
@@ -22,80 +22,10 @@ def get_available_algorithms():
                 algorithms.append(algorithm)
     return sorted(algorithms)
 
-def create_dataset_selector():
-    """Create the dataset selector component."""
-    algorithms = get_available_algorithms()
-    print("Created dataset selector!!!")
-    dropdown_style = {'width': '100%', 'marginLeft': '0px'}
-    label_style = {'marginLeft': '0px', 'display': 'block'}
-    return html.Div([
-        html.Label("Dataset:", style=label_style),
-        html.Div([
-            html.Div([
-                html.Label('Select Algorithm:', style=label_style),
-                dcc.Dropdown(
-                    id='algorithm-dropdown',
-                    options=[{'label': algo, 'value': algo} for algo in algorithms],
-                    placeholder='Select an algorithm...',
-                    style=dropdown_style
-                )
-            ], style={'flex': 1, 'marginRight': '20px'}),
-            html.Div([
-                html.Label('Select Number of Clusters:', style=label_style),
-                dcc.Dropdown(
-                    id='cluster-size-dropdown',
-                    options=[],
-                    placeholder='Select number of clusters...',
-                    style=dropdown_style
-                )
-            ], style={'flex': 1})
-        ], style={'display': 'flex', 'alignItems': 'center', 'margin': '20px 0 0 0', 'gap': '20px', 'width': '100%'}),
-        html.Div([
-            html.Button(
-                'Next Larger Cluster Size',
-                id='next-cluster-size-button',
-                style={
-                    'marginTop': '10px',
-                    'marginBottom': '10px',
-                    'padding': '10px 20px',
-                    'backgroundColor': '#4CAF50',
-                    'color': 'white',
-                    'border': 'none',
-                    'borderRadius': '4px',
-                    'cursor': 'pointer',
-                    'textAlign': 'left',
-                    'display': 'block'
-                }
-            )
-        ], style={'textAlign': 'left', 'width': '100%'}),
-        html.Label("Features:", style=label_style),
-        html.Div([
-            html.Div([
-                html.Label('Select Category:', style=label_style),
-                dcc.Dropdown(
-                    id='feature-category-dropdown',
-                    options=[{'label': cat, 'value': cat} for cat in get_categories(original_dataframe)],
-                    value='Properties',
-                    placeholder='Select category...',
-                    style=dropdown_style
-                )
-            ], style={'flex': 1, 'marginRight': '20px'}),
-            html.Div([
-                html.Label('Select Attributes:', style=label_style),
-                dcc.Dropdown(
-                    id='features-dropdown',
-                    multi=True,
-                    placeholder='Select attributes...',
-                    style=dropdown_style
-                )
-            ], style={'flex': 1})
-        ], style={'display': 'flex', 'alignItems': 'center', 'margin': '20px 0 0 0', 'gap': '20px', 'width': '100%'})
-    ])
-
 @callback(
-    [Output('cluster-size-dropdown', 'options'),
-     Output('cluster-size-dropdown', 'value')],
-    Input('algorithm-dropdown', 'value')
+    [ Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
+     Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value')],
+    Input({'type': 'algorithm-dropdown', 'index': MATCH, 'group': MATCH}, 'value')
 )
 def update_cluster_size_dropdown(selected_algorithm):
     """Update the cluster size dropdown based on the selected algorithm."""
@@ -111,10 +41,10 @@ def update_cluster_size_dropdown(selected_algorithm):
     return options, get_next_cluster_size(selected_algorithm, None)
 
 @callback(
-    Output('cluster-size-dropdown', 'value', allow_duplicate=True),
-    [Input('next-cluster-size-button', 'n_clicks')],
+    Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value', allow_duplicate=True),
+    [Input({'type': 'next-cluster-size-button', 'index': MATCH, 'group': MATCH}, 'n_clicks')],
     [State('algorithm-dropdown', 'value'),
-     State('cluster-size-dropdown', 'value')],
+     State({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value')],
     prevent_initial_call=True
 )
 def update_to_next_cluster_size(n_clicks, selected_algorithm, current_size):
@@ -126,29 +56,29 @@ def update_to_next_cluster_size(n_clicks, selected_algorithm, current_size):
     return next_size if next_size else current_size
 
 @callback(
-    [Output('selected-algorithm', 'data'),
-     Output('selected-cluster-size', 'data'),
-     Output('clustered-indices', 'data')],
-    [Input('algorithm-dropdown', 'value'),
-     Input('cluster-size-dropdown', 'value')]
+    [Output({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
+     Output({'type': 'selected-cluster-size', 'group': MATCH}, 'data')],
+    [
+        Input({'type': 'algorithm-dropdown', 'index': ALL, 'group': MATCH}, 'value'),
+        Input({'type': 'cluster-size-dropdown', 'index': ALL, 'group': MATCH}, 'value')
+    ]
 )
-def update_dataframe(selected_algorithm, cluster_size):
-    """Update the dataframe based on the selected algorithm and cluster size."""
-    if not selected_algorithm or not cluster_size:
-        return None, None, None
-    full_filename = os.path.join(selected_algorithm, str(cluster_size))
-    indices = get_indices(full_filename)
-    return selected_algorithm, cluster_size, indices
+def update_group_selection(algorithm_values, cluster_size_values):
+    # Both lists, one per selector panel in group
+    selected_algorithm = next((v for v in reversed(algorithm_values) if v is not None), None)
+    selected_cluster_size = next((v for v in reversed(cluster_size_values) if v is not None), None)
+    return selected_algorithm, selected_cluster_size
 
 @callback(
-    [Output('features-dropdown', 'options'),
-     Output('features-dropdown', 'value')],
-    [Input('selected-algorithm', 'data'),
-     Input('selected-cluster-size', 'data'),
-     Input('feature-category-dropdown', 'value')]
+    [Output({'type': 'features-dropdown',  'index': MATCH, 'group': MATCH}, 'options'),
+     Output({'type': 'features-dropdown',  'index': MATCH, 'group': MATCH}, 'value')],
+    [Input({'type': 'selected-algorithm',  'group': MATCH}, 'data'),
+     Input({'type': 'selected-cluster-size', 'group': MATCH}, 'data'),
+     Input({'type': 'feature-category-dropdown', 'index': MATCH, 'group': MATCH}, 'value')]
 )
 def update_features(selected_algorithm, cluster_size, selected_category):
     """Update available attributes based on the selected dataset and category."""
+    print("Update features",selected_algorithm, cluster_size, selected_category)
     if not selected_algorithm:
         return [], []
     # Load the dataset
@@ -174,18 +104,100 @@ def update_features(selected_algorithm, cluster_size, selected_category):
     return options, default_values
 
 @callback(
-    Output('selected-features', 'data'),
-    Input('features-dropdown', 'value')
+    Output({'type': 'selected-features', 'group': MATCH}, 'data'),
+    Input({'type': 'features-dropdown','index': ALL, 'group': MATCH}, 'value')
 )
 def update_selected_features(selected_features):
-    return selected_features    
+    print("UPDATE SELECTED FEATUZRES",selected_features)
+    if not selected_features:
+        return None
+    return selected_features[0]#only the first one... TODO change this maybe?    
 
 class DatasetSelectorPanel(Panel):
-    def __init__(self, title: str = "Dataset Selector", id: str = None, width: int = 1):
-        super().__init__(title=title, id=id, width=width)
+    panel_type = "dataset"
+    def __init__(self, title: str = "Dataset Selector", id: str = None, width: int = 1, group: str = 'default'):
+        super().__init__(title=title, id=id, width=width, group=group)
+        
 
-    def get_layout(self):
+    def create_dataset_selector(self, state=None):
+        state = state or {}  # fallback to empty dict
+        algorithms = get_available_algorithms()
+        dropdown_style = {'width': '100%', 'marginLeft': '0px'}
+        label_style = {'marginLeft': '0px', 'display': 'block'}
+
+        return html.Div([
+            html.Label("Dataset:", style=label_style),
+            html.Div([
+                dcc.Store(id={'type': 'panel-state-dataset', 'index': self.id, 'group': self.group}),
+                html.Div([
+                    html.Label('Select Algorithm:', style=label_style),
+                    dcc.Dropdown(
+                        id={'type': 'algorithm-dropdown', 'index': self.id, 'group': self.group},
+                        options=[{'label': algo, 'value': algo} for algo in algorithms],
+                        placeholder='Select an algorithm...',
+                        style=dropdown_style,
+                        value=state.get('algorithm-dropdown', None)  # <--- persist value
+                    )
+                ], style={'flex': 1, 'marginRight': '20px'}),
+                html.Div([
+                    html.Label('Select Number of Clusters:', style=label_style),
+                    dcc.Dropdown(
+                        id={'type': 'cluster-size-dropdown', 'index': self.id, 'group': self.group},
+                        options=[],
+                        placeholder='Select number of clusters...',
+                        style=dropdown_style,
+                        value=state.get('cluster-size-dropdown', None)  # <--- persist value
+                    )
+                ], style={'flex': 1})
+            ], style={'display': 'flex', 'alignItems': 'center', 'margin': '20px 0 0 0', 'gap': '20px', 'width': '100%'}),
+            html.Div([
+                html.Button(
+                    'Next Larger Cluster Size',
+                    id={'type': 'next-cluster-size-button', 'index': self.id, 'group': self.group},
+                    n_clicks=state.get('next-cluster-size-button', 0),  # <--- persist n_clicks if desired
+                    style={
+                        'marginTop': '10px',
+                        'marginBottom': '10px',
+                        'padding': '10px 20px',
+                        'backgroundColor': '#4CAF50',
+                        'color': 'white',
+                        'border': 'none',
+                        'borderRadius': '4px',
+                        'cursor': 'pointer',
+                        'textAlign': 'left',
+                        'display': 'block'
+                    }
+                )
+            ], style={'textAlign': 'left', 'width': '100%'}),
+            html.Label("Features:", style=label_style),
+            html.Div([
+                html.Div([
+                    html.Label('Select Category:', style=label_style),
+                    dcc.Dropdown(
+                        id={'type': 'feature-category-dropdown', 'index': self.id, 'group': self.group},
+                        options=[{'label': cat, 'value': cat} for cat in get_categories(original_dataframe)],
+                        value=state.get('feature-category-dropdown', 'Properties'),  # <--- persist value
+                        placeholder='Select category...',
+                        style=dropdown_style
+                    )
+                ], style={'flex': 1, 'marginRight': '20px'}),
+                html.Div([
+                    html.Label('Select Attributes:', style=label_style),
+                    dcc.Dropdown(
+                        id={'type': 'features-dropdown', 'index': self.id, 'group': self.group},
+                        multi=True,
+                        placeholder='Select attributes...',
+                        style=dropdown_style,
+                        value=state.get('features-dropdown', [])  # <--- persist value
+                    )
+                ], style={'flex': 1})
+            ], style={'display': 'flex', 'alignItems': 'center', 'margin': '20px 0 0 0', 'gap': '20px', 'width': '100%'})
+        ])
+
+    def get_layout(self, state=None):
+        print(f"get_layout called for panel: {self.id}, group: {self.group}, type: {type(self).__name__}")
         base_layout = super().get_layout()
+        # Pass state to create_dataset_selector
         content_div = base_layout.children[1]
-        content_div.children = create_dataset_selector()
-        return base_layout    
+        content_div.children = self.create_dataset_selector(state=state)
+        return base_layout

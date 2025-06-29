@@ -1,9 +1,63 @@
 import pandas as pd
 import numpy as np
 from sklearn.preprocessing import StandardScaler
-import os
 from sklearn.decomposition import PCA
 import umap
+import glob
+import os
+
+def create_dictionaries(original_dataframe,data_dir):
+    #here we read in all clusterings and store them properly in a dictionary. Also we create boolmasks for the clusters
+    all_dicts = {}
+    top_level_dirs = [d for d in glob.glob(os.path.join(data_dir, '*')) if os.path.isdir(d)]
+    exclude = {'trained_models'}  # Set of dirs to exclude
+
+    for top_dir in top_level_dirs:
+        top_name = os.path.basename(top_dir)
+        if top_name in exclude:
+            continue
+        all_dicts[top_name] = {}
+        for subdir in glob.glob(os.path.join(top_dir, '*')):
+            if not os.path.isdir(subdir):
+                continue
+            dict_path = os.path.join(subdir, "dict.txt")
+            if not os.path.isfile(dict_path):
+                continue
+            sub_name = os.path.basename(subdir)
+            with open(dict_path, "r") as f:
+                d = {}
+                for line in f:
+                    if not line.strip():
+                        continue
+                    key, vals = line.strip().split("\t")
+                    d[int(key)] = [int(x) for x in vals.split(',')]
+                all_dicts[top_name][sub_name] = d
+
+
+    boolmasks = {}
+
+    for top_name, subfolders in all_dicts.items():
+        boolmasks[top_name] = {}
+        for sub_name, cluster_dict in subfolders.items():
+            mask_index = set(cluster_dict.keys())
+            # We only check the indices to see what matches
+            mask = pd.Index(original_dataframe.index).isin(mask_index) 
+            boolmasks[top_name][sub_name] = mask
+
+    return all_dicts, boolmasks
+
+
+def load_computed_columns(data_dir, exclude_files=('original_dataframe.csv',)):
+    #to optionally exclude other csvs IF we ever added them. Remember to change the exclude files default then!
+    computed_columns = {}
+    for fname in os.listdir(data_dir):
+        if not fname.endswith('.csv'):
+            continue
+        if fname in exclude_files:
+            continue
+        key = os.path.splitext(fname)[0]
+        computed_columns[key] = pd.read_csv(os.path.join(data_dir, fname), index_col=0)
+    return computed_columns
 
 def data(filename):
     """
@@ -86,6 +140,8 @@ def get_categories(df):
         or c.startswith("T_")
         or c.startswith("eut.")
         or c.startswith("delta_T") 
+        or c=="T(sol)"
+        or c=="T(liqu)"
     ]
     property_cols = [#3 mechanical 11 thermophysical
         "CSC", #mech

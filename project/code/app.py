@@ -1,19 +1,23 @@
 import dash
-from dash import html, dcc, Input, Output, State, no_update, ctx, ALL
+from dash import html, dcc, Input, Output, State, no_update, ctx, ALL, MATCH
 from plots.dynamic.panel_selector import PanelSelector
 from plots.dynamic.dataset_selector import DatasetSelectorPanel
 from plots.dynamic.dataset_info import DatasetInfoPanel
 import pandas as pd
 import os
-from utils.cfg import data, original_dataframe
-
-# Initialize the Dash app
+from utils.cfg import data,original_dataframe,DATA_DIR
+from utils.utils import create_dictionaries,load_computed_columns
+import numpy as np 
+# Initialize the Dash app and load global data
 app = dash.Dash(__name__, prevent_initial_callbacks=True, suppress_callback_exceptions=True)
+all_clusterdicts, row_masks=create_dictionaries(original_dataframe,DATA_DIR) 
+
+
 
 # Create panel selector instance
 panel_selector = PanelSelector()
-dataset_selector = DatasetSelectorPanel()
-dataset_info = DatasetInfoPanel()
+""" dataset_selector = DatasetSelectorPanel(group='default')
+dataset_info = DatasetInfoPanel(group='default') """
 dataframe_cache = {}
 
 # Dictionary to store panel objects
@@ -28,17 +32,22 @@ graph_container_style = {
     'background-color': 'white'
 }
 
+""" dcc.Store(id='selected-algorithm'),
+    dcc.Store(id='selected-cluster-size'),#for compat """
+
 # Layout of the app
 app.layout = html.Div([
-    # Hidden stores for clustered data and indices
-    dcc.Store(id='selected-algorithm'),
-    dcc.Store(id='clustered-indices'),
-    dcc.Store(id='selected-cluster-size'),
-    dcc.Store(id='panels-store', data=[]),
-    dcc.Store(id='current-filter', data={}),
-    dcc.Store(id='current-df', data=None),
-    dcc.Store(id='column-selection', data=None),
-    dcc.Store(id='selected-features'),
+    # Hidden stores for clustered data and indices 
+    dcc.Store(id={'type':'panels-store'}, data=[]),#current panels
+    dcc.Store(id={'type':'current-filter', 'group': 'default'}, data={}),#current filter 
+    dcc.Store(id={'type':'current-indices', 'group': 'default'}, data=None),#indices with applied filters (combo of cluster and selection)
+    dcc.Store(id={'type':'current-columns', 'group': 'default'}, data=None),#selected columns TODO diff
+    dcc.Store(id={'type':'column-selection', 'group': 'default'}, data=None),#selected columns TODO diff
+    dcc.Store(id={'type':'selected-features', 'group': 'default'}),# selected columns/features
+    dcc.Store(id={'type': 'selected-algorithm', 'group': 'default'}, data=None),# selected clustering_algorithm for filter
+    dcc.Store(id={'type': 'selected-cluster-size', 'group': 'default'}, data=None),#selected filter true size
+	dcc.Store(id='panel_registry', data=[]), # panel registry for states 
+    
     
     # Container for all panels
     html.Div(
@@ -64,18 +73,19 @@ app.layout = html.Div([
 ])
 
 
-def apply_filter_to_df(df, filter_dict):
+def filter_mask_for_df(df, filter_dict):
     if not filter_dict:
-        return df
+        return np.ones(len(df), dtype=bool)
+    mask = np.ones(len(df), dtype=bool)
     for attr, (min_val, max_val) in filter_dict.items():
         if attr in df.columns:
-            df = df[df[attr].between(min_val, max_val)]
-    return df
+            mask &= df[attr].between(min_val, max_val)
+    return mask.values if hasattr(mask, "values") else mask
 
 # Callback für column-selection Store
 @app.callback(
     Output('column-selection', 'data'),
-    Input({'type': 'column-selector-dropdown', 'index': ALL}, 'value'),
+    Input('column-selector-dropdown', 'value'),
     prevent_initial_call=True
 )
 def update_column_selection(values_list):
@@ -87,40 +97,47 @@ def update_column_selection(values_list):
 
 # Zentraler DataFrame-Callback
 @app.callback(
-    Output('current-df', 'data'),
-    [Input('selected-algorithm', 'data'),
-     Input('selected-cluster-size', 'data'),
-     Input('current-filter', 'data'),
-     Input('column-selection', 'data')]
-)
-def update_current_df(selected_algorithm, cluster_size, filter_dict, column_selection):
-    if not selected_algorithm or not cluster_size:
-        return None
-    full_filename = os.path.join(selected_algorithm, str(cluster_size))
-    data_path = os.path.join(full_filename, 'data.txt')
-    abs_data_path = data(data_path)
-    if not os.path.exists(abs_data_path):
-        return None
+    Output({'type': 'current-indices', 'group': MATCH}, 'data'),
+    Output({'type': 'current-columns', 'group': MATCH}, 'data'),
+    Input({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
+    Input({'type': 'selected-cluster-size', 'group': MATCH}, 'data'),
+    Input({'type': 'current-filter', 'group': MATCH}, 'data'),
+    Input({'type': 'column-selection', 'group': MATCH}, 'data')
+) 
+def update_current_indices(selected_algorithm, cluster_size, filter_dict, column_selection):
+    print("[DB] update current INDICES",filter_dict)
     
-    if abs_data_path not in dataframe_cache:
-        dataframe_cache[abs_data_path] = pd.read_csv(abs_data_path, sep='\t', encoding='latin1')
-        print("Not found :(")
+    if not selected_algorithm or not cluster_size:
+        return None, None
 
-    df = dataframe_cache[abs_data_path]
-    df_filtered = apply_filter_to_df(df, filter_dict)
-    if column_selection:
-        # Hole die Spalten aus original_dataframe, nicht aus df_filtered
-        all_possible_cols = set(original_dataframe.columns)
-        cols = [col for col in column_selection if col in all_possible_cols]
-        if cols:
-            df_filtered = df_filtered.reindex(columns=cols)
-    return df_filtered.to_dict('records')
+    algo = selected_algorithm
+    size = cluster_size
+
+    try:
+        cluster_mask = row_masks[algo][str(size)]
+    except KeyError:
+        try:
+            cluster_mask = row_masks[algo][int(size)]
+        except Exception:
+            return None, None
+
+    filter_mask = filter_mask_for_df(original_dataframe, filter_dict or {})
+    print("cluster_mask shape:", cluster_mask.shape)
+    print("filter_mask shape:", filter_mask.shape)
+    
+    if len(cluster_mask) != len(filter_mask):
+        raise ValueError("Incompatible mask lengths! Check your logic.")
+    combined_mask = cluster_mask & filter_mask
+    print("masksum",np.sum(combined_mask))
+    indices = np.where(combined_mask)[0].tolist()
+    print("[DB] #indices", len(indices), column_selection)
+    return indices, column_selection
 
 # Callback for delete button
 @app.callback(
-    Output('panels-store', 'data', allow_duplicate=True),
+    Output({'type':'panels-store'}, 'data', allow_duplicate=True),
     Input({'type': 'delete-panel', 'index': ALL}, 'n_clicks'),
-    State('panels-store', 'data'),
+    State({'type':'panels-store'}, 'data'),
     prevent_initial_call=True
 )
 def delete_panel(n_clicks_list, current_panels):
@@ -138,10 +155,10 @@ def delete_panel(n_clicks_list, current_panels):
 
 # Callback to add new panel
 @app.callback(
-    [Output('panels-store', 'data'),
+    [Output({'type':'panels-store'}, 'data'),
      Output('panel-selector', 'value')],  # Add output for the dropdown
     Input('panel-selector', 'value'),
-    State('panels-store', 'data'),
+    State({'type':'panels-store'}, 'data'),
     prevent_initial_call=True
 )
 def add_panel(selected_panel, current_panels):
@@ -152,15 +169,17 @@ def add_panel(selected_panel, current_panels):
         current_panels = []
     
     panel_class = panel_selector.available_panels[selected_panel]
-    new_panel = panel_class()
+    new_panel = panel_class(group='default')
     
     # Create panel data object
     panel_data = {
         'type': selected_panel,
+        'panel_type': getattr(new_panel, 'panel_type', None),
         'id': new_panel.id,
-        'width': new_panel.width
+        'width': new_panel.width,
+        'group': getattr(new_panel, "group", 'default')
     }
-    
+    print("Created new panel", panel_data)
     # Store panel object in dictionary
     panel_objects[new_panel.id] = new_panel
     
@@ -200,24 +219,105 @@ def add_panel(selected_panel, current_panels):
     else:
         # For width-2 panels or empty layout, just append
         current_panels.append(panel_data)
-    
-    return current_panels, None  # Return None to reset the dropdown
+    print("new curren_panels length", len(current_panels))
+    return current_panels, selected_panel  # Return selected_panel to keep the dropdoen!
 
 # Callback to render panels
 @app.callback(
     Output('panels-container', 'children'),
-    Input('panels-store', 'data')
+    Input({'type':'panels-store'}, 'data'),
+    State('panel_registry', 'data')
 )
-def render_panels(panels_data):
+def render_panels(panels_data, registry):
     if not panels_data:
         return []
-    
     rendered_panels = []
     for panel_data in panels_data:
-        panel = panel_objects[panel_data['id']]
-        rendered_panels.append(panel.get_layout())
-    
+        panel_id = panel_data['id']
+        panel_group = panel_data['group']
+        panel = panel_objects[panel_id]
+        # Use explicit panel_type class var for state/reg lookup/store!
+        panel_type = getattr(panel, 'panel_type', None) or panel_data.get('panel_type') or panel_data.get('type')
+        state = {}
+        if registry:
+            key = f"{panel_id}::{panel_group}"
+            panel_reg = registry.get(key, {})
+            state = panel_reg.get(panel_type, {})   # <--- CORRECT: get just the namespaced sub-state
+        print(f"[RENDER] id={panel_id} group={panel_group} panel_type={panel_type} state={state}")
+        rendered_panels.append(panel.get_layout(state=state))
+        print("[PANEL LAYOUT] state passed to correlation panel:", state)
+    print(f"Returning {len(rendered_panels)} panels")
     return rendered_panels
+         
+# ----------------- PERSISTANCE ---------------------   
 
+import json
+
+@app.callback(
+    Output('panel_registry', 'data'),
+    [
+        Input({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'data'),
+        Input({'type': 'panel-state-correlation', 'index': ALL, 'group': ALL}, 'data'),
+    ],
+    [
+        State({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'id'),
+        State({'type': 'panel-state-correlation', 'index': ALL, 'group': ALL}, 'id'),
+    ]
+)
+def update_panel_registry(states_datasets, states_correlations, ids_datasets, ids_correlations):
+    registry = {}
+
+    # Dataset Panels
+    for state, idd in zip(states_datasets, ids_datasets):
+        if state is not None:
+            key = f"{idd['index']}::{idd['group']}"
+            if key not in registry:
+                registry[key] = {}
+            registry[key]['dataset'] = state  # panel_type "dataset"
+
+    # Correlation Panels
+    for state, idd in zip(states_correlations, ids_correlations):
+        if state is not None:
+            key = f"{idd['index']}::{idd['group']}"
+            if key not in registry:
+                registry[key] = {}
+            registry[key]['correlation'] = state  # panel_type "correlation"
+
+    print(f"[REGISTRY] {json.dumps(registry, indent=2)}")  # Debug print for registry state
+    return registry
+@app.callback(
+    Output({'type': 'panel-state-dataset', 'index': MATCH, 'group': MATCH}, 'data'),
+    [
+        Input({'type': 'algorithm-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+        Input({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+        Input({'type': 'feature-category-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+        Input({'type': 'features-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+    ],
+    State({'type': 'panel-state-dataset', 'index': MATCH, 'group': MATCH}, 'data'),
+)
+def persist_datasetselector_state(algo, clustersize, cat, features, prev_state):
+    state = dict(prev_state or {})
+    # Update only if not None
+    if algo is not None:
+        state['algorithm-dropdown'] = algo
+    if clustersize is not None:
+        state['cluster-size-dropdown'] = clustersize
+    if cat is not None:
+        state['feature-category-dropdown'] = cat
+    if features is not None:
+        state['features-dropdown'] = features
+    return state
+
+@app.callback(
+    Output({'type': 'panel-state-correlation', 'index': MATCH, 'group': MATCH}, 'data'),
+    Input({'type': 'correlation-method', 'index': MATCH, 'group': MATCH}, 'value'),
+    State({'type': 'panel-state-correlation', 'index': MATCH, 'group': MATCH}, 'data'),
+)
+def persist_corrpanel_state(method, prev_state):
+    print(f"[PERSIST CORR] method={method} prev_state={prev_state}")
+    # Only update store if method actually changed or store never existed
+    if prev_state is None or method != prev_state.get('correlation-method'):
+        return {'correlation-method': method}
+    return dash.no_update
 if __name__ == '__main__':
     app.run(debug=True)

@@ -1,5 +1,5 @@
 import os
-from utils.utils import load_data_to_dataframe
+from utils.utils import load_data_to_dataframe,load_computed_columns
 
 ROOT_DIR     = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DATA_DIR     = os.path.join(ROOT_DIR, "data")
@@ -12,6 +12,6 @@ def out(file):
 
 def data(file):
     return os.path.join(DATA_DIR, file)
-    
-# Use whatever dataframe you want
-original_dataframe = load_data_to_dataframe()
+
+original_dataframe=load_data_to_dataframe()
+computated_columns=load_computed_columns(DATA_DIR)

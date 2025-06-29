@@ -4,11 +4,11 @@ from dash import html, dcc, callback, Input, Output, State, no_update, MATCH, AL
 from utils.utils import get_attribute_options
 
 class DatasetFilterPanel(Panel):
-    def __init__(self):
+    def __init__(self, title="DF Filter", id=None, width=1, group="default"):
         """Ein Panel zum Filtern des Datasets nach Attributen."""
         super().__init__(title="Dataset Filter", width=1)
         
-    def get_layout(self):
+    def get_layout(self,state=None):
         base_layout = super().get_layout()
         content_div = base_layout.children[1]  # Get the content div
         
@@ -68,7 +68,7 @@ class DatasetFilterPanel(Panel):
         
         content_div.children = html.Div([
             filter_rows,
-            html.Div([add_filter_button, apply_button], style={'display': 'flex'})
+            html.Div([add_filter_button, apply_button], style={'display': 'flex'}), 
         ], style={})
         
         return base_layout
@@ -116,17 +116,19 @@ def add_filter_row(n_clicks, current_rows):
 
 # Callback to collect filter values and store in current-filter
 @callback(
-    Output('current-filter', 'data'),
+    Output({'type':'current-filter', 'group': 'default'}, 'data'),
     Input('apply-filter-button', 'n_clicks'),
     State({'type': 'filter-attribute', 'index': ALL}, 'value'),
     State({'type': 'filter-range', 'index': ALL}, 'value'),
-    prevent_initial_call=True
+    #prevent_initial_call=True
 )
 def apply_filter(n_clicks, attributes, ranges):
+    print("apply filter call", n_clicks,attributes,ranges)
     if not n_clicks:
         return no_update
     filter_dict = {}
     for attr, range_vals in zip(attributes, ranges):
         if attr is not None and range_vals is not None:
             filter_dict[attr] = [float(range_vals[0]), float(range_vals[1])]
+    print("Output current filter",filter_dict)
     return filter_dict
