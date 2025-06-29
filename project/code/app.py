@@ -82,10 +82,10 @@ def filter_mask_for_df(df, filter_dict):
             mask &= df[attr].between(min_val, max_val)
     return mask.values if hasattr(mask, "values") else mask
 
-""" # Callback für column-selection Store
+# Callback für column-selection Store
 @app.callback(
     Output('column-selection', 'data'),
-    Input({'type': 'column-selector-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+    Input('column-selector-dropdown', 'value'),
     prevent_initial_call=True
 )
 def update_column_selection(values_list):
@@ -93,7 +93,7 @@ def update_column_selection(values_list):
     for values in reversed(values_list):
         if values:
             return values
-    return None """
+    return None
 
 # Zentraler DataFrame-Callback
 @app.callback(
@@ -105,8 +105,8 @@ def update_column_selection(values_list):
     Input({'type': 'column-selection', 'group': MATCH}, 'data')
 ) 
 def update_current_indices(selected_algorithm, cluster_size, filter_dict, column_selection):
-    print("[DB] update current INDICES")
-
+    print("[DB] update current INDICES",filter_dict)
+    
     if not selected_algorithm or not cluster_size:
         return None, None
 
@@ -122,7 +122,13 @@ def update_current_indices(selected_algorithm, cluster_size, filter_dict, column
             return None, None
 
     filter_mask = filter_mask_for_df(original_dataframe, filter_dict or {})
+    print("cluster_mask shape:", cluster_mask.shape)
+    print("filter_mask shape:", filter_mask.shape)
+    
+    if len(cluster_mask) != len(filter_mask):
+        raise ValueError("Incompatible mask lengths! Check your logic.")
     combined_mask = cluster_mask & filter_mask
+    print("masksum",np.sum(combined_mask))
     indices = np.where(combined_mask)[0].tolist()
     print("[DB] #indices", len(indices), column_selection)
     return indices, column_selection

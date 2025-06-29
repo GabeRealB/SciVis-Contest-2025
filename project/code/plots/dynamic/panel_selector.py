@@ -14,10 +14,10 @@ class PanelSelector(Panel):
         self.available_panels = {
             'Dataset Selector': DatasetSelectorPanel,
             'Correlation Matrix': CorrelationPanel,
-            #'Dataset Filter': DatasetFilterPanel,
+            'Dataset Filter': DatasetFilterPanel,
             'Dataset Info': DatasetInfoPanel,
             #'Reduced Data Visualization': VisualizationPanel,
-            #'Column Selector': ColumnSelectorPanel
+            'Column Selector': ColumnSelectorPanel
         }
         
     def get_layout(self):
