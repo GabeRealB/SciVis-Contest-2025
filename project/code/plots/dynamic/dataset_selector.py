@@ -70,14 +70,15 @@ def update_group_selection(algorithm_values, cluster_size_values):
     return selected_algorithm, selected_cluster_size
 
 @callback(
-    [Output({'type': 'features-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
-     Output({'type': 'features-dropdown', 'index': MATCH, 'group': MATCH}, 'value')],
-    [Input({'type': 'selected-algorithm', 'index': MATCH, 'group': MATCH}, 'data'),
-     Input({'type': 'selected-cluster-size', 'index': MATCH, 'group': MATCH}, 'data'),
-     Input('feature-category-dropdown', 'value')]
+    [Output({'type': 'features-dropdown',  'index': MATCH, 'group': MATCH}, 'options'),
+     Output({'type': 'features-dropdown',  'index': MATCH, 'group': MATCH}, 'value')],
+    [Input({'type': 'selected-algorithm',  'group': MATCH}, 'data'),
+     Input({'type': 'selected-cluster-size', 'group': MATCH}, 'data'),
+     Input({'type': 'feature-category-dropdown', 'index': MATCH, 'group': MATCH}, 'value')]
 )
 def update_features(selected_algorithm, cluster_size, selected_category):
     """Update available attributes based on the selected dataset and category."""
+    print("Update features",selected_algorithm, cluster_size, selected_category)
     if not selected_algorithm:
         return [], []
     # Load the dataset
@@ -103,16 +104,20 @@ def update_features(selected_algorithm, cluster_size, selected_category):
     return options, default_values
 
 @callback(
-    Output({'type': 'selected-features', 'index': MATCH, 'group': MATCH}, 'data'),
-    Input({'type': 'features-dropdown', 'index': MATCH, 'group': MATCH}, 'value')
+    Output({'type': 'selected-features', 'group': MATCH}, 'data'),
+    Input({'type': 'features-dropdown','index': ALL, 'group': MATCH}, 'value')
 )
 def update_selected_features(selected_features):
-    return selected_features    
+    print("UPDATE SELECTED FEATUZRES",selected_features)
+    if not selected_features:
+        return None
+    return selected_features[0]#only the first one... TODO change this maybe?    
 
 class DatasetSelectorPanel(Panel):
+    panel_type = "dataset"
     def __init__(self, title: str = "Dataset Selector", id: str = None, width: int = 1, group: str = 'default'):
         super().__init__(title=title, id=id, width=width, group=group)
-        # group now passed to base class
+        
 
     def create_dataset_selector(self, state=None):
         state = state or {}  # fallback to empty dict
@@ -123,6 +128,7 @@ class DatasetSelectorPanel(Panel):
         return html.Div([
             html.Label("Dataset:", style=label_style),
             html.Div([
+                dcc.Store(id={'type': 'panel-state-dataset', 'index': self.id, 'group': self.group}),
                 html.Div([
                     html.Label('Select Algorithm:', style=label_style),
                     dcc.Dropdown(

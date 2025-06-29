@@ -46,7 +46,7 @@ app.layout = html.Div([
     dcc.Store(id={'type':'selected-features', 'group': 'default'}),# selected columns/features
     dcc.Store(id={'type': 'selected-algorithm', 'group': 'default'}, data=None),# selected clustering_algorithm for filter
     dcc.Store(id={'type': 'selected-cluster-size', 'group': 'default'}, data=None),#selected filter true size
-	dcc.Store(id='panel_registry', data=[]), # panel registry for states
+	dcc.Store(id='panel_registry', data=[]), # panel registry for states 
     
     
     # Container for all panels
@@ -168,6 +168,7 @@ def add_panel(selected_panel, current_panels):
     # Create panel data object
     panel_data = {
         'type': selected_panel,
+        'panel_type': getattr(new_panel, 'panel_type', None),
         'id': new_panel.id,
         'width': new_panel.width,
         'group': getattr(new_panel, "group", 'default')
@@ -216,21 +217,29 @@ def add_panel(selected_panel, current_panels):
     return current_panels, selected_panel  # Return selected_panel to keep the dropdoen!
 
 # Callback to render panels
-@app.callback(Output('panels-container', 'children'), Input({'type':'panels-store'}, 'data'), State('panel_registry', 'data'))
+@app.callback(
+    Output('panels-container', 'children'),
+    Input({'type':'panels-store'}, 'data'),
+    State('panel_registry', 'data')
+)
 def render_panels(panels_data, registry):
     if not panels_data:
         return []
-    rendered_panels = []  
+    rendered_panels = []
     for panel_data in panels_data:
         panel_id = panel_data['id']
         panel_group = panel_data['group']
         panel = panel_objects[panel_id]
-        print(f"Rendering panel id={panel_id}, group={panel_group}, panel_obj={type(panel)}")
-        state = None
+        # Use explicit panel_type class var for state/reg lookup/store!
+        panel_type = getattr(panel, 'panel_type', None) or panel_data.get('panel_type') or panel_data.get('type')
+        state = {}
         if registry:
             key = f"{panel_id}::{panel_group}"
-            state = registry.get(key, None)
+            panel_reg = registry.get(key, {})
+            state = panel_reg.get(panel_type, {})   # <--- CORRECT: get just the namespaced sub-state
+        print(f"[RENDER] id={panel_id} group={panel_group} panel_type={panel_type} state={state}")
         rendered_panels.append(panel.get_layout(state=state))
+        print("[PANEL LAYOUT] state passed to correlation panel:", state)
     print(f"Returning {len(rendered_panels)} panels")
     return rendered_panels
          
@@ -240,36 +249,69 @@ import json
 
 @app.callback(
     Output('panel_registry', 'data'),
-    Input({'type': 'panel-state', 'index': ALL, 'group': ALL}, 'data'),
-    State({'type': 'panel-state', 'index': ALL, 'group': ALL}, 'id'),
+    [
+        Input({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'data'),
+        Input({'type': 'panel-state-correlation', 'index': ALL, 'group': ALL}, 'data'),
+    ],
+    [
+        State({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'id'),
+        State({'type': 'panel-state-correlation', 'index': ALL, 'group': ALL}, 'id'),
+    ]
 )
-def update_panel_registry(all_panel_states, all_ids):
+def update_panel_registry(states_datasets, states_correlations, ids_datasets, ids_correlations):
     registry = {}
-    for state, iddict in zip(all_panel_states, all_ids):
-        if state is not None:
-            # Use a string key:
-            key = f"{iddict['index']}::{iddict['group']}"
-            # or: key = json.dumps(iddict, sort_keys=True)
-            registry[key] = state
-    return registry
 
+    # Dataset Panels
+    for state, idd in zip(states_datasets, ids_datasets):
+        if state is not None:
+            key = f"{idd['index']}::{idd['group']}"
+            if key not in registry:
+                registry[key] = {}
+            registry[key]['dataset'] = state  # panel_type "dataset"
+
+    # Correlation Panels
+    for state, idd in zip(states_correlations, ids_correlations):
+        if state is not None:
+            key = f"{idd['index']}::{idd['group']}"
+            if key not in registry:
+                registry[key] = {}
+            registry[key]['correlation'] = state  # panel_type "correlation"
+
+    print(f"[REGISTRY] {json.dumps(registry, indent=2)}")  # Debug print for registry state
+    return registry
 @app.callback(
-    Output({'type': 'panel-state', 'index': MATCH, 'group': MATCH}, 'data'),
-    Input({'type': 'algorithm-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-    Input({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-    Input({'type': 'feature-category-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-    Input({'type': 'features-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-    State({'type': 'panel-state', 'index': MATCH, 'group': MATCH}, 'data'),
+    Output({'type': 'panel-state-dataset', 'index': MATCH, 'group': MATCH}, 'data'),
+    [
+        Input({'type': 'algorithm-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+        Input({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+        Input({'type': 'feature-category-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+        Input({'type': 'features-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+    ],
+    State({'type': 'panel-state-dataset', 'index': MATCH, 'group': MATCH}, 'data'),
 )
 def persist_datasetselector_state(algo, clustersize, cat, features, prev_state):
-    print("store persistency", algo, clustersize)
     state = dict(prev_state or {})
-    state['algorithm-dropdown'] = algo
-    state['cluster-size-dropdown'] = clustersize
-    state['feature-category-dropdown'] = cat
-    state['features-dropdown'] = features
+    # Update only if not None
+    if algo is not None:
+        state['algorithm-dropdown'] = algo
+    if clustersize is not None:
+        state['cluster-size-dropdown'] = clustersize
+    if cat is not None:
+        state['feature-category-dropdown'] = cat
+    if features is not None:
+        state['features-dropdown'] = features
     return state
 
-
+@app.callback(
+    Output({'type': 'panel-state-correlation', 'index': MATCH, 'group': MATCH}, 'data'),
+    Input({'type': 'correlation-method', 'index': MATCH, 'group': MATCH}, 'value'),
+    State({'type': 'panel-state-correlation', 'index': MATCH, 'group': MATCH}, 'data'),
+)
+def persist_corrpanel_state(method, prev_state):
+    print(f"[PERSIST CORR] method={method} prev_state={prev_state}")
+    # Only update store if method actually changed or store never existed
+    if prev_state is None or method != prev_state.get('correlation-method'):
+        return {'correlation-method': method}
+    return dash.no_update
 if __name__ == '__main__':
     app.run(debug=True)

@@ -5,74 +5,64 @@ import pandas as pd
 import os
 import matplotlib.pyplot as plt
 from utils.cfg import data, original_dataframe
-from dash import html, dcc, callback, Input, Output, State
+from dash import html, dcc, callback, Input, Output, State, MATCH
 from utils.utils import get_categories, get_next_cluster_size
 from plots.dynamic.framework import Panel
 
 class CorrelationPanel(Panel):
-    def __init__(self):
-        """Ein Panel für die Korrelationsmatrix."""
-        super().__init__(title="Correlation Matrix", width=2)  # Use full width
+    panel_type = "correlation"
+    def __init__(self, id=None, group='default'):
+        super().__init__(title="Correlation Matrix", id=id, group=group, width=2)
         
-    def get_layout(self):
+    def get_layout(self, state=None):
         base_layout = super().get_layout()
-        content_div = base_layout.children[1]  # Get the content div
-        content_div.children = create_correlation_component()
+        content_div = base_layout.children[1]
+        content_div.children = self.create_correlation_component(state=state)
         return base_layout
 
-def create_correlation_component():
-    """Create the correlation matrix component."""
-    return html.Div([
-        html.Div(
-            style={
-                'overflowX': 'auto',
-                'overflowY': 'visible',  # Wichtig für Dropdowns
-                'paddingBottom': '10px'  # Um den Scrollbalken sichtbar zu machen
-            },
-            children=[
-                html.Div([
-                    html.Label('Correlation Method:'),
-                    dcc.Dropdown(
-                        id='correlation-method',
-                        options=[
-                            {'label': 'Pearson', 'value': 'pearson'},
-                            {'label': 'Spearman', 'value': 'spearman'},
-                            {'label': 'Kendall', 'value': 'kendall'}
-                        ],
-                        value='pearson'
+    def create_correlation_component(self, state=None):
+        state = state or {}
+        return html.Div([
+            
+            dcc.Store(id={'type': 'panel-state-correlation', 'index': self.id, 'group': self.group}),
+            html.Div(
+                style={
+                    'overflowX': 'auto',
+                    'overflowY': 'visible',
+                    'paddingBottom': '10px'
+                },
+                children=[
+                    html.Div([
+                        html.Label('Correlation Method:'),
+                        dcc.Dropdown(
+                            id={'type': 'correlation-method', 'index': self.id, 'group': self.group},
+                            options=[
+                                {'label': 'Pearson',  'value': 'pearson'},
+                                {'label': 'Spearman', 'value': 'spearman'},
+                                {'label': 'Kendall',  'value': 'kendall'}
+                            ],
+                            value=state.get('correlation-method', 'pearson')
+                        )
+                    ], style={'width': '50%', 'minWidth': '250px', 'margin': '20px'}),
+                    dcc.Graph(
+                        id={'type': 'correlation-matrix', 'index': self.id, 'group': self.group},
+                        style={'minWidth': '500px'}
                     )
-                ], style={'width': '50%', 'minWidth': '250px', 'margin': '20px'}), # Adjusted minWidth for controls
-                dcc.Graph(id='correlation-matrix', style={'minWidth': '500px'}) # Ensure graph has minWidth
-            ]
-        )
-    ])
+                ]
+            )
+        ])
 
-# Callback: Setze die Kategorien dynamisch basierend auf dem geladenen DataFrame
-@callback(
-    Output('correlation-category', 'options'),
-    Output('correlation-category', 'value'),
-    Input('current-indices', 'data'),
-    Input('current-columns', 'data')
-)
-def update_correlation_categories(indices, columns):
-    if not indices:
-        return [], None
-    df = original_dataframe.iloc[indices]
-    if columns:
-        df = df[[col for col in columns if col in df.columns]]
-    categories = get_categories(df)
-    options = [{'label': cat, 'value': cat} for cat in categories.keys()]
-    default_value = 'Properties' if 'Properties' in categories else (options[0]['value'] if options else None)
-    return options, default_value
+
 # Callback: Setze die Attribut-Optionen dynamisch basierend auf Kategorie und DataFrame
 @callback(
-    Output('correlation-matrix', 'figure'),
-    Input('selected-features', 'data'),
-    Input('correlation-method', 'value'),
-    Input('current-indices', 'data'),
-    Input('current-columns', 'data'),
+    Output({'type': 'correlation-matrix', 'index': MATCH, 'group': MATCH}, 'figure'),
+    Input({'type': 'selected-features', 'group': MATCH}, 'data'),
+    Input({'type': 'correlation-method', 'index': MATCH, 'group': MATCH}, 'value'),
+    Input({'type': 'current-indices', 'group': MATCH}, 'data'),
+    Input({'type': 'current-columns', 'group': MATCH}, 'data'),
 )
 def update_correlation_matrix(selected_attributes, correlation_method, indices, columns):
+    print("UPDATE CORRELATION MAT",selected_attributes, correlation_method, indices, columns)
     if not selected_attributes or not indices:
         return go.Figure()
     df = original_dataframe.iloc[indices]
