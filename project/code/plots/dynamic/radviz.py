@@ -610,8 +610,9 @@ with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     Output({"type": "radviz-graph", "index": MATCH, "group": MATCH}, "figure"),
     Input({"type": "current-indices", "group": MATCH}, "data"),
     Input({"type": "selected-features", "group": MATCH}, "data"),
+    Input({"type": "selected-input-mixture", "group": MATCH}, "data")
 )
-def update_radviz(df_indices, selected_fts) -> None:
+def update_radviz(df_indices, selected_fts, selected_mixture) -> None:
     if not df_indices:
         return go.Figure() 
     
@@ -638,6 +639,7 @@ def update_radviz(df_indices, selected_fts) -> None:
         colored_feature = colored_ft,
         feature_arrows = ft_arrows,
         feature_arrows_color = "Sensitivity",
+        marker_pos = selected_mixture,
         limits = "percentage"
     )
 

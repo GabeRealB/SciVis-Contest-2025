@@ -1,0 +1,114 @@
+from dash import html, dcc, callback, ctx, Input, Output, MATCH, ALL
+
+from plots.dynamic.framework import Panel
+
+
+
+fts = ["KS1295[%]", "6082[%]", "2024[%]", "bat-box[%]", "3003[%]", "4032[%]"]
+
+slider_ids = {
+    ft: ft[:-3].lower()
+    for ft in fts
+}
+
+
+
+def mixture_selector_layout(state=None, id=None, group=None, suffix: str = "") -> html.Div:
+    return html.Div([
+        html.Label("Unlocked Element:"),
+        dcc.RadioItems(
+            id={"type": "unlocked-element" + suffix, "index": id, "group": group},
+            options=[
+                {
+                    "label": ft,
+                    "value": slider_ids[ft]
+                }
+                for ft in fts
+            ],
+            value="4032",
+            inline=True
+        ),
+
+        html.Div([
+            html.Div([
+                html.Label(ft[:-3] + ":"),
+                dcc.Slider(
+                    id={"type": slider_ids[ft] + suffix, "index": id, "group": group},
+                    min = 0.0,
+                    max = 100.0,
+                    step = 1.0,
+                    value = 0.0 if ft == "4032[%]" else 20.0,
+                    marks = {i: (str(int(i)) + "%" if i % 5 == 0 else "") for i in range(0, 101, 1)}
+                )
+            ])
+            for ft in fts
+        ])
+    ])
+
+
+
+class InputMixtureSelectorPanel(Panel):
+    panel_type= "input_mixture"
+    def __init__(self, id=None, group="default"):
+        super().__init__(title="Input Mixture Selector", id=id, group=group, width=1)
+
+
+    def get_layout(self, state=None) -> html.Div:
+        state = state or {}
+
+        base_layout = super().get_layout()
+        content_div = base_layout.children[1]
+        content_div.children = mixture_selector_layout(state, self.id, self.group, "")
+        return base_layout
+
+
+@callback(
+    [Output({"type": slider_ids[ft], "index": MATCH, "group": MATCH}, "disabled") for ft in fts],
+    Input({"type": "unlocked-element", "index": MATCH, "group": MATCH}, "value")
+)
+def update_unlocked_element(selection):
+    return [slider_ids[ft] == selection for ft in fts]
+
+
+@callback(
+    [Output({"type": slider_ids[ft], "index": MATCH, "group": MATCH}, "value") for ft in fts],
+    Input({"type": "unlocked-element", "index": MATCH, "group": MATCH}, "value"),
+    [Input({"type": slider_ids[ft], "index": MATCH, "group": MATCH}, "value") for ft in fts]
+)
+def update_sliders(unlocked, *values):
+    changed = ctx.triggered_id
+    if changed is not None:
+        changed = changed["type"]
+
+    out_values = list(values)[0:len(slider_ids)]
+    sid2value = dict(zip(slider_ids.values(), out_values))
+    sid2idx = dict(zip(slider_ids.values(), range(0, len(slider_ids))))
+
+    if sum(out_values) - sid2value[unlocked] > 100.0:
+        # invalid input
+        out_values[sid2idx[changed]] = 0.0
+        out_values[sid2idx[changed]] = 100.0 - sum(out_values)
+    else:
+        out_values[sid2idx[unlocked]] = 0.0
+        out_values[sid2idx[unlocked]] = 100.0 - sum(out_values)
+    
+    return tuple(out_values)
+
+
+@callback(
+    Output({"type": "selected-input-mixture", "group": MATCH}, "data"),
+    [Input({"type": slider_ids[ft], "index": ALL, "group": MATCH}, "value") for ft in fts]
+)
+def update_selected_input_mixture(*values):
+    if len(values[0]) < 1:
+        return None
+
+    mixture_values = [v[0] for v in values]
+
+    sid2idx = dict(zip(slider_ids.values(), range(0, len(slider_ids))))
+
+    return {
+        fts[i]: mixture_values[i]
+        for i in range(len(fts))
+    }
+

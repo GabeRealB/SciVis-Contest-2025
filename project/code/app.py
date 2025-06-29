@@ -44,6 +44,7 @@ app.layout = html.Div([
     dcc.Store(id={'type':'current-columns', 'group': 'default'}, data=None),#selected columns TODO diff
     dcc.Store(id={'type':'column-selection', 'group': 'default'}, data=None),#selected columns TODO diff
     dcc.Store(id={'type':'selected-features', 'group': 'default'}),# selected columns/features
+    dcc.Store(id={'type':'selected-input-mixture', 'group': 'default'}),# selected input mixture
     dcc.Store(id={'type': 'selected-algorithm', 'group': 'default'}, data=None),# selected clustering_algorithm for filter
     dcc.Store(id={'type': 'selected-cluster-size', 'group': 'default'}, data=None),#selected filter true size
 	dcc.Store(id='panel_registry', data=[]), # panel registry for states 
