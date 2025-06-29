@@ -6,7 +6,7 @@ from plots.dynamic.dataset_info import DatasetInfoPanel
 from plots.dynamic.visualization import VisualizationPanel
 from plots.dynamic.column_selector import ColumnSelectorPanel
 from plots.dynamic.radviz import InputRadVizPanel
-from plots.dynamic.mixture_selector import InputMixtureSelectorPanel
+from plots.dynamic.mixture_selector import InputMixtureSelectorPanel, TargetMixtureSelectorPanel
 from dash import html, dcc
 
 class PanelSelector(Panel):
@@ -21,7 +21,8 @@ class PanelSelector(Panel):
             'Reduced Data Visualization': VisualizationPanel,
             'Column Selector': ColumnSelectorPanel,
             'Input Parameter Space RadViz': InputRadVizPanel,
-            'Input Mixture Selector': InputMixtureSelectorPanel
+            'Input Mixture Selector': InputMixtureSelectorPanel,
+            'Target Mixture Selector': TargetMixtureSelectorPanel
         }
         
     def get_layout(self):
