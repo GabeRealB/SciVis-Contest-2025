@@ -4,7 +4,7 @@ import numpy as np
 from utils.dimension_reduction import get_reduced_dataset_cached
 import os
 import pandas as pd
-from dash import html, dcc, callback, Input, Output, State
+from dash import html, dcc, callback, Input, Output, State, MATCH
 from utils.cfg import original_dataframe, computated_columns
 from utils.utils import get_attribute_options, get_next_cluster_size, get_indices
 from dash import ALL
@@ -15,58 +15,58 @@ from dash import ALL
 current_selected_points = None
 
 class VisualizationPanel(Panel):
-    def __init__(self, title: str = "Reduced Data Visualization", id: str = None, width: int = 2):
+    def __init__(self, title: str = "Reduced Data Visualization", id: str = None, width: int = 2,group="default"):
         super().__init__(title=title, id=id, width=width)
 
-    def get_layout(self):
+    def get_layout(self,state=None):
         base_layout = super().get_layout()
         content_div = base_layout.children[1]  # Get the content div
-        content_div.children = create_reduced_data_component()
+        content_div.children = self.create_reduced_data_component(state)
         return base_layout
 
-def create_reduced_data_component():
-    """Create the reduced data visualization component."""
-    return html.Div([
-        html.Label('Reduction Method:'),
-        dcc.Dropdown(
-            id='reduction-method',
-            options=[
-                {'label': 'PCA', 'value': 'PCA'},
-                {'label': 'Autoencoder', 'value': 'AE'},
-                {'label': 'UMAP', 'value': 'UMAP'}
-            ],
-            value='PCA'
-        ),
-        html.Label('Colored attribute:'),
-        dcc.Dropdown(
-            id='colored-attribute',
-            options=get_attribute_options(original_dataframe),
-            value='KS1295[%]'
-        ),
-        html.Div([
+    def create_reduced_data_component(self,state):
+        """Create the reduced data visualization component."""
+        return html.Div([
+            html.Label('Reduction Method:'),
+            dcc.Dropdown(
+                id={'type': 'reduction-method', 'group': self.group},
+                options=[
+                    {'label': 'PCA', 'value': 'PCA'},
+                    {'label': 'Autoencoder', 'value': 'AE'},
+                    {'label': 'UMAP', 'value': 'UMAP'}
+                ],
+                value='PCA'
+            ),
+            html.Label('Colored attribute:'),
+            dcc.Dropdown(
+                id={'type': 'colored-attribute', 'group': self.group},
+                options=get_attribute_options(original_dataframe),
+                value='KS1295[%]'
+            ),
             html.Div([
-                html.H3('Original Data'),
-                dcc.Graph(id='reduced-data-plot')
-            ], style={'width': '50%', 'display': 'inline-block'}),
-            html.Div([
-                html.H3('Selected Cluster Members'),
-                dcc.Graph(id='selected-members-plot')
-            ], style={'width': '50%', 'display': 'inline-block'})
-        ], style={'display': 'flex', 'flexDirection': 'row'})
-    ])
+                html.Div([
+                    html.H3('Original Data'),
+                    dcc.Graph(id={"type":'reduced-data-plot', 'group': self.group})
+                ], style={'width': '50%', 'display': 'inline-block'}),
+                html.Div([
+                    html.H3('Selected Cluster Members'),
+                    dcc.Graph(id={"type":'selected-members-plot', 'group': self.group})
+                ], style={'width': '50%', 'display': 'inline-block'})
+            ], style={'display': 'flex', 'flexDirection': 'row'})
+        ])
 
 @callback(
-    [Output('reduced-data-plot', 'figure'),
-     Output('selected-members-plot', 'figure')],
+    [Output({"type":'reduced-data-plot', 'group': MATCH}, 'figure'),
+     Output({"type":'selected-members-plot', 'group': MATCH}, 'figure')],
     [
-        Input('reduction-method', 'value'),
-        Input('colored-attribute', 'value'),
-        Input('reduced-data-plot', 'selectedData'),
-        Input('selected-algorithm', 'data'),
-        Input('current-indices', 'data'),  # <-- Use indices from Store
-        Input('current-columns', 'data'),  # <-- Optionally, for added safety/filtering
+        Input({'type': 'reduction-method', 'group': MATCH}, 'value'),
+        Input({'type': 'colored-attribute', 'group': MATCH}, 'value'),
+        Input({"type":'reduced-data-plot', 'group': MATCH}, 'selectedData'),
+        Input({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
+        Input({'type':'current-indices', 'group': MATCH}, 'data'),  # <-- Use indices from Store
+        Input({'type':'current-columns', 'group': MATCH}, 'data'),  # <-- Optionally, for added safety/filtering
     ],
-    [State('reduced-data-plot', 'selectedData')]
+    [State({"type":'reduced-data-plot', 'group': MATCH}, 'selectedData')]
 )
 def update_reduced_data_visualization(
     reduction_method, colored_attribute, selected_points, selected_algorithm,

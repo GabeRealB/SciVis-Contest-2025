@@ -16,7 +16,7 @@ class PanelSelector(Panel):
             'Correlation Matrix': CorrelationPanel,
             'Dataset Filter': DatasetFilterPanel,
             'Dataset Info': DatasetInfoPanel,
-            #'Reduced Data Visualization': VisualizationPanel,
+            'Reduced Data Visualization': VisualizationPanel,
             'Column Selector': ColumnSelectorPanel
         }
         
