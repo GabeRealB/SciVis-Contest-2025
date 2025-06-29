@@ -1,5 +1,9 @@
+import numpy as np
+from scipy.spatial import cKDTree
+
 from dash import html, dcc, callback, ctx, Input, Output, MATCH, ALL
 
+from utils.cfg import original_dataframe
 from plots.dynamic.framework import Panel
 
 
@@ -139,4 +143,55 @@ def update_selected_input_mixture(*values):
         fts[i]: mixture_values[i]
         for i in range(len(fts))
     }
+    
 
+@callback(
+    Output({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
+    Output({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
+    Input({"type": "current-indices", "group": MATCH}, "data"),
+    Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
+    Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
+)
+def update_sampled_datapoints(indices, input_mixture, target_mixture):
+    if indices is None or input_mixture is None or target_mixture is None:
+        return None, None
+
+    df = original_dataframe.iloc[indices]
+    
+    marker_dir = {
+        ft: target_mixture[ft] - input_mixture[ft]
+        for ft in fts
+    }
+
+    origin_vec = np.array([
+        input_mixture[ft] 
+        for ft in fts
+    ])
+    
+    dir_vec = np.array([ 
+        marker_dir[ft]
+        for ft in fts
+    ])
+
+    samples = 1000
+    indices = None
+    datapoints = df[fts].to_numpy()
+
+    ts = np.linspace(0, 1, samples)
+    sample_points = origin_vec + dir_vec[None, :] * ts[:, None]
+
+    tree = cKDTree(datapoints)
+
+    distances, indices = tree.query(sample_points)
+    
+    sample_ids = [0]
+    filtered_indices = [indices[0]]
+    last_index = indices[0]
+    for i in range(1, samples):
+        if indices[i] != indices[i-1]:
+            last_index = indices[i]
+            sample_ids.append(i+1)
+            filtered_indices.append(indices[i])
+    indices = filtered_indices
+
+    return sample_ids, indices
