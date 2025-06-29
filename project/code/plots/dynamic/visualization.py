@@ -53,7 +53,7 @@ class VisualizationPanel(Panel):
                     dcc.Graph(id={"type":'selected-members-plot', 'group': self.group})
                 ], style={'width': '50%', 'display': 'inline-block'})
             ], style={'display': 'flex', 'flexDirection': 'row'})
-        ])
+        ], style={'width': '100%'})
 
 @callback(
     [Output({"type":'reduced-data-plot', 'group': MATCH}, 'figure'),
