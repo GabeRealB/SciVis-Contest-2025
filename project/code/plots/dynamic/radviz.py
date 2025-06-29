@@ -610,9 +610,10 @@ with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     Output({"type": "radviz-graph", "index": MATCH, "group": MATCH}, "figure"),
     Input({"type": "current-indices", "group": MATCH}, "data"),
     Input({"type": "selected-features", "group": MATCH}, "data"),
-    Input({"type": "selected-input-mixture", "group": MATCH}, "data")
+    Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
+    Input({"type": "selected-target-mixture", "group": MATCH}, "data")
 )
-def update_radviz(df_indices, selected_fts, selected_mixture) -> None:
+def update_radviz(df_indices, selected_fts, selected_mixture, selected_target_mixture) -> None:
     if not df_indices:
         return go.Figure() 
     
@@ -633,6 +634,14 @@ def update_radviz(df_indices, selected_fts, selected_mixture) -> None:
             for ft in inpt_fts
         }
 
+    marker_dir = None
+
+    if selected_mixture is not None and selected_target_mixture is not None:
+        marker_dir = {
+            ft: selected_target_mixture[ft] - selected_mixture[ft]
+            for ft in inpt_fts
+        }
+
     radviz = RadVizPlotly(
         df, 
         inpt_fts, 
@@ -640,6 +649,7 @@ def update_radviz(df_indices, selected_fts, selected_mixture) -> None:
         feature_arrows = ft_arrows,
         feature_arrows_color = "Sensitivity",
         marker_pos = selected_mixture,
+        marker_dir = marker_dir,
         limits = "percentage"
     )
 

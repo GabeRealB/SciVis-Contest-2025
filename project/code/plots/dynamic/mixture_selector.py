@@ -62,9 +62,28 @@ class InputMixtureSelectorPanel(Panel):
         return base_layout
 
 
+class TargetMixtureSelectorPanel(Panel):
+    panel_type= "target_mixture"
+    def __init__(self, id=None, group="default"):
+        super().__init__(title="Target Mixture Selector", id=id, group=group, width=1)
+
+
+    def get_layout(self, state=None) -> html.Div:
+        state = state or {}
+
+        base_layout = super().get_layout()
+        content_div = base_layout.children[1]
+        content_div.children = mixture_selector_layout(state, self.id, self.group, "-target")
+        return base_layout
+
+
 @callback(
     [Output({"type": slider_ids[ft], "index": MATCH, "group": MATCH}, "disabled") for ft in fts],
     Input({"type": "unlocked-element", "index": MATCH, "group": MATCH}, "value")
+)
+@callback(
+    [Output({"type": slider_ids[ft]+"-target", "index": MATCH, "group": MATCH}, "disabled") for ft in fts],
+    Input({"type": "unlocked-element-target", "index": MATCH, "group": MATCH}, "value")
 )
 def update_unlocked_element(selection):
     return [slider_ids[ft] == selection for ft in fts]
@@ -74,6 +93,11 @@ def update_unlocked_element(selection):
     [Output({"type": slider_ids[ft], "index": MATCH, "group": MATCH}, "value") for ft in fts],
     Input({"type": "unlocked-element", "index": MATCH, "group": MATCH}, "value"),
     [Input({"type": slider_ids[ft], "index": MATCH, "group": MATCH}, "value") for ft in fts]
+)
+@callback(
+    [Output({"type": slider_ids[ft]+"-target", "index": MATCH, "group": MATCH}, "value") for ft in fts],
+    Input({"type": "unlocked-element-target", "index": MATCH, "group": MATCH}, "value"),
+    [Input({"type": slider_ids[ft]+"-target", "index": MATCH, "group": MATCH}, "value") for ft in fts]
 )
 def update_sliders(unlocked, *values):
     changed = ctx.triggered_id
@@ -98,6 +122,10 @@ def update_sliders(unlocked, *values):
 @callback(
     Output({"type": "selected-input-mixture", "group": MATCH}, "data"),
     [Input({"type": slider_ids[ft], "index": ALL, "group": MATCH}, "value") for ft in fts]
+)
+@callback(
+    Output({"type": "selected-target-mixture", "group": MATCH}, "data"),
+    [Input({"type": slider_ids[ft]+"-target", "index": ALL, "group": MATCH}, "value") for ft in fts]
 )
 def update_selected_input_mixture(*values):
     if len(values[0]) < 1:
