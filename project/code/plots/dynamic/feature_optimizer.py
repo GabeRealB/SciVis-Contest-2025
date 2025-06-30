@@ -1,4 +1,6 @@
-from dash import html, dcc
+from dash import html, dcc, callback, ctx, Input, Output, MATCH
+
+from utils.cfg import original_dataframe
 from plots.dynamic.framework import Panel
 
 
@@ -41,3 +43,47 @@ class FtOptimizeDatapointFilterPanel(Panel):
             ], style={'display': 'flex', 'gap': '10px'}),
         ])
         return base_layout
+
+
+@callback(
+    Output({"type": "ftopt-datapoint-interval", "index": MATCH, "group": MATCH}, "max"),
+    Output({"type": "ftopt-datapoint-interval-lower", "index": MATCH, "group": MATCH}, "max"),
+    Output({"type": "ftopt-datapoint-interval-upper", "index": MATCH, "group": MATCH}, "max"),
+    Output({"type": "ftopt-datapoint-interval", "index": MATCH, "group": MATCH}, "marks"),
+    Output({"type": "ftopt-datapoint-interval", "index": MATCH, "group": MATCH}, "value"),
+    Output({"type": "ftopt-datapoint-interval-lower", "index": MATCH, "group": MATCH}, "value"),
+    Output({"type": "ftopt-datapoint-interval-upper", "index": MATCH, "group": MATCH}, "value"),
+    Input({'type': 'current-indices', 'group': MATCH}, 'data'),
+    Input({"type": "ftopt-datapoint-interval", "index": MATCH, "group": MATCH}, "value"),
+    Input({"type": "ftopt-datapoint-interval-lower", "index": MATCH, "group": MATCH}, "value"),
+    Input({"type": "ftopt-datapoint-interval-upper", "index": MATCH, "group": MATCH}, "value")
+)
+def sync_datapoint_filter(indices, datapoint_interval, datapoint_interval_lower, datapoint_interval_upper):
+    dp_count = 5000
+
+    if indices is not None and len(indices) > 0:
+        df = original_dataframe.iloc[indices]
+        dp_count = len(df) 
+
+    output_values = []
+
+    output_values.append(dp_count-1)
+    output_values.append(dp_count-1)
+    output_values.append(dp_count-1)
+    output_values.append({i: str(i) for i in range(0, dp_count, dp_count // 20)})
+    
+    if ctx.triggered_id is not None:
+        if ctx.triggered_id["type"] == "current-indices":
+            datapoint_interval = [0, dp_count-1]
+        if ctx.triggered_id["type"] == "ftopt-datapoint-interval-lower" and datapoint_interval_lower is not None:
+            if datapoint_interval_lower <= datapoint_interval_upper:
+                datapoint_interval[0] = datapoint_interval_lower
+        if ctx.triggered_id["type"] == "ftopt-datapoint-interval-upper" and datapoint_interval_upper is not None:
+            if datapoint_interval_upper >= datapoint_interval_lower:
+                datapoint_interval[1] = datapoint_interval_upper
+
+    output_values.append(datapoint_interval)
+    output_values.append(datapoint_interval[0])
+    output_values.append(datapoint_interval[1])
+
+    return tuple(output_values)
