@@ -8,7 +8,7 @@ from plots.dynamic.column_selector import ColumnSelectorPanel
 from plots.dynamic.radviz import InputRadVizPanel
 from plots.dynamic.mixture_selector import InputMixtureSelectorPanel, TargetMixtureSelectorPanel
 from plots.dynamic.input_segment_feature_plots import InputSegmentFeaturePlotsPanel
-from plots.dynamic.feature_optimizer import FtOptimizeDatapointFilterPanel, FtOptimizeRadVizPanel, FtOptimizeFeaturePlotsPanel
+from plots.dynamic.feature_optimizer import FtOptimizeDatapointFilterPanel, FtOptimizeRadVizPanel, FtOptimizeFeaturePlotsPanel, FtOptimizeParallelCoordinatesPanel
 from dash import html, dcc
 
 class PanelSelector(Panel):
@@ -28,7 +28,8 @@ class PanelSelector(Panel):
             'Features on Input Segment': InputSegmentFeaturePlotsPanel,
             'Feature Optimizer: Datapoint Filter': FtOptimizeDatapointFilterPanel,
             'Feature Optimizer: RadViz': FtOptimizeRadVizPanel,
-            'Feature Optimizer: Feature Behavior': FtOptimizeFeaturePlotsPanel
+            'Feature Optimizer: Feature Behavior': FtOptimizeFeaturePlotsPanel,
+            'Feature Optimizer: Parallel Coordinates': FtOptimizeParallelCoordinatesPanel
         }
         
     def get_layout(self):
