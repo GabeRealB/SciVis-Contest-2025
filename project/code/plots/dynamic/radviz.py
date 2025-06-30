@@ -1,3 +1,4 @@
+import json
 import math
 import copy
 from typing import List
@@ -7,10 +8,13 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.colors import sample_colorscale
 import dash
-from dash import html, dcc, Input, Output
+from dash import html, dcc, callback, Input, Output, MATCH
 from sklearn.preprocessing import minmax_scale
 
+import utils.utils as utils
+from utils.cfg import original_dataframe
 from utils.algorithms import radviz_optimal_ft_order
+from plots.dynamic.framework import Panel
 
 
 
@@ -576,3 +580,81 @@ class RadVizViewer:
             )
         
             return radviz.fig 
+
+
+class InputRadVizPanel(Panel):
+    panel_type="radviz_input"
+
+    def __init__(self, id=None, group="default"):
+        super().__init__(title="Input Parameter Space RadViz", id=id, group=group, width = 1)
+    
+    
+    def get_layout(self, state=None) -> html.Div:
+        state = state or {}
+
+        base_layout = super().get_layout()
+        content_div = base_layout.children[1]
+        content_div.children = html.Div([
+            dcc.Graph(
+                id={"type": "radviz-graph", "index": self.id, "group": self.group},
+                style={"width": "100%", "height": "80vh"}
+            )
+        ])
+        return base_layout
+
+
+inpt_sens_vol_corr = None
+with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
+    inpt_sens_vol_corr = json.load(json_file)
+@callback(
+    Output({"type": "radviz-graph", "index": MATCH, "group": MATCH}, "figure"),
+    Input({"type": "current-indices", "group": MATCH}, "data"),
+    Input({"type": "selected-features", "group": MATCH}, "data"),
+    Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
+    Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
+    Input({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
+    Input({"type": "sampled-datapoint-indices", "group": MATCH}, "data")
+)
+def update_radviz(df_indices, selected_fts, selected_mixture, selected_target_mixture, sample_ids, sample_indices) -> None:
+    if not df_indices:
+        return go.Figure() 
+    
+    df = original_dataframe.iloc[df_indices]
+    
+    inpt_fts = utils.get_categories(df)["Inputs"]
+
+    colored_ft = None
+    ft_arrows = None
+
+    if selected_fts is not None and len(selected_fts) > 0:
+        colored_ft = selected_fts[0]
+        
+        isvc_entry = inpt_sens_vol_corr[selected_fts[0]]
+
+        ft_arrows = {
+            ft: (isvc_entry[ft]["correlation"], isvc_entry[ft]["volatility"], isvc_entry[ft]["sensitivity"])
+            for ft in inpt_fts
+        }
+
+    marker_dir = None
+
+    if selected_mixture is not None and selected_target_mixture is not None:
+        marker_dir = {
+            ft: selected_target_mixture[ft] - selected_mixture[ft]
+            for ft in inpt_fts
+        }
+
+    radviz = RadVizPlotly(
+        df, 
+        inpt_fts, 
+        colored_feature = colored_ft,
+        feature_arrows = ft_arrows,
+        feature_arrows_color = "Sensitivity",
+        marker_pos = selected_mixture,
+        marker_dir = marker_dir,
+        marked_points = sample_indices,
+        marked_points_color = sample_ids,
+        limits = "percentage"
+    )
+
+    return radviz.fig
