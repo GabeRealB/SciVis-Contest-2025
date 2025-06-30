@@ -70,6 +70,27 @@ class FtOptimizeRadVizPanel(Panel):
         return base_layout
 
 
+class FtOptimizeFeaturePlotsPanel(Panel):
+    panel_type="ftopt_ftplots"
+
+    
+    def __init__(self, id=None, group="default"):
+        super().__init__(title="Feature Optimizer: Feature Behavior", id=id, group=group, width=1)
+
+    
+    def get_layout(self, state=None):
+        state = state or {}
+
+        base_layout = super().get_layout()
+        content_div = base_layout.children[1]
+        content_div.children = html.Div(
+            id={"type": "ftopt-feature-plots", "index": self.id, "group": self.group}, 
+            style={"flex": "1"}
+        )
+
+        return base_layout
+
+
 @callback(
     Output({"type": "ftopt-datapoint-interval", "index": MATCH, "group": MATCH}, "max"),
     Output({"type": "ftopt-datapoint-interval-lower", "index": MATCH, "group": MATCH}, "max"),
@@ -154,3 +175,53 @@ def update_radviz(indices, features, interval):
     
     return radviz.fig
 
+
+@callback(
+    Output({"type": "ftopt-feature-plots", "index": MATCH, "group": MATCH}, "children"),
+    Input({'type': 'current-indices', 'group': MATCH}, 'data'),
+    Input({"type": "selected-features", "group": MATCH}, "data"),
+    Input({"type": "ftopt-interval", "group": MATCH}, "data")
+)
+def update_feature_plots(indices, features, interval):
+    if indices is None or features is None or len(features) < 1 or interval is None:
+        return []
+
+    df = original_dataframe.iloc[indices]
+
+    sorted_df = df.sort_values(features, ignore_index=True)[interval[0]:interval[1]+1].reset_index(drop=True)
+        
+    color_ids = list(range(0, len(sorted_df)))
+    ft_plot_figs = []
+
+    for i in range(len(features)):
+        ft_plot = go.Figure()
+        ft_plot.add_trace(
+            go.Scatter(
+                x = list(range(interval[0], interval[1]+1, 1)),
+                y = sorted_df[features[i]],
+                marker = dict(
+                    color=color_ids,
+                    colorscale="Jet",
+                    size=10
+                )
+            )
+        )
+        
+        ft_plot.update_layout(
+            yaxis = dict(
+                title=dict(
+                    text=features[i]
+                )
+            )
+        )
+
+        ft_plot_figs.append(ft_plot)
+    
+    ft_plot_graphs = [
+        dcc.Graph(
+            figure = ft_plot_figs[i]
+        )
+        for i in range(0, len(ft_plot_figs))
+    ]
+
+    return ft_plot_graphs
