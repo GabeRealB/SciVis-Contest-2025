@@ -1,4 +1,4 @@
-from dash import html, dcc, callback, ctx, Input, Output, MATCH
+from dash import html, dcc, callback, ctx, Input, Output, MATCH, ALL
 
 from utils.cfg import original_dataframe
 from plots.dynamic.framework import Panel
@@ -87,3 +87,15 @@ def sync_datapoint_filter(indices, datapoint_interval, datapoint_interval_lower,
     output_values.append(datapoint_interval[1])
 
     return tuple(output_values)
+
+
+@callback(
+    Output({"type": "ftopt-interval", "group": MATCH}, "data"),
+    Input({"type": "ftopt-datapoint-interval-lower", "index": ALL, "group": MATCH}, "value"),
+    Input({"type": "ftopt-datapoint-interval-upper", "index": ALL, "group": MATCH}, "value")
+)
+def update_datapoint_filter(lower, upper):
+    if len(lower) < 1 or len(upper) < 1:
+        return None
+
+    return (lower[0], upper[0])
