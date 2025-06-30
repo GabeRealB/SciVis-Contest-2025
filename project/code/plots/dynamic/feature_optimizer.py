@@ -1,7 +1,9 @@
+import plotly.graph_objects as go
 from dash import html, dcc, callback, ctx, Input, Output, MATCH, ALL
 
 from utils.cfg import original_dataframe
 from plots.dynamic.framework import Panel
+from plots.dynamic.radviz import RadVizPlotly
 
 
 
@@ -42,6 +44,29 @@ class FtOptimizeDatapointFilterPanel(Panel):
                 ),
             ], style={'display': 'flex', 'gap': '10px'}),
         ])
+        return base_layout
+
+
+class FtOptimizeRadVizPanel(Panel):
+    panel_type="ftopt_radviz"
+    
+
+    def __init__(self, id=None, group="default"):
+        super().__init__(title="Feature Optimizer: RadViz", id=id, group=group, width=1)
+
+    
+    def get_layout(self, state=None):
+        state = state or {}
+
+        base_layout = super().get_layout()
+        content_div = base_layout.children[1]
+        content_div.children = html.Div([
+            dcc.Graph(
+                id={"type": "ftopt-radviz", "index": self.id, "group": self.group},
+                style={"width": "100%", "height": "80vh"}
+            )
+        ])
+
         return base_layout
 
 
@@ -99,3 +124,33 @@ def update_datapoint_filter(lower, upper):
         return None
 
     return (lower[0], upper[0])
+
+
+@callback(
+    Output({"type": "ftopt-radviz", "index": MATCH, "group": MATCH}, "figure"),
+    Input({'type': 'current-indices', 'group': MATCH}, 'data'),
+    Input({"type": "selected-features", "group": MATCH}, "data"),
+    Input({"type": "ftopt-interval", "group": MATCH}, "data")
+)
+def update_radviz(indices, features, interval):
+    if indices is None or features is None or len(features) < 1 or interval is None:
+        return go.Figure()
+
+    df = original_dataframe.iloc[indices]
+
+    sorted_df = df.sort_values(features, ignore_index=True)[interval[0]:interval[1]+1].reset_index(drop=True)
+        
+    color_ids = list(range(0, len(sorted_df)))
+        
+    inpt_fts = ["KS1295[%]", "6082[%]", "2024[%]", "bat-box[%]", "3003[%]", "4032[%]"]
+
+    radviz = RadVizPlotly(
+        sorted_df[inpt_fts],
+        inpt_fts,
+        marked_points=color_ids,
+        marked_points_color=color_ids,
+        limits = "percentage"
+    )
+    
+    return radviz.fig
+
