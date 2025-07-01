@@ -263,13 +263,22 @@ import json
     [
         Input({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-correlation', 'index': ALL, 'group': ALL}, 'data'),
+        Input({'type': 'panel-state-ftopt_datapoint_filter', 'index': ALL, 'group': ALL}, 'data'),
     ],
     [
         State({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-correlation', 'index': ALL, 'group': ALL}, 'id'),
+        State({'type': 'panel-state-ftopt_datapoint_filter', 'index': ALL, 'group': ALL}, 'id'),
     ]
 )
-def update_panel_registry(states_datasets, states_correlations, ids_datasets, ids_correlations):
+def update_panel_registry(
+    states_datasets, 
+    states_correlations,
+    states_ftopt_filters,
+    ids_datasets, 
+    ids_correlations,
+    ids_ftopt_filters
+):
     registry = {}
 
     # Dataset Panels
@@ -287,6 +296,14 @@ def update_panel_registry(states_datasets, states_correlations, ids_datasets, id
             if key not in registry:
                 registry[key] = {}
             registry[key]['correlation'] = state  # panel_type "correlation"
+
+    # Feature Optimizer Datapoint Filter Panels
+    for state, idd in zip(states_ftopt_filters, ids_ftopt_filters):
+        if state is not None:
+            key = f"{idd['index']}::{idd['group']}"
+            if key not in registry:
+                registry[key] = {}
+            registry[key]['ftopt_datapoint_filter'] = state  # panel_type "ftopt_datapoint_filter"
 
     print(f"[REGISTRY] {json.dumps(registry, indent=2)}")  # Debug print for registry state
     return registry
