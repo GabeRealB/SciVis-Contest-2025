@@ -1,7 +1,7 @@
 import numpy as np
 from scipy.spatial import cKDTree
 
-from dash import html, dcc, callback, ctx, Input, Output, MATCH, ALL
+from dash import html, dcc, callback, ctx, Input, Output, State, MATCH, ALL
 
 from utils.cfg import original_dataframe
 from plots.dynamic.framework import Panel
@@ -17,8 +17,21 @@ slider_ids = {
 
 
 
-def mixture_selector_layout(state=None, id=None, group=None, suffix: str = "") -> html.Div:
+def mixture_selector_layout(ptype="", state=None, id=None, group=None, suffix: str = "") -> html.Div:
+    state = state or {}
+
+    start_values = {
+        "KS1295[%]" : 20.0, 
+        "6082[%]"   : 20.0, 
+        "2024[%]"   : 20.0, 
+        "bat-box[%]": 20.0, 
+        "3003[%]"   : 20.0, 
+        "4032[%]"   :  0.0
+    }
+
     return html.Div([
+        dcc.Store(id={"type": f"panel-state-{ptype}", "index": id, "group": group}),
+
         html.Label("Unlocked Element:"),
         dcc.RadioItems(
             id={"type": "unlocked-element" + suffix, "index": id, "group": group},
@@ -29,7 +42,7 @@ def mixture_selector_layout(state=None, id=None, group=None, suffix: str = "") -
                 }
                 for ft in fts
             ],
-            value="4032",
+            value=state.get("unlocked-element", "4032"),
             inline=True
         ),
 
@@ -41,7 +54,7 @@ def mixture_selector_layout(state=None, id=None, group=None, suffix: str = "") -
                     min = 0.0,
                     max = 100.0,
                     step = 1.0,
-                    value = 0.0 if ft == "4032[%]" else 20.0,
+                    value = state.get(slider_ids[ft], start_values[ft]),
                     marks = {i: (str(int(i)) + "%" if i % 5 == 0 else "") for i in range(0, 101, 1)}
                 )
             ])
@@ -58,11 +71,9 @@ class InputMixtureSelectorPanel(Panel):
 
 
     def get_layout(self, state=None) -> html.Div:
-        state = state or {}
-
         base_layout = super().get_layout()
         content_div = base_layout.children[1]
-        content_div.children = mixture_selector_layout(state, self.id, self.group, "")
+        content_div.children = mixture_selector_layout("input_mixture", state, self.id, self.group, "")
         return base_layout
 
 
@@ -73,11 +84,9 @@ class TargetMixtureSelectorPanel(Panel):
 
 
     def get_layout(self, state=None) -> html.Div:
-        state = state or {}
-
         base_layout = super().get_layout()
         content_div = base_layout.children[1]
-        content_div.children = mixture_selector_layout(state, self.id, self.group, "-target")
+        content_div.children = mixture_selector_layout("target_mixture", state, self.id, self.group, "-target")
         return base_layout
 
 
@@ -195,3 +204,32 @@ def update_sampled_datapoints(indices, input_mixture, target_mixture):
     indices = filtered_indices
 
     return sample_ids, indices
+
+
+@callback(
+    Output({'type': 'panel-state-input_mixture', 'index': MATCH, 'group': MATCH}, 'data'),
+    State({'type': 'panel-state-input_mixture', 'index': MATCH, 'group': MATCH}, 'data'),
+    Input({"type": "unlocked-element", "index": MATCH, "group": MATCH}, "value"),
+    [Input({"type": slider_ids[ft], "index": MATCH, "group": MATCH}, "value") for ft in fts],
+)
+@callback(
+    Output({'type': 'panel-state-target_mixture', 'index': MATCH, 'group': MATCH}, 'data'),
+    State({'type': 'panel-state-target_mixture', 'index': MATCH, 'group': MATCH}, 'data'),
+    Input({"type": "unlocked-element-target", "index": MATCH, "group": MATCH}, "value"),
+    [Input({"type": slider_ids[ft]+"-target", "index": MATCH, "group": MATCH}, "value") for ft in fts],
+)
+def persist_mixture_selector_state(prev_state, unlocked, *values):
+    state = dict(prev_state or {})
+    
+    idx2sid = [slider_ids[fts[i]] for i in range(len(fts))] 
+
+    # Update only if not None
+    if unlocked is not None:
+        state["unlocked-element"] = unlocked
+
+    if values is not None:
+        for i in range(len(values)):
+            if values[i] is not None:
+                state[idx2sid[i]] = values[i]
+    
+    return state
