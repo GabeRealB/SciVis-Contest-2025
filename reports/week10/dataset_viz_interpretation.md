@@ -42,6 +42,22 @@
 
 ## Exploration/Comparison of Material Candidates Based on Input/Output Parameters
 
+### Example Problem 1: Minimizing/Maximizing specific Target Parameters
+
+#### Example Scenario 1: Find Hard Material with Low Density
+
+- use our feature optimizer to find interesting candidate materials
+
+![](../week5/ftopt_settings_filtered.png)
+
+![](../week5/ftopt_radviz_filtered.png)
+
+![](../week5/ftopt_parallel_filtered.png)
+
+![[../week5/ftopt_plots_filtered.png]]
+
+- the orange data-point could be an interesting candidate material and should be further investigated
+
 ## Analyze Optimization Directions for Alloy Combinations
 
 ## Stability/Volatility of Output Regions Based on Inputs
