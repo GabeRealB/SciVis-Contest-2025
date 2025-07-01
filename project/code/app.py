@@ -263,13 +263,26 @@ import json
     [
         Input({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-correlation', 'index': ALL, 'group': ALL}, 'data'),
+        Input({'type': 'panel-state-input_mixture', 'index': ALL, 'group': ALL}, 'data'),
+        Input({'type': 'panel-state-target_mixture', 'index': ALL, 'group': ALL}, 'data'),
     ],
     [
         State({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-correlation', 'index': ALL, 'group': ALL}, 'id'),
+        State({'type': 'panel-state-input_mixture', 'index': ALL, 'group': ALL}, 'id'),
+        State({'type': 'panel-state-target_mixture', 'index': ALL, 'group': ALL}, 'id'),
     ]
 )
-def update_panel_registry(states_datasets, states_correlations, ids_datasets, ids_correlations):
+def update_panel_registry(
+    states_datasets, 
+    states_correlations, 
+    states_input_mixture, 
+    states_target_mixture, 
+    ids_datasets, 
+    ids_correlations, 
+    ids_input_mixture, 
+    ids_target_mixture
+):
     registry = {}
 
     # Dataset Panels
@@ -287,6 +300,22 @@ def update_panel_registry(states_datasets, states_correlations, ids_datasets, id
             if key not in registry:
                 registry[key] = {}
             registry[key]['correlation'] = state  # panel_type "correlation"
+
+    # Input Mixture Panels
+    for state, idd in zip(states_input_mixture, ids_input_mixture):
+        if state is not None:
+            key = f"{idd['index']}::{idd['group']}"
+            if key not in registry:
+                registry[key] = {}
+            registry[key]['input_mixture'] = state  # panel_type "input_mixture"
+
+    # Target Mixture Panels
+    for state, idd in zip(states_target_mixture, ids_target_mixture):
+        if state is not None:
+            key = f"{idd['index']}::{idd['group']}"
+            if key not in registry:
+                registry[key] = {}
+            registry[key]['target_mixture'] = state  # panel_type "target_mixture"
 
     print(f"[REGISTRY] {json.dumps(registry, indent=2)}")  # Debug print for registry state
     return registry
