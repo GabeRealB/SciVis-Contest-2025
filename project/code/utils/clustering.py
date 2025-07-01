@@ -96,7 +96,6 @@ def simplify_data(df, k, algorithm='kmeans'):
     print(f"Simplifying data with {algorithm} algorithm for cluster sizes: {k}...")
 
     # Dictionary to store results for each k
-    results = {}
     current_df = df_scaled
 
     # Process each cluster size
@@ -112,17 +111,11 @@ def simplify_data(df, k, algorithm='kmeans'):
         # Create simplified dataframe from representative points
         centers = [df.iloc[rep_idx] for rep_idx in clusters.keys()]
         simplified_df = pd.DataFrame(centers, columns=df.columns)
-        results[cluster_size] = simplified_df
 
         # Create directory structure
         base_dir = data(algorithm)
         cluster_dir = os.path.join(base_dir, str(cluster_size))
         os.makedirs(cluster_dir, exist_ok=True)
-
-        # Save the simplified data frame
-        data_file = os.path.join(cluster_dir, 'data.txt')
-        simplified_df.to_csv(data_file, sep='\t', index=False)
-        print(f"Simplified data frame with {len(simplified_df)} points was successfully stored in '{data_file}'.")
 
         # Save the cluster dictionary
         dict_file = os.path.join(cluster_dir, 'dict.txt')
@@ -131,16 +124,14 @@ def simplify_data(df, k, algorithm='kmeans'):
                 f.write(f"{rep_idx}\t{','.join(map(str, cluster_indices))}\n")
         print(f"Cluster dictionary was successfully stored in '{dict_file}'.")
 
-        print(f"Calculating metrics")
+        #print(f"Calculating metrics")
         # Calculate and save metrics
-        metrics_path = os.path.join(cluster_dir, 'metrics.json')
-        calculate_metrics(df, simplified_df.values, metrics_path)
-        print(f"Metrics were successfully stored in '{metrics_path}'.")
+        #metrics_path = os.path.join(cluster_dir, 'metrics.json')
+        #calculate_metrics(df, simplified_df.values, metrics_path)
+        #print(f"Metrics were successfully stored in '{metrics_path}'.")
 
         # Use the current simplified dataframe as input for the next iteration
         current_df = simplified_df
-
-    return results
 
 def kmeans_cluster(df, n_clusters):
     # Führe KMeans durch

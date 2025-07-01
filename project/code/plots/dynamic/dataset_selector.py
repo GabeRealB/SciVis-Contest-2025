@@ -17,7 +17,7 @@ def get_available_algorithms():
             # Check if there are any cluster size folders
             cluster_sizes = [size for size in os.listdir(algorithm_path) 
                            if os.path.isdir(os.path.join(algorithm_path, size)) 
-                           and os.path.exists(os.path.join(algorithm_path, size, 'data.txt'))]
+                           and os.path.exists(os.path.join(algorithm_path, size, 'dict.txt'))]
             if cluster_sizes:
                 algorithms.append(algorithm)
     return sorted(algorithms)
@@ -81,16 +81,13 @@ def update_features(selected_algorithm, cluster_size, selected_category):
     print("Update features",selected_algorithm, cluster_size, selected_category)
     if not selected_algorithm:
         return [], []
-    # Load the dataset
-    full_filename = os.path.join(selected_algorithm, str(cluster_size), "data.txt")
-    df = pd.read_csv(data(full_filename), sep='\t', encoding='latin1')
     
     # Get numeric columns
-    numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
+    numeric_cols = original_dataframe.select_dtypes(include=[np.number]).columns.tolist()
     
     # Filter by category if one is selected
     if selected_category:
-        categories = get_categories(df)
+        categories = get_categories(original_dataframe)
         category_attrs = categories[selected_category]
         numeric_cols = [col for col in numeric_cols if col in category_attrs]
     

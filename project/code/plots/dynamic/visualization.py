@@ -5,11 +5,10 @@ from utils.dimension_reduction import get_reduced_dataset_cached
 import os
 import pandas as pd
 from dash import html, dcc, callback, Input, Output, State, MATCH
-from utils.cfg import original_dataframe, computated_columns
+from utils.cfg import original_dataframe, computated_columns, all_clusterdicts
 from utils.utils import get_attribute_options, get_next_cluster_size, get_indices
 from dash import ALL
-
-
+import dash
 
 # Global variable to store selected points
 current_selected_points = None
@@ -53,7 +52,7 @@ class VisualizationPanel(Panel):
                     dcc.Graph(id={"type":'selected-members-plot', 'group': self.group})
                 ], style={'width': '50%', 'display': 'inline-block'})
             ], style={'display': 'flex', 'flexDirection': 'row'})
-        ])
+        ], style={'width': '100%'})
 
 @callback(
     [Output({"type":'reduced-data-plot', 'group': MATCH}, 'figure'),
@@ -61,20 +60,21 @@ class VisualizationPanel(Panel):
     [
         Input({'type': 'reduction-method', 'group': MATCH}, 'value'),
         Input({'type': 'colored-attribute', 'group': MATCH}, 'value'),
-        Input({"type":'reduced-data-plot', 'group': MATCH}, 'selectedData'),
+        Input({"type": 'reduced-data-plot', 'group': MATCH}, 'selectedData'),
         Input({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
-        Input({'type':'current-indices', 'group': MATCH}, 'data'),  # <-- Use indices from Store
-        Input({'type':'current-columns', 'group': MATCH}, 'data'),  # <-- Optionally, for added safety/filtering
+        Input({'type': 'selected-cluster-size', 'group': MATCH}, 'data'),
+        Input({'type': 'current-indices', 'group': MATCH}, 'data'),  # <-- Use indices from Store
+        Input({'type': 'current-columns', 'group': MATCH}, 'data'),  # <-- Optionally, for added safety/filtering
     ],
     [State({"type":'reduced-data-plot', 'group': MATCH}, 'selectedData')]
 )
 def update_reduced_data_visualization(
     reduction_method, colored_attribute, selected_points, selected_algorithm,
-    indices, columns, current_selection
+    cluster_size, indices, columns, current_selection
 ):
     global current_selected_points
 
-    if not reduction_method or not colored_attribute or not selected_algorithm or not indices:
+    if not reduction_method or not colored_attribute or not selected_algorithm or not cluster_size or not indices:
         return go.Figure(), go.Figure()
 
     # If you want to limit to selected columns (optional)
@@ -100,16 +100,13 @@ def update_reduced_data_visualization(
     # Process selected members plot if user has selected points
     selected_members_fig = go.Figure()
     if selected_indices:
-        # Instead of get_cluster_members from disk, you probably want to get 
-        # cluster members from already loaded cluster dict (like all_dicts), mapped to indices
-        # This is application-specific:
-        selected_dataset = os.path.join(selected_algorithm, str(get_next_cluster_size(selected_algorithm, None)))
-        cluster_members = get_cluster_members_server(selected_indices, selected_dataset)
+        # Get cluster members using the new system
+        cluster_members = get_cluster_members(selected_indices, selected_algorithm, cluster_size)
         if cluster_members:
-            # Passing filtered_df is ok if you have data for the indices
-            # Otherwise, pass explicit indices and slice inside the function
+            # Get the data for cluster members
+            cluster_members_df = original_dataframe.iloc[cluster_members]
             selected_members_fig = create_selected_members_plot(
-                original_dataframe.loc[cluster_members],  # Or iloc if indices are integer
+                cluster_members_df,
                 reduction_method,
                 colored_attribute
             )
@@ -141,7 +138,7 @@ def create_reduced_data_plot(df, reduction_method, colored_attribute, selected_i
         coords = embedding.loc[df.index].values  # shape: (n_rows, 2)
     else:
         # Fallback: compute on the fly
-        print("Fallbag to manual Comp")
+        print("Fallback to manual Comp")
         coords = get_reduced_dataset_cached(df.index, method=reduction_method)
     
     if selected_indices and len(selected_indices) > 0:
@@ -182,14 +179,14 @@ def create_selected_members_plot(df, reduction_method, colored_attribute):
     Create the plot for selected cluster members.
     
     Args:
-        cluster_members: List of indices of cluster members
+        df: DataFrame containing the cluster members data
         reduction_method: The dimensionality reduction method to use
         colored_attribute: The attribute to color the points by
     
     Returns:
         go.Figure: The selected members plot
     """
-    if not cluster_members:
+    if df.empty:
         return go.Figure()
     
     # Get reduced data for the cluster members
@@ -202,38 +199,44 @@ def create_selected_members_plot(df, reduction_method, colored_attribute):
         mode='markers',
         marker=dict(
             size=2,
-            color=original_dataframe.iloc[cluster_members][colored_attribute],
+            color=df[colored_attribute],
             colorscale='Viridis',
             showscale=True,
             colorbar=dict(title=colored_attribute)
         ),
-        text=[f"Point {i}" for i in cluster_members],
+        text=[f"Point {i}" for i in df.index],
         hoverinfo='text'
     ))
     selected_members_fig.update_layout(
-        title=f'Selected Cluster Members ({len(cluster_members)} points)',
+        title=f'Selected Cluster Members ({len(df)} points)',
         xaxis_title='Dimension 1',
         yaxis_title='Dimension 2',
         showlegend=False
     )
     return selected_members_fig
 
-def get_cluster_members(selected_indices, selected_dataset):
+def get_cluster_members(selected_indices, selected_algorithm, cluster_size):
     """
     Get all points that belong to the clusters of the selected points.
     
     Args:
         selected_indices: List of selected point indices
-        selected_dataset: Name of the selected dataset (e.g. 'Dataset-kmeans-500.txt')
+        selected_algorithm: Name of the selected algorithm (e.g., 'kmeans')
+        cluster_size: Size of the cluster (e.g., 500)
     
     Returns:
         list: List of indices of all points that belong to the selected clusters
     """ 
-    cluster_dict = all_dicts[selected_algorithm][str(cluster_size)]
-    all_members = []
-    for idx in selected_indices:
-        cluster_ids = [cid for cid, members in cluster_dict.items() if idx in members]
-        for cid in cluster_ids:
-            all_members.extend(cluster_dict[cid])
-    return list(set(all_members))
+    try:
+        cluster_dict = all_clusterdicts[selected_algorithm][str(cluster_size)]
+        all_members = []
+        for idx in selected_indices:
+            cluster_ids = [cid for cid, members in cluster_dict.items() if idx in members]
+            for cid in cluster_ids:
+                all_members.extend(cluster_dict[cid])
+        return list(set(all_members))
+    except (KeyError, NameError):
+        # Fallback if cluster data is not available
+        print(f"Warning: Could not find cluster data for {selected_algorithm}/{cluster_size}")
+        return []
          

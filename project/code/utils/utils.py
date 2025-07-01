@@ -372,7 +372,7 @@ def get_available_cluster_sizes(algorithm):
     cluster_sizes = []
     for size in os.listdir(algorithm_path):
         size_path = os.path.join(algorithm_path, size)
-        if os.path.isdir(size_path) and os.path.exists(os.path.join(size_path, 'data.txt')):
+        if os.path.isdir(size_path) and os.path.exists(os.path.join(size_path, 'dict.txt')):
             try:
                 cluster_sizes.append(int(size))
             except ValueError:
