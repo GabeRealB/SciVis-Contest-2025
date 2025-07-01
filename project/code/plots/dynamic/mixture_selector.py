@@ -15,6 +15,15 @@ slider_ids = {
     for ft in fts
 }
 
+startvals = {
+    "KS1295[%]":  49.5, 
+    "6082[%]":    0.0, 
+    "2024[%]":    0.0, 
+    "bat-box[%]": 16.5, 
+    "3003[%]":    19.8, 
+    "4032[%]":    14.2
+}
+
 
 
 def mixture_selector_layout(state=None, id=None, group=None, suffix: str = "") -> html.Div:
@@ -41,7 +50,7 @@ def mixture_selector_layout(state=None, id=None, group=None, suffix: str = "") -
                     min = 0.0,
                     max = 100.0,
                     step = 1.0,
-                    value = 0.0 if ft == "4032[%]" else 20.0,
+                    value = startvals[ft],
                     marks = {i: (str(int(i)) + "%" if i % 5 == 0 else "") for i in range(0, 101, 1)}
                 )
             ])
