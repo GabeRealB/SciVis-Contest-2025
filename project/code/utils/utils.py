@@ -11,6 +11,7 @@ def create_dictionaries(original_dataframe,data_dir):
     all_dicts = {}
     top_level_dirs = [d for d in glob.glob(os.path.join(data_dir, '*')) if os.path.isdir(d)]
     exclude = {'trained_models'}  # Set of dirs to exclude
+    from utils.cfg import dict_str
 
     for top_dir in top_level_dirs:
         top_name = os.path.basename(top_dir)
@@ -20,7 +21,7 @@ def create_dictionaries(original_dataframe,data_dir):
         for subdir in glob.glob(os.path.join(top_dir, '*')):
             if not os.path.isdir(subdir):
                 continue
-            dict_path = os.path.join(subdir, "dict.txt")
+            dict_path = os.path.join(subdir, dict_str)
             if not os.path.isfile(dict_path):
                 continue
             sub_name = os.path.basename(subdir)
@@ -335,36 +336,14 @@ def generate_dim_reduced_files(input_path, output_pca_path=None, output_umap_pat
 
     print(f"PCA und UMAP Dateien wurden erstellt: {output_pca_path}, {output_umap_path}")
 
-def get_cluster_indices(base_name):
-    """
-    Liest die Cluster-Indizes aus einer Dictionary-Datei aus.
-    
-    Args:
-        base_name (str): Der Basisname des Datensatzes (z.B. 'random_2d-500')
-        
-    Returns:
-        numpy.ndarray: Array mit den Cluster-Indizes
-    """
-    from utils.cfg import data
-    
-    # Konstruiere den Dateinamen
-    dict_filename = data(f"Dataset-{base_name}-dict.txt")
-    
-    # Lese die Datei und extrahiere die Indizes
-    indices = []
-    with open(dict_filename, 'r') as f:
-        for line in f:
-            # Teile die Zeile am Tab und nehme nur den ersten Teil (den Index)
-            index = int(line.split('\t')[0])
-            indices.append(index)
-    
-    return np.array(indices)
 
 def get_available_cluster_sizes(algorithm):
     """Get list of available cluster sizes for the selected algorithm."""
     if not algorithm:
         return []
     
+    from utils.cfg import dict_str
+
     algorithm_path = os.path.join(data(""), algorithm)
     if not os.path.exists(algorithm_path):
         return []
@@ -372,7 +351,7 @@ def get_available_cluster_sizes(algorithm):
     cluster_sizes = []
     for size in os.listdir(algorithm_path):
         size_path = os.path.join(algorithm_path, size)
-        if os.path.isdir(size_path) and os.path.exists(os.path.join(size_path, 'dict.txt')):
+        if os.path.isdir(size_path) and os.path.exists(os.path.join(size_path, dict_str)):
             try:
                 cluster_sizes.append(int(size))
             except ValueError:
@@ -394,7 +373,9 @@ def get_next_cluster_size(algorithm, current_size):
     return current_size
 
 def get_indices(full_filename):
-    dict_file = os.path.join(data(full_filename), 'dict.txt')
+    from utils.cfg import dict_str
+    
+    dict_file = os.path.join(data(full_filename), dict_str)
 
     with open(dict_file, 'r') as f:
         indices = []

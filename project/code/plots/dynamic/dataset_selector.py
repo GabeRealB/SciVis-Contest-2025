@@ -3,7 +3,7 @@ from dash import html, dcc, callback, Input, Output, State, MATCH, ALL
 import pandas as pd
 import numpy as np
 import os
-from utils.cfg import data, original_dataframe
+from utils.cfg import data, original_dataframe, dict_str
 from utils.utils import get_available_cluster_sizes, get_next_cluster_size, get_indices, get_categories
 from plots.dynamic.framework import Panel
 
@@ -17,7 +17,7 @@ def get_available_algorithms():
             # Check if there are any cluster size folders
             cluster_sizes = [size for size in os.listdir(algorithm_path) 
                            if os.path.isdir(os.path.join(algorithm_path, size)) 
-                           and os.path.exists(os.path.join(algorithm_path, size, 'dict.txt'))]
+                           and os.path.exists(os.path.join(algorithm_path, size, dict_str))]
             if cluster_sizes:
                 algorithms.append(algorithm)
     return sorted(algorithms)

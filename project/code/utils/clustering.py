@@ -118,7 +118,7 @@ def simplify_data(df, k, algorithm='kmeans'):
         os.makedirs(cluster_dir, exist_ok=True)
 
         # Save the cluster dictionary
-        dict_file = os.path.join(cluster_dir, 'dict.txt')
+        dict_file = os.path.join(cluster_dir, dict_str)
         with open(dict_file, 'w') as f:
             for rep_idx, cluster_indices in clusters.items():
                 f.write(f"{rep_idx}\t{','.join(map(str, cluster_indices))}\n")

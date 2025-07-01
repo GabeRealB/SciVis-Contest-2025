@@ -49,117 +49,68 @@ def save_cluster_dict(clusters, file_path):
             member_str = ','.join(map(str, member_indices))
             f.write(f"{rep_idx}\t{member_str}\n")
 
-def translate_indices(clusters, index_mapping):
+def create_index_mapping_from_larger_file(next_larger_file):
     """
-    Translate relative indices to absolute indices using the provided mapping.
-    
+    Create a mapping from line index to the representative index in the next larger cluster file.
     Args:
-        clusters: Dictionary with relative indices
-        index_mapping: Dictionary mapping relative indices to absolute indices
-        
+        next_larger_file: Path to the next larger cluster's dict.txt file
     Returns:
-        dict: Dictionary with absolute indices
-    """
-    translated_clusters = {}
-    
-    for rep_idx, member_indices in clusters.items():
-        # Translate representative index
-        if rep_idx in index_mapping:
-            abs_rep_idx = index_mapping[rep_idx]
-        else:
-            print(f"Warning: Representative index {rep_idx} not found in mapping")
-            abs_rep_idx = rep_idx
-        
-        # Translate member indices
-        abs_member_indices = []
-        for member_idx in member_indices:
-            if member_idx in index_mapping:
-                abs_member_indices.append(index_mapping[member_idx])
-            else:
-                print(f"Warning: Member index {member_idx} not found in mapping")
-                abs_member_indices.append(member_idx)
-        
-        translated_clusters[abs_rep_idx] = member_indices
-    
-    return translated_clusters
-
-def create_index_mapping_from_clusters(next_larger_cluster_file):
-    """
-    Create a mapping from line indices to the rep index in the next larger cluster file.
-    For each index (line) in the current cluster file, the mapping is to the rep index
-    in the next larger cluster file at that line.
-    
-    Args:
-        next_larger_cluster_file: Path to the next larger cluster dict file
-    Returns:
-        dict: Mapping from line index (0, 1, 2, ...) to rep index in next larger cluster
+        dict: Mapping from line index (0, 1, ...) to representative index in next larger cluster
     """
     mapping = {}
-    with open(next_larger_cluster_file, 'r') as f:
-        for line_idx, line in enumerate(f):
+    with open(next_larger_file, 'r') as f:
+        for i, line in enumerate(f):
             line = line.strip()
             if line:
                 parts = line.split('\t')
                 if len(parts) == 2:
                     rep_idx = int(parts[0])
-                    mapping[line_idx] = rep_idx
+                    mapping[i] = rep_idx
     return mapping
+
+def translate_indices(clusters, index_mapping):
+    """
+    Translate all indices (rep and members) using the provided mapping.
+    Args:
+        clusters: Dictionary with relative indices
+        index_mapping: Dictionary mapping line indices to absolute indices
+    Returns:
+        dict: Dictionary with absolute indices
+    """
+    translated_clusters = {}
+    for rep_idx, member_indices in clusters.items():
+        # rep_idx is the line number in the next larger cluster file
+        abs_rep_idx = index_mapping[rep_idx]
+        abs_member_indices = [index_mapping[midx] for midx in member_indices]
+        translated_clusters[abs_rep_idx] = abs_member_indices
+    return translated_clusters
 
 def main():
     # Define the base directory and cluster sizes in descending order
     base_dir = Path("../data/kmeans")
-    cluster_sizes = [500, 100]
-    
+    cluster_sizes = [100000, 50000, 25000, 12500, 6250, 3125, 1562, 500]
     print("Starting index translation process...")
     print(f"Cluster sizes to process: {cluster_sizes}")
-    
     # Start with the largest cluster (100000) - this one already has absolute indices
-    largest_size = cluster_sizes[0]
-    largest_file = base_dir / str(largest_size) / "dict.txt"
-    
-    if not largest_file.exists():
-        print(f"Error: Largest cluster file not found: {largest_file}")
-        return
-    
-    print(f"\nLoading largest cluster file: {largest_file}")
-    largest_clusters = load_cluster_dict(largest_file)
-    print(f"Loaded {len(largest_clusters)} clusters from {largest_size} cluster file")
-    
-    # Create initial index mapping from the largest cluster
-    current_mapping = create_index_mapping_from_clusters(largest_file)
-    print(f"Created initial mapping with {len(current_mapping)} entries")
-    
-    # Process each smaller cluster size
+    # For the next smaller, always use the previous as mapping
     for i in range(1, len(cluster_sizes)):
+        next_larger_size = cluster_sizes[i-1]
         current_size = cluster_sizes[i]
+        next_larger_file = base_dir / str(next_larger_size) / "dict.txt"
         current_file = base_dir / str(current_size) / "dict.txt"
-        
-        if not current_file.exists():
-            print(f"Warning: Cluster file not found: {current_file}")
+        if not next_larger_file.exists() or not current_file.exists():
+            print(f"Warning: File not found: {next_larger_file} or {current_file}")
             continue
-        
         print(f"\nProcessing cluster size: {current_size}")
-        print(f"Loading file: {current_file}")
-        
-        # Load current cluster file
+        print(f"Loading mapping from: {next_larger_file}")
+        index_mapping = create_index_mapping_from_larger_file(next_larger_file)
+        print(f"Loading clusters from: {current_file}")
         current_clusters = load_cluster_dict(current_file)
-        print(f"Loaded {len(current_clusters)} clusters")
-        
-        # Translate indices using current mapping
-        print("Translating indices...")
-        translated_clusters = translate_indices(current_clusters, current_mapping)
-        
-        # Save translated file
+        print(f"Translating indices...")
+        translated_clusters = translate_indices(current_clusters, index_mapping)
         translated_file = base_dir / str(current_size) / "dict_absolute.txt"
         print(f"Saving translated file: {translated_file}")
         save_cluster_dict(translated_clusters, translated_file)
-        
-        # Update mapping for next iteration
-        print("Updating index mapping...")
-        new_mapping = create_index_mapping_from_clusters(current_file)
-        current_mapping = new_mapping
-        print(f"Updated mapping has {len(current_mapping)} entries")
-    
     print("\nIndex translation completed!")
     print("All cluster files have been processed and saved with '_absolute.txt' suffix.")
 
