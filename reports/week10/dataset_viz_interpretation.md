@@ -46,3 +46,7 @@
 
 ## Stability/Volatility of Output Regions Based on Inputs
 
+![](../week8/radviz_sens-region.jpeg)
+
+- sensitivity of specific inputs on some outputs (and their stability/volatility) also seem to heavily depend on the reset of the input configuration  
+
