@@ -60,6 +60,18 @@
 
 ## Analyze Optimization Directions for Alloy Combinations
 
+### Example Problem 1: Analyze Different Optimization Directions in Input Space Based on Previously Found Material Candidates
+
+#### Example Scenario 1: Take Previous Candidate from Exploration (Max Hardness / Min Density) and Do Directional Optimization Analysis
+
+![](mixture.png)
+
+![](radviz.png)
+
+![](radviz_zoom.png)
+
+![](plots.png)
+
 ## Stability/Volatility of Output Regions Based on Inputs
 
 ![](../week8/radviz_sens-region.jpeg)
