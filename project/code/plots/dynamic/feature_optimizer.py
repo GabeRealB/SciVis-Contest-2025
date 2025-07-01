@@ -210,12 +210,6 @@ def update_feature_plots(indices, features, interval):
 
     df = original_dataframe.iloc[indices]
 
-    inpt_fts = ["KS1295[%]", "6082[%]", "2024[%]", "bat-box[%]", "3003[%]", "4032[%]"]
-    index = 4827
-    if(len(df) > index):
-        print("PRINT POINT OF INTEREST")
-        print(df[inpt_fts].iloc[[index]])
-
     sorted_df = df.sort_values(features, ignore_index=True)[interval[0]:interval[1]+1].reset_index(drop=True)
         
     color_ids = list(range(0, len(sorted_df)))
