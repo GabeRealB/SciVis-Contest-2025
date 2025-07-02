@@ -92,9 +92,9 @@ def update_features(selected_category):
     # Create options for dropdown
     options = [{'label': col, 'value': col} for col in numeric_cols]
     
-    # Select first 5 numeric columns by default if no category is selected
+    # Select no columns by default if no category is selected
     # If category is selected, select all attributes in that category
-    default_values = numeric_cols[:5] if not selected_category else numeric_cols
+    default_values = [] if not selected_category else numeric_cols
     
     return options, default_values
 
