@@ -171,7 +171,7 @@ class DatasetSelectorPanel(Panel):
                     dcc.Dropdown(
                         id={'type': 'feature-category-dropdown', 'index': self.id, 'group': self.group},
                         options=[{'label': cat, 'value': cat} for cat in get_categories(original_dataframe)],
-                        value=state.get('feature-category-dropdown', 'Properties'),  # <--- persist value
+                        value=state.get('feature-category-dropdown', None),  # <--- persist value
                         placeholder='Select category...',
                         style=dropdown_style
                     )
