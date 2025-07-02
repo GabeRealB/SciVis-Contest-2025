@@ -23,21 +23,30 @@ def get_available_algorithms():
     return sorted(algorithms)
 
 @callback(
-    Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
-    Input({'type': 'algorithm-dropdown', 'index': MATCH, 'group': MATCH}, 'value')
+    [
+        Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
+        Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+    ],
+    Input({'type': 'algorithm-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+    State({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
 )
-def update_cluster_size_dropdown(selected_algorithm):
+def update_cluster_size_dropdown(selected_algorithm, prev_cluster_size):
     """Update the cluster size dropdown based on the selected algorithm."""
+    
+    # check if the algorithm selection indeed changed 
+    # to prevent overwriting the persistent state of the cluster size dropdown
+    algorithm_updated = ctx.triggered_id is not None and ctx.triggered_id["type"] == "algorithm-dropdown"
+
     print("Update sizes!!!")
     if not selected_algorithm:
-        return []
+        return [], None if algorithm_updated else prev_cluster_size
     
     cluster_sizes = get_available_cluster_sizes(selected_algorithm)
     if not cluster_sizes:
-        return []
+        return [], None if algorithm_updated else prev_cluster_size
 
     options = [{'label': str(size), 'value': size} for size in sorted(cluster_sizes)]
-    return options
+    return options, get_next_cluster_size(selected_algorithm, None) if algorithm_updated else prev_cluster_size    
 
 @callback(
     Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value', allow_duplicate=True),
