@@ -72,18 +72,13 @@ def update_group_selection(algorithm_values, cluster_size_values):
 @callback(
     [Output({'type': 'features-dropdown',  'index': MATCH, 'group': MATCH}, 'options'),
      Output({'type': 'features-dropdown',  'index': MATCH, 'group': MATCH}, 'value')],
-    [Input({'type': 'selected-algorithm',  'group': MATCH}, 'data'),
-     Input({'type': 'selected-cluster-size', 'group': MATCH}, 'data'),
-     Input({'type': 'feature-category-dropdown', 'index': MATCH, 'group': MATCH}, 'value')]
+    Input({'type': 'feature-category-dropdown', 'index': MATCH, 'group': MATCH}, 'value')
 )
-def update_features(selected_algorithm, cluster_size, selected_category):
+def update_features(selected_category):
     """Update available attributes based on the selected dataset and category."""
-    print("Update features",selected_algorithm, cluster_size, selected_category)
-    if not selected_algorithm:
-        return [], []
-    # Load the dataset
-    full_filename = os.path.join(selected_algorithm, str(cluster_size), "data.txt")
-    df = pd.read_csv(data(full_filename), sep='\t', encoding='latin1')
+    print("Update features", selected_category)
+    
+    df = original_dataframe
     
     # Get numeric columns
     numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
