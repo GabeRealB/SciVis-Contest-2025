@@ -198,6 +198,6 @@ class DatasetSelectorPanel(Panel):
         print(f"get_layout called for panel: {self.id}, group: {self.group}, type: {type(self).__name__}")
         base_layout = super().get_layout()
         # Pass state to create_dataset_selector
-        content_div = base_layout.children[1]
+        content_div = base_layout.children[2]
         content_div.children = self.create_dataset_selector(state=state)
         return base_layout

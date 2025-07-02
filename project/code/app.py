@@ -141,7 +141,7 @@ def update_current_indices(selected_algorithm, cluster_size, filter_dict, column
 # Callback for delete button
 @app.callback(
     Output({'type':'panels-store'}, 'data', allow_duplicate=True),
-    Input({'type': 'delete-panel', 'index': ALL}, 'n_clicks'),
+    Input({'type': 'delete-panel', 'index': ALL, 'group': ALL}, 'n_clicks'),
     State({'type':'panels-store'}, 'data'),
     prevent_initial_call=True
 )

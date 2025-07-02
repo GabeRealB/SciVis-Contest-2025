@@ -11,7 +11,7 @@ class DatasetInfoPanel(Panel):
 
     def get_layout(self,state=None):
         base_layout = super().get_layout()
-        content_div = base_layout.children[1]  # Get the content div
+        content_div = base_layout.children[2]  # Get the content div
         content_div.children = html.Div([
             html.P(id={'type': 'n-rows', 'index': self.id, 'group': self.group}),
             html.P(id={'type': 'n-cols', 'index': self.id, 'group': self.group}),
