@@ -1,5 +1,5 @@
 import dash
-from dash import html, dcc, callback, Input, Output, State, MATCH, ALL
+from dash import html, dcc, callback, ctx, Input, Output, State, MATCH, ALL
 import pandas as pd
 import numpy as np
 import os
@@ -69,10 +69,12 @@ def update_group_selection(algorithm_values, cluster_size_values):
     return selected_algorithm, selected_cluster_size
 
 @callback(
-    Output({'type': 'features-dropdown',  'index': MATCH, 'group': MATCH}, 'options'),
-    Input({'type': 'feature-category-dropdown', 'index': MATCH, 'group': MATCH}, 'value')
+    [Output({'type': 'features-dropdown',  'index': MATCH, 'group': MATCH}, 'options'),
+     Output({'type': 'features-dropdown',  'index': MATCH, 'group': MATCH}, 'value')],
+    Input({'type': 'feature-category-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+    State({'type': 'features-dropdown', 'index': MATCH, 'group': MATCH}, 'value')
 )
-def update_features(selected_category):
+def update_features(selected_category, prev_values):
     """Update available attributes based on the selected dataset and category."""
     print("Update features", selected_category)
     
@@ -90,7 +92,16 @@ def update_features(selected_category):
     # Create options for dropdown
     options = [{'label': col, 'value': col} for col in numeric_cols]
     
-    return options
+    # Select no columns by default if no category is selected
+    # If category is selected, select all attributes in that category
+    default_values = [] if not selected_category else numeric_cols
+    
+    # this prevents overwriting the persistent state of the feature selection dropdown
+    out_values = prev_values
+    if ctx.triggered_id is not None and ctx.triggered_id["type"] == "feature-category-dropdown":
+        out_values = default_values
+
+    return options, out_values 
 
 @callback(
     Output({'type': 'selected-features', 'group': MATCH}, 'data'),
