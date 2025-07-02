@@ -8,7 +8,7 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.colors import sample_colorscale
 import dash
-from dash import html, dcc, callback, Input, Output, MATCH
+from dash import html, dcc, callback, Input, Output, State, MATCH
 from sklearn.preprocessing import minmax_scale
 
 import utils.utils as utils
@@ -623,6 +623,26 @@ class RadVizPanel(Panel):
         base_layout = super().get_layout()
         content_div = base_layout.children[2]
         content_div.children = html.Div([
+            dcc.Store(id={'type': 'panel-state-radviz', 'index': self.id, 'group': self.group}),
+            
+            html.Label("Dot Size:"),
+            dcc.Slider(
+                id={"type": "radviz-dotsize", "index": self.id, "group": self.group},
+                min = 1,
+                max = 10,
+                step = 1,
+                value = state.get("dotsize", 2),
+            ),
+            html.Label("Dot Opacity:"),
+            dcc.Slider(
+                id={"type": "radviz-dotopacity", "index": self.id, "group": self.group},
+                min = 0.01,
+                max = 1.0,
+                step = 0.01,
+                value = state.get("dotopacity", 1.0),
+                marks = {i / 100.0: (str(i) + "%" if i % 5 == 0 else "") for i in range(1, 101, 1)}
+            ),
+
             dcc.Graph(
                 id={"type": "radviz-graph", "index": self.id, "group": self.group},
                 style={"width": "100%", "height": "80vh"}
@@ -691,8 +711,10 @@ def update_input_radviz(df_indices, selected_fts, selected_mixture, selected_tar
 @callback(
     Output({"type": "radviz-graph", "index": MATCH, "group": MATCH}, "figure"),
     Input({"type": "current-indices", "group": MATCH}, "data"),
+    Input({"type": "radviz-dotsize", "index": MATCH, "group": MATCH}, "value"),
+    Input({"type": "radviz-dotopacity", "index": MATCH, "group": MATCH}, "value"),
 )
-def update_radviz(df_indices):
+def update_radviz(df_indices, dotsize, dotopacity):
     if not df_indices:
         return go.Figure() 
     
@@ -701,8 +723,25 @@ def update_radviz(df_indices):
 
     radviz = RadVizPlotly(
         df, 
-        inpt_fts, 
+        inpt_fts,
+        dot_size = dotsize,
+        dot_opacity = dotopacity,
         limits = "percentage"
     )
 
     return radviz.fig
+
+
+@callback(
+    Output({"type": "panel-state-radviz", "index": MATCH, "group": MATCH}, "data"),
+    State({"type": "panel-state-radviz", "index": MATCH, "group": MATCH}, "data"),
+    Input({"type": "radviz-dotsize", "index": MATCH, "group": MATCH}, "value"),
+    Input({"type": "radviz-dotopacity", "index": MATCH, "group": MATCH}, "value"),
+)
+def persist_radviz(prev_state, dotsize, dotopacity):
+    state = dict(prev_state or {})
+    
+    state["dotsize"] = dotsize
+    state["dotopacity"] = dotopacity
+    
+    return state
