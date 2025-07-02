@@ -603,7 +603,7 @@ class InputRadVizPanel(Panel):
         content_div = base_layout.children[2]
         content_div.children = html.Div([
             dcc.Graph(
-                id={"type": "radviz-graph", "index": self.id, "group": self.group},
+                id={"type": "input-radviz-graph", "index": self.id, "group": self.group},
                 style={"width": "100%", "height": "80vh"}
             )
         ])
@@ -614,7 +614,7 @@ inpt_sens_vol_corr = None
 with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     inpt_sens_vol_corr = json.load(json_file)
 @callback(
-    Output({"type": "radviz-graph", "index": MATCH, "group": MATCH}, "figure"),
+    Output({"type": "input-radviz-graph", "index": MATCH, "group": MATCH}, "figure"),
     Input({"type": "current-indices", "group": MATCH}, "data"),
     Input({"type": "selected-features", "group": MATCH}, "data"),
     Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
@@ -622,7 +622,7 @@ with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     Input({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
     Input({"type": "sampled-datapoint-indices", "group": MATCH}, "data")
 )
-def update_radviz(df_indices, selected_fts, selected_mixture, selected_target_mixture, sample_ids, sample_indices) -> None:
+def update_input_radviz(df_indices, selected_fts, selected_mixture, selected_target_mixture, sample_ids, sample_indices) -> None:
     if not df_indices:
         return go.Figure() 
     
