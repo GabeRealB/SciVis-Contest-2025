@@ -23,22 +23,21 @@ def get_available_algorithms():
     return sorted(algorithms)
 
 @callback(
-    [ Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
-     Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value')],
+    Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
     Input({'type': 'algorithm-dropdown', 'index': MATCH, 'group': MATCH}, 'value')
 )
 def update_cluster_size_dropdown(selected_algorithm):
     """Update the cluster size dropdown based on the selected algorithm."""
     print("Update sizes!!!")
     if not selected_algorithm:
-        return [], None
+        return []
     
     cluster_sizes = get_available_cluster_sizes(selected_algorithm)
     if not cluster_sizes:
-        return [], None
-    
+        return []
+
     options = [{'label': str(size), 'value': size} for size in sorted(cluster_sizes)]
-    return options, get_next_cluster_size(selected_algorithm, None)
+    return options
 
 @callback(
     Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value', allow_duplicate=True),
@@ -138,7 +137,7 @@ class DatasetSelectorPanel(Panel):
                     html.Label('Select Number of Clusters:', style=label_style),
                     dcc.Dropdown(
                         id={'type': 'cluster-size-dropdown', 'index': self.id, 'group': self.group},
-                        options=[],
+                        options=state.get('cluster-size-dropdown-options', []),
                         placeholder='Select number of clusters...',
                         style=dropdown_style,
                         value=state.get('cluster-size-dropdown', None)  # <--- persist value
