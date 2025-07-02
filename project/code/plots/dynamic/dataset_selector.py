@@ -69,8 +69,7 @@ def update_group_selection(algorithm_values, cluster_size_values):
     return selected_algorithm, selected_cluster_size
 
 @callback(
-    [Output({'type': 'features-dropdown',  'index': MATCH, 'group': MATCH}, 'options'),
-     Output({'type': 'features-dropdown',  'index': MATCH, 'group': MATCH}, 'value')],
+    Output({'type': 'features-dropdown',  'index': MATCH, 'group': MATCH}, 'options'),
     Input({'type': 'feature-category-dropdown', 'index': MATCH, 'group': MATCH}, 'value')
 )
 def update_features(selected_category):
@@ -91,11 +90,7 @@ def update_features(selected_category):
     # Create options for dropdown
     options = [{'label': col, 'value': col} for col in numeric_cols]
     
-    # Select no columns by default if no category is selected
-    # If category is selected, select all attributes in that category
-    default_values = [] if not selected_category else numeric_cols
-    
-    return options, default_values
+    return options
 
 @callback(
     Output({'type': 'selected-features', 'group': MATCH}, 'data'),
@@ -182,6 +177,7 @@ class DatasetSelectorPanel(Panel):
                         multi=True,
                         placeholder='Select attributes...',
                         style=dropdown_style,
+                        options=state.get('features-dropdown-options', []),
                         value=state.get('features-dropdown', [])  # <--- persist value
                     )
                 ], style={'flex': 1})

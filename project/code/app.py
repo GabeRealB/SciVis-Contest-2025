@@ -338,11 +338,12 @@ def update_panel_registry(
         Input({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
         Input({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
         Input({'type': 'feature-category-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+        Input({'type': 'features-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
         Input({'type': 'features-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
     ],
     State({'type': 'panel-state-dataset', 'index': MATCH, 'group': MATCH}, 'data'),
 )
-def persist_datasetselector_state(algo, clustersize_opt, clustersize, cat, features, prev_state):
+def persist_datasetselector_state(algo, clustersize_opt, clustersize, cat, features_opt, features, prev_state):
     state = dict(prev_state or {})
     # Update only if not None
     if algo is not None:
@@ -353,6 +354,8 @@ def persist_datasetselector_state(algo, clustersize_opt, clustersize, cat, featu
         state['cluster-size-dropdown'] = clustersize
     if cat is not None:
         state['feature-category-dropdown'] = cat
+    if features_opt is not None:
+        state['features-dropdown-options'] = features_opt
     if features is not None:
         state['features-dropdown'] = features
     return state
