@@ -610,6 +610,27 @@ class InputRadVizPanel(Panel):
         return base_layout
 
 
+class RadVizPanel(Panel):
+    panel_type="radviz"
+
+    def __init__(self, id=None, group="default"):
+        super().__init__(title="RadViz", id=id, group=group, width = 1)
+    
+    
+    def get_layout(self, state=None) -> html.Div:
+        state = state or {}
+
+        base_layout = super().get_layout()
+        content_div = base_layout.children[2]
+        content_div.children = html.Div([
+            dcc.Graph(
+                id={"type": "radviz-graph", "index": self.id, "group": self.group},
+                style={"width": "100%", "height": "80vh"}
+            )
+        ])
+        return base_layout
+
+
 inpt_sens_vol_corr = None
 with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     inpt_sens_vol_corr = json.load(json_file)
@@ -661,6 +682,26 @@ def update_input_radviz(df_indices, selected_fts, selected_mixture, selected_tar
         marker_dir = marker_dir,
         marked_points = sample_indices,
         marked_points_color = sample_ids,
+        limits = "percentage"
+    )
+
+    return radviz.fig
+
+
+@callback(
+    Output({"type": "radviz-graph", "index": MATCH, "group": MATCH}, "figure"),
+    Input({"type": "current-indices", "group": MATCH}, "data"),
+)
+def update_radviz(df_indices):
+    if not df_indices:
+        return go.Figure() 
+    
+    df = original_dataframe.iloc[df_indices]
+    inpt_fts = utils.get_categories(df)["Inputs"]
+
+    radviz = RadVizPlotly(
+        df, 
+        inpt_fts, 
         limits = "percentage"
     )
 
