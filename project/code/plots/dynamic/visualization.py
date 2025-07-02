@@ -20,7 +20,7 @@ class VisualizationPanel(Panel):
 
     def get_layout(self,state=None):
         base_layout = super().get_layout()
-        content_div = base_layout.children[1]  # Get the content div
+        content_div = base_layout.children[2]  # Get the content div
         content_div.children = self.create_reduced_data_component(state)
         return base_layout
 

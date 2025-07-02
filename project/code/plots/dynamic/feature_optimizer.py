@@ -21,7 +21,7 @@ class FtOptimizeDatapointFilterPanel(Panel):
         state = state or {}
 
         base_layout = super().get_layout()
-        content_div = base_layout.children[1]
+        content_div = base_layout.children[2]
         content_div.children = html.Div([
             dcc.Store(id={"type": "panel-state-ftopt_datapoint_filter", "index": self.id, "group": self.group}),
 
@@ -63,7 +63,7 @@ class FtOptimizeRadVizPanel(Panel):
         state = state or {}
 
         base_layout = super().get_layout()
-        content_div = base_layout.children[1]
+        content_div = base_layout.children[2]
         content_div.children = html.Div([
             dcc.Graph(
                 id={"type": "ftopt-radviz", "index": self.id, "group": self.group},
@@ -86,7 +86,7 @@ class FtOptimizeFeaturePlotsPanel(Panel):
         state = state or {}
 
         base_layout = super().get_layout()
-        content_div = base_layout.children[1]
+        content_div = base_layout.children[2]
         content_div.children = html.Div(
             id={"type": "ftopt-feature-plots", "index": self.id, "group": self.group}, 
             style={"flex": "1"}
@@ -107,7 +107,7 @@ class FtOptimizeParallelCoordinatesPanel(Panel):
         state = state or {}
 
         base_layout = super().get_layout()
-        content_div = base_layout.children[1]
+        content_div = base_layout.children[2]
         content_div.children = html.Div([
             dcc.Graph(id={"type": "ftopt-parallel-coordinates", "index": self.id, "group": self.group})
         ])

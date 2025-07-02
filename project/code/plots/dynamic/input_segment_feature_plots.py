@@ -14,7 +14,7 @@ class InputSegmentFeaturePlotsPanel(Panel):
     
     def get_layout(self, state=None) -> html.Div:
         base_layout = super().get_layout()
-        content_div = base_layout.children[1]
+        content_div = base_layout.children[2]
         content_div.children = html.Div(
             id={"type": "input-segment-feature-plots", "index": self.id, "group": self.group}, 
             style={"flex": "1"}

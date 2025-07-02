@@ -600,7 +600,7 @@ class InputRadVizPanel(Panel):
         state = state or {}
 
         base_layout = super().get_layout()
-        content_div = base_layout.children[1]
+        content_div = base_layout.children[2]
         content_div.children = html.Div([
             dcc.Graph(
                 id={"type": "radviz-graph", "index": self.id, "group": self.group},
