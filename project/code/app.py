@@ -345,19 +345,14 @@ def update_panel_registry(
 )
 def persist_datasetselector_state(algo, clustersize_opt, clustersize, cat, features_opt, features, prev_state):
     state = dict(prev_state or {})
-    # Update only if not None
-    if algo is not None:
-        state['algorithm-dropdown'] = algo
-    if clustersize_opt is not None:
-        state['cluster-size-dropdown-options'] = clustersize_opt
-    if clustersize is not None:
-        state['cluster-size-dropdown'] = clustersize
-    if cat is not None:
-        state['feature-category-dropdown'] = cat
-    if features_opt is not None:
-        state['features-dropdown-options'] = features_opt
-    if features is not None:
-        state['features-dropdown'] = features
+    
+    state['algorithm-dropdown'] = algo
+    state['cluster-size-dropdown-options'] = clustersize_opt
+    state['cluster-size-dropdown'] = clustersize
+    state['feature-category-dropdown'] = cat
+    state['features-dropdown-options'] = features_opt
+    state['features-dropdown'] = features
+    
     return state
 
 @app.callback(
