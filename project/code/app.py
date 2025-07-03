@@ -176,7 +176,7 @@ def update_current_indices(selected_algorithm, cluster_size, filter_dict, column
 # Callback for delete button
 @app.callback(
     Output({'type':'panels-store'}, 'data', allow_duplicate=True),
-    Input({'type': 'delete-panel', 'index': ALL}, 'n_clicks'),
+    Input({'type': 'delete-panel', 'index': ALL, 'group': ALL}, 'n_clicks'),
     State({'type':'panels-store'}, 'data'),
     prevent_initial_call=True
 )
@@ -298,13 +298,30 @@ import json
     [
         Input({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-correlation', 'index': ALL, 'group': ALL}, 'data'),
+        Input({'type': 'panel-state-ftopt_datapoint_filter', 'index': ALL, 'group': ALL}, 'data'),
+        Input({'type': 'panel-state-input_mixture', 'index': ALL, 'group': ALL}, 'data'),
+        Input({'type': 'panel-state-target_mixture', 'index': ALL, 'group': ALL}, 'data'),
     ],
     [
         State({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-correlation', 'index': ALL, 'group': ALL}, 'id'),
+        State({'type': 'panel-state-ftopt_datapoint_filter', 'index': ALL, 'group': ALL}, 'id'),
+        State({'type': 'panel-state-input_mixture', 'index': ALL, 'group': ALL}, 'id'),
+        State({'type': 'panel-state-target_mixture', 'index': ALL, 'group': ALL}, 'id'),
     ]
 )
-def update_panel_registry(states_datasets, states_correlations, ids_datasets, ids_correlations):
+def update_panel_registry(
+    states_datasets, 
+    states_correlations,
+    states_ftopt_filters,
+    states_input_mixture, 
+    states_target_mixture, 
+    ids_datasets, 
+    ids_correlations,
+    ids_ftopt_filters,
+    ids_input_mixture, 
+    ids_target_mixture
+):
     registry = {}
 
     # Dataset Panels
@@ -323,29 +340,54 @@ def update_panel_registry(states_datasets, states_correlations, ids_datasets, id
                 registry[key] = {}
             registry[key]['correlation'] = state  # panel_type "correlation"
 
-    #print(f"[REGISTRY] {json.dumps(registry, indent=2)}")  # Debug print for registry state
+    # Feature Optimizer Datapoint Filter Panels
+    for state, idd in zip(states_ftopt_filters, ids_ftopt_filters):
+        if state is not None:
+            key = f"{idd['index']}::{idd['group']}"
+            if key not in registry:
+                registry[key] = {}
+            registry[key]['ftopt_datapoint_filter'] = state  # panel_type "ftopt_datapoint_filter"
+    
+    # Input Mixture Panels
+    for state, idd in zip(states_input_mixture, ids_input_mixture):
+        if state is not None:
+            key = f"{idd['index']}::{idd['group']}"
+            if key not in registry:
+                registry[key] = {}
+            registry[key]['input_mixture'] = state  # panel_type "input_mixture"
+
+    # Target Mixture Panels
+    for state, idd in zip(states_target_mixture, ids_target_mixture):
+        if state is not None:
+            key = f"{idd['index']}::{idd['group']}"
+            if key not in registry:
+                registry[key] = {}
+            registry[key]['target_mixture'] = state  # panel_type "target_mixture"
+
+    print(f"[REGISTRY] {json.dumps(registry, indent=2)}")  # Debug print for registry state
     return registry
 @app.callback(
     Output({'type': 'panel-state-dataset', 'index': MATCH, 'group': MATCH}, 'data'),
     [
         Input({'type': 'algorithm-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+        Input({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
         Input({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
         Input({'type': 'feature-category-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+        Input({'type': 'features-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
         Input({'type': 'features-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
     ],
     State({'type': 'panel-state-dataset', 'index': MATCH, 'group': MATCH}, 'data'),
 )
-def persist_datasetselector_state(algo, clustersize, cat, features, prev_state):
+def persist_datasetselector_state(algo, clustersize_opt, clustersize, cat, features_opt, features, prev_state):
     state = dict(prev_state or {})
-    # Update only if not None
-    if algo is not None:
-        state['algorithm-dropdown'] = algo
-    if clustersize is not None:
-        state['cluster-size-dropdown'] = clustersize
-    if cat is not None:
-        state['feature-category-dropdown'] = cat
-    if features is not None:
-        state['features-dropdown'] = features
+    
+    state['algorithm-dropdown'] = algo
+    state['cluster-size-dropdown-options'] = clustersize_opt
+    state['cluster-size-dropdown'] = clustersize
+    state['feature-category-dropdown'] = cat
+    state['features-dropdown-options'] = features_opt
+    state['features-dropdown'] = features
+    
     return state
 
 @app.callback(

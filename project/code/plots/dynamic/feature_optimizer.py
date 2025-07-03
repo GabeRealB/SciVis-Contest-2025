@@ -1,6 +1,6 @@
 import plotly.graph_objects as go
 import plotly.express as px
-from dash import html, dcc, callback, ctx, Input, Output, MATCH, ALL
+from dash import html, dcc, callback, ctx, Input, Output, State, MATCH, ALL
 
 from utils.cfg import original_dataframe
 from plots.dynamic.framework import Panel
@@ -21,14 +21,16 @@ class FtOptimizeDatapointFilterPanel(Panel):
         state = state or {}
 
         base_layout = super().get_layout()
-        content_div = base_layout.children[1]
+        content_div = base_layout.children[2]
         content_div.children = html.Div([
+            dcc.Store(id={"type": "panel-state-ftopt_datapoint_filter", "index": self.id, "group": self.group}),
+
             dcc.RangeSlider(
                 id={"type": "ftopt-datapoint-interval", "index": self.id, "group": self.group},
                 min=0,
                 max=4999,
                 step=1,
-                value=[0, 4999],
+                value=state.get("ftopt-interval", [0, 4999]),
                 marks={i: str(i) for i in range(0, 5000, 250)},
                 allowCross=False
             ),
@@ -61,7 +63,7 @@ class FtOptimizeRadVizPanel(Panel):
         state = state or {}
 
         base_layout = super().get_layout()
-        content_div = base_layout.children[1]
+        content_div = base_layout.children[2]
         content_div.children = html.Div([
             dcc.Graph(
                 id={"type": "ftopt-radviz", "index": self.id, "group": self.group},
@@ -84,7 +86,7 @@ class FtOptimizeFeaturePlotsPanel(Panel):
         state = state or {}
 
         base_layout = super().get_layout()
-        content_div = base_layout.children[1]
+        content_div = base_layout.children[2]
         content_div.children = html.Div(
             id={"type": "ftopt-feature-plots", "index": self.id, "group": self.group}, 
             style={"flex": "1"}
@@ -105,7 +107,7 @@ class FtOptimizeParallelCoordinatesPanel(Panel):
         state = state or {}
 
         base_layout = super().get_layout()
-        content_div = base_layout.children[1]
+        content_div = base_layout.children[2]
         content_div.children = html.Div([
             dcc.Graph(id={"type": "ftopt-parallel-coordinates", "index": self.id, "group": self.group})
         ])
@@ -142,7 +144,10 @@ def sync_datapoint_filter(indices, datapoint_interval, datapoint_interval_lower,
     
     if ctx.triggered_id is not None:
         if ctx.triggered_id["type"] == "current-indices":
-            datapoint_interval = [0, dp_count-1]
+            if datapoint_interval is not None and datapoint_interval[0] > dp_count - 1:
+                datapoint_interval[0] = dp_count-1
+            if datapoint_interval is not None and datapoint_interval[1] > dp_count - 1:
+                datapoint_interval[1] = dp_count-1
         if ctx.triggered_id["type"] == "ftopt-datapoint-interval-lower" and datapoint_interval_lower is not None:
             if datapoint_interval_lower <= datapoint_interval_upper:
                 datapoint_interval[0] = datapoint_interval_lower
@@ -276,3 +281,18 @@ def update_parallel_coordinates(indices, features, interval):
     )
 
     return parallel_coordinates.fig
+
+
+@callback(
+    Output({'type': 'panel-state-ftopt_datapoint_filter', 'index': MATCH, 'group': MATCH}, 'data'),
+    State({'type': 'panel-state-ftopt_datapoint_filter', 'index': MATCH, 'group': MATCH}, 'data'),
+    Input({"type": "ftopt-datapoint-interval", "index": MATCH, "group": MATCH}, "value"),
+)
+def persist_ftopt_datapoint_filter_state(prev_state, interval):
+    state = dict(prev_state or {})
+    
+    # Update only if not None
+    if interval is not None:
+        state["ftopt-interval"] = interval 
+    
+    return state

@@ -1,5 +1,5 @@
 import dash
-from dash import html, dcc, callback, Input, Output, State, MATCH, ALL
+from dash import html, dcc, callback, ctx, Input, Output, State, MATCH, ALL
 import pandas as pd
 import numpy as np
 import os
@@ -73,20 +73,30 @@ def get_available_cluster_sizes_and_labels(algorithm):
     results.sort(key=sortkey)
     return results
 @callback(
-    [Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
-     Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value')],
-    Input({'type': 'algorithm-dropdown', 'index': MATCH, 'group': MATCH}, 'value')
+    [
+        Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
+        Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+    ],
+    Input({'type': 'algorithm-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+    State({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
 )
-def update_cluster_size_dropdown(selected_algorithm):
+def update_cluster_size_dropdown(selected_algorithm, prev_cluster_size):
+    """Update the cluster size dropdown based on the selected algorithm."""
+    
+    # check if the algorithm selection indeed changed 
+    # to prevent overwriting the persistent state of the cluster size dropdown
+    algorithm_updated = ctx.triggered_id is not None and ctx.triggered_id["type"] == "algorithm-dropdown"
+
+    print("Update sizes!!!")
     if not selected_algorithm:
-        return [], None
-    option_pairs = get_available_cluster_sizes_and_labels(selected_algorithm)
-    if not option_pairs:
-        return [], None
-    options = [{'label': label, 'value': value} for (label, value) in option_pairs]
-    values = [opt['value'] for opt in options]
-    default_value = values[0] if values else None
-    return options, default_value
+        return [], None if algorithm_updated else prev_cluster_size
+    
+    cluster_sizes = get_available_cluster_sizes(selected_algorithm)
+    if not cluster_sizes:
+        return [], None if algorithm_updated else prev_cluster_size
+
+    options = [{'label': str(size), 'value': size} for size in sorted(cluster_sizes)]
+    return options, get_next_cluster_size(selected_algorithm, None) if algorithm_updated else prev_cluster_size    
 
 @callback(
     Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value', allow_duplicate=True),
@@ -122,16 +132,14 @@ def update_group_selection(algorithm_values, cluster_size_values):
 @callback(
     [Output({'type': 'features-dropdown',  'index': MATCH, 'group': MATCH}, 'options'),
      Output({'type': 'features-dropdown',  'index': MATCH, 'group': MATCH}, 'value')],
-    [Input({'type': 'selected-algorithm',  'group': MATCH}, 'data'),
-     Input({'type': 'selected-cluster-size', 'group': MATCH}, 'data'),
-     Input({'type': 'feature-category-dropdown', 'index': MATCH, 'group': MATCH}, 'value')]
+    Input({'type': 'feature-category-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+    State({'type': 'features-dropdown', 'index': MATCH, 'group': MATCH}, 'value')
 )
-def update_features(selected_algorithm, cluster_size, selected_category):
+def update_features(selected_category, prev_values):
     """Update available attributes based on the selected dataset and category."""
-    print("Update features",selected_algorithm, cluster_size, selected_category)
-    if not selected_algorithm:
-        return [], [] 
-    df = original_dataframe# TODO pd.read_csv(data(full_filename), sep='\t', encoding='latin1')
+    print("Update features", selected_category)
+    
+    df = original_dataframe
     
     # Get numeric columns
     numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
@@ -145,11 +153,16 @@ def update_features(selected_algorithm, cluster_size, selected_category):
     # Create options for dropdown
     options = [{'label': col, 'value': col} for col in numeric_cols]
     
-    # Select first 5 numeric columns by default if no category is selected
+    # Select no columns by default if no category is selected
     # If category is selected, select all attributes in that category
-    default_values = numeric_cols[:5] if not selected_category else numeric_cols
+    default_values = [] if not selected_category else numeric_cols
     
-    return options, default_values
+    # this prevents overwriting the persistent state of the feature selection dropdown
+    out_values = prev_values
+    if ctx.triggered_id is not None and ctx.triggered_id["type"] == "feature-category-dropdown":
+        out_values = default_values
+
+    return options, out_values 
 
 @callback(
     Output({'type': 'selected-features', 'group': MATCH}, 'data'),
@@ -191,7 +204,7 @@ class DatasetSelectorPanel(Panel):
                     html.Label('Select Number of Clusters:', style=label_style),
                     dcc.Dropdown(
                         id={'type': 'cluster-size-dropdown', 'index': self.id, 'group': self.group},
-                        options=[],
+                        options=state.get('cluster-size-dropdown-options', []),
                         placeholder='Select number of clusters...',
                         style=dropdown_style,
                         value=state.get('cluster-size-dropdown', None)   
@@ -224,7 +237,7 @@ class DatasetSelectorPanel(Panel):
                     dcc.Dropdown(
                         id={'type': 'feature-category-dropdown', 'index': self.id, 'group': self.group},
                         options=[{'label': cat, 'value': cat} for cat in get_categories(original_dataframe)],
-                        value=state.get('feature-category-dropdown', 'Properties'),  # <--- persist value
+                        value=state.get('feature-category-dropdown', None),  # <--- persist value
                         placeholder='Select category...',
                         style=dropdown_style
                     )
@@ -236,6 +249,7 @@ class DatasetSelectorPanel(Panel):
                         multi=True,
                         placeholder='Select attributes...',
                         style=dropdown_style,
+                        options=state.get('features-dropdown-options', []),
                         value=state.get('features-dropdown', [])  # <--- persist value
                     )
                 ], style={'flex': 1})
@@ -246,6 +260,6 @@ class DatasetSelectorPanel(Panel):
         print(f"get_layout called for panel: {self.id}, group: {self.group}, type: {type(self).__name__}")
         base_layout = super().get_layout()
         # Pass state to create_dataset_selector
-        content_div = base_layout.children[1]
+        content_div = base_layout.children[2]
         content_div.children = self.create_dataset_selector(state=state)
         return base_layout
