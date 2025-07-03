@@ -658,10 +658,11 @@ class RadVizPanel(Panel):
                         id={"type": "radviz-bools", "index": self.id, "group": self.group},
                         options=[
                             {"label": "Show Selected Input/Target Mixture", "value": "show-mixture"},
+                            {"label": "Show Sampled Datapoints on Selected Input Segment", "value": "show-sampled-datapoints"},
                             {"label": "Optimize Anchor Point Order", "value": "optimize-order"},
                             {"label": "Correlation-Based Anchor Point Distances", "value": "corr-dist"}
                         ],
-                        value=state.get("bools", ["show-mixture"])
+                        value=state.get("bools", ["show-mixture", "show-sampled-datapoints"])
                     ),
                 ]
             ), 
@@ -736,11 +737,13 @@ def update_input_radviz(df_indices, selected_fts, selected_mixture, selected_tar
     Input({"type": "current-indices", "group": MATCH}, "data"),
     Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
     Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
+    Input({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
+    Input({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
     Input({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-dotsize", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-dotopacity", "index": MATCH, "group": MATCH}, "value"),
 )
-def update_radviz(df_indices, inpt_mixture, target_mixture, bools, dotsize, dotopacity):
+def update_radviz(df_indices, inpt_mixture, target_mixture, sample_ids, sample_indices, bools, dotsize, dotopacity):
     if not df_indices:
         return go.Figure() 
     
@@ -760,6 +763,8 @@ def update_radviz(df_indices, inpt_mixture, target_mixture, bools, dotsize, doto
         inpt_fts,
         marker_pos = inpt_mixture if "show-mixture" in bools else None,
         marker_dir = marker_dir if "show-mixture" in bools else None, 
+        marked_points = sample_indices if "show-sampled-datapoints" in bools else None,
+        marked_points_color = sample_ids if "show-sampled-datapoints" in bools else None,
         optimize_order = "optimize-order" in bools,
         corr_dist = "corr-dist" in bools,
         dot_size = dotsize,
