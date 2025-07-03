@@ -53,66 +53,49 @@ class VisualizationPanel(Panel):
                     dcc.Graph(id={"type":'selected-members-plot', 'group': self.group})
                 ], style={'width': '50%', 'display': 'inline-block'})
             ], style={'display': 'flex', 'flexDirection': 'row'})
-        ])
+        ], style={'width': '100%'})
 
 @callback(
-    [Output({"type":'reduced-data-plot', 'group': MATCH}, 'figure'),
-     Output({"type":'selected-members-plot', 'group': MATCH}, 'figure')],
+    [Output({"type": 'reduced-data-plot', 'group': MATCH}, 'figure'),
+     Output({"type": 'selected-members-plot', 'group': MATCH}, 'figure')],
     [
         Input({'type': 'reduction-method', 'group': MATCH}, 'value'),
         Input({'type': 'colored-attribute', 'group': MATCH}, 'value'),
-        Input({"type":'reduced-data-plot', 'group': MATCH}, 'selectedData'),
+        Input({'type': 'selected-datapoint-indices', 'group': MATCH}, 'data'),
         Input({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
-        Input({'type':'current-indices', 'group': MATCH}, 'data'),  # <-- Use indices from Store
-        Input({'type':'current-columns', 'group': MATCH}, 'data'),  # <-- Optionally, for added safety/filtering
-    ],
-    [State({"type":'reduced-data-plot', 'group': MATCH}, 'selectedData')]
+        Input({'type': 'current-indices', 'group': MATCH}, 'data'),
+        Input({'type': 'current-columns', 'group': MATCH}, 'data'),
+    ]
 )
 def update_reduced_data_visualization(
-    reduction_method, colored_attribute, selected_points, selected_algorithm,
-    indices, columns, current_selection
+    reduction_method, colored_attribute, selected_indices_global,
+    selected_algorithm, indices, columns
 ):
-    global current_selected_points
+    import plotly.graph_objects as go
 
-    if not reduction_method or not colored_attribute or not selected_algorithm or not indices:
+    if not reduction_method or not colored_attribute or not selected_algorithm or indices is None:
         return go.Figure(), go.Figure()
 
-    # If you want to limit to selected columns (optional)
+    # Filtered DataFrame by current cluster/filter/columns
     filtered_df = original_dataframe.iloc[indices]
     if columns:
         filtered_df = filtered_df[[col for col in columns if col in filtered_df.columns]]
 
-    # (SETUP for selection logic - unchanged)
-    # Gather selected indices from selection or fallback
-    selected_indices = []
-    if selected_points and selected_points.get('points'):
-        current_selected_points = selected_points
-    elif current_selection and current_selection.get('points'):
-        current_selected_points = current_selection
-    if current_selected_points and 'points' in current_selected_points:
-        selected_indices = [p['pointIndex'] for p in current_selected_points['points'] or []]
+    # Use group-wide selection for highlighting
+    selected_indices = selected_indices_global if selected_indices_global else []
 
-    # Create reduced data plot using the **filtered indices**
+    # Main reduced data plot: highlight any group selection
     reduced_fig = create_reduced_data_plot(
         filtered_df, reduction_method, colored_attribute, selected_indices
     )
 
-    # Process selected members plot if user has selected points
+    # Selected members plot: (optional, e.g. all members of selected clusters)
     selected_members_fig = go.Figure()
-    if selected_indices:
-        # Instead of get_cluster_members from disk, you probably want to get 
-        # cluster members from already loaded cluster dict (like all_dicts), mapped to indices
-        # This is application-specific:
-        selected_dataset = os.path.join(selected_algorithm, str(get_next_cluster_size(selected_algorithm, None)))
-        cluster_members = get_cluster_members_server(selected_indices, selected_dataset)
-        if cluster_members:
-            # Passing filtered_df is ok if you have data for the indices
-            # Otherwise, pass explicit indices and slice inside the function
-            selected_members_fig = create_selected_members_plot(
-                original_dataframe.loc[cluster_members],  # Or iloc if indices are integer
-                reduction_method,
-                colored_attribute
-            )
+    if selected_indices: 
+        selected_members_df = original_dataframe.iloc[selected_indices]
+        selected_members_fig = create_selected_members_plot(
+            selected_members_df, reduction_method, colored_attribute
+        )
 
     return reduced_fig, selected_members_fig
 
@@ -176,25 +159,24 @@ def create_reduced_data_plot(df, reduction_method, colored_attribute, selected_i
         dragmode='select'
     )
     return reduced_fig
-
 def create_selected_members_plot(df, reduction_method, colored_attribute):
     """
     Create the plot for selected cluster members.
-    
+
     Args:
-        cluster_members: List of indices of cluster members
-        reduction_method: The dimensionality reduction method to use
-        colored_attribute: The attribute to color the points by
-    
+        df (pd.DataFrame): DataFrame of selected members to plot
+        reduction_method (str): The dimensionality reduction method to use
+        colored_attribute (str): The attribute to color the points by
+
     Returns:
         go.Figure: The selected members plot
     """
-    if not cluster_members:
+    if df is None or df.empty:
         return go.Figure()
-    
+
     # Get reduced data for the cluster members
     reduced_data = get_reduced_dataset_cached(df.index, method=reduction_method)
-    
+
     selected_members_fig = go.Figure()
     selected_members_fig.add_trace(go.Scatter(
         x=reduced_data[:, 0],
@@ -202,16 +184,16 @@ def create_selected_members_plot(df, reduction_method, colored_attribute):
         mode='markers',
         marker=dict(
             size=2,
-            color=original_dataframe.iloc[cluster_members][colored_attribute],
+            color=df[colored_attribute],            
             colorscale='Viridis',
             showscale=True,
             colorbar=dict(title=colored_attribute)
         ),
-        text=[f"Point {i}" for i in cluster_members],
+        text=[f"Point {i}" for i in df.index],
         hoverinfo='text'
     ))
     selected_members_fig.update_layout(
-        title=f'Selected Cluster Members ({len(cluster_members)} points)',
+        title=f'Selected Cluster Members ({len(df)} points)',
         xaxis_title='Dimension 1',
         yaxis_title='Dimension 2',
         showlegend=False

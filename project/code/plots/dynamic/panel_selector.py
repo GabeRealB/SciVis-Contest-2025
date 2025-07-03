@@ -10,6 +10,7 @@ from plots.dynamic.mixture_selector import InputMixtureSelectorPanel, TargetMixt
 from plots.dynamic.input_segment_feature_plots import InputSegmentFeaturePlotsPanel
 from plots.dynamic.feature_optimizer import FtOptimizeDatapointFilterPanel, FtOptimizeRadVizPanel, FtOptimizeFeaturePlotsPanel, FtOptimizeParallelCoordinatesPanel
 from dash import html, dcc
+from plots.dynamic.point_table import TableViewPanel
 
 class PanelSelector(Panel):
     def __init__(self):
@@ -29,7 +30,8 @@ class PanelSelector(Panel):
             'Feature Optimizer: Datapoint Filter': FtOptimizeDatapointFilterPanel,
             'Feature Optimizer: RadViz': FtOptimizeRadVizPanel,
             'Feature Optimizer: Feature Behavior': FtOptimizeFeaturePlotsPanel,
-            'Feature Optimizer: Parallel Coordinates': FtOptimizeParallelCoordinatesPanel
+            'Feature Optimizer: Parallel Coordinates': FtOptimizeParallelCoordinatesPanel,
+            'Table View (Selected Points)' : TableViewPanel
         }
         
     def get_layout(self):

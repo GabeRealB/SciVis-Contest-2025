@@ -52,7 +52,7 @@ app.layout = html.Div([
     dcc.Store(id={'type': 'selected-algorithm', 'group': 'default'}, data=None),# selected clustering_algorithm for filter
     dcc.Store(id={'type': 'selected-cluster-size', 'group': 'default'}, data=None),#selected filter true size
 	dcc.Store(id='panel_registry', data=[]), # panel registry for states 
-    
+    dcc.Store(id={'type':'selected-datapoint-indices', 'group': 'default'}),
     
     # Container for all panels
     html.Div(
@@ -77,7 +77,42 @@ app.layout = html.Div([
     ),
 ])
 
+from dash import no_update
+from dash import callback, Output, Input, State, ALL, MATCH, no_update
 
+@app.callback(
+    Output({'type': 'selected-datapoint-indices', 'group': MATCH}, 'data'),
+    Input({'type': 'reduced-data-plot', 'group': ALL}, 'selectedData'),
+    [State({'type': 'reduced-data-plot', 'group': ALL}, 'id'),
+    State({'type':'current-indices', 'group': 'default'},'data')],
+    prevent_initial_call=True,
+)
+def update_group_selected_indices(all_selected_datas, all_ids,current_indices):
+    """
+    Responds to selection (box/lasso/click) in any reduced-data-plot in the group.
+    Updates the group-wide selected-datapoint-indices Store with the latest selection.
+    """
+    for sel_data, sel_id in zip(reversed(all_selected_datas), reversed(all_ids)):
+        if sel_data and "points" in sel_data and sel_data["points"]:
+            indices = [pt["pointIndex"] for pt in sel_data["points"]]
+            print(f"Selected {len(indices)} points in plot {sel_id}")
+            print("INDICES SELECTED",indices)
+            indices=[current_indices[i] for i in indices]
+            return indices
+    return no_update
+def update_group_selected_indices(
+    reduced_selections, corr_selections,
+    reduced_ids, corr_ids,
+):
+    # Combine all possible selections from all plots
+    all_selections = list(zip(reduced_selections, reduced_ids)) + list(zip(corr_selections, corr_ids))
+    # Prefer most recent non-empty (loop reversed)
+    for sel_data, sel_id in reversed(all_selections):
+        if sel_data and 'points' in sel_data:
+            indices = [pt['pointIndex'] for pt in sel_data['points']]
+            print(f"SELECTED {len(indices)} points in plot {sel_id}")
+            return indices
+    return no_update
 def filter_mask_for_df(df, filter_dict):
     if not filter_dict:
         return np.ones(len(df), dtype=bool)
@@ -288,7 +323,7 @@ def update_panel_registry(states_datasets, states_correlations, ids_datasets, id
                 registry[key] = {}
             registry[key]['correlation'] = state  # panel_type "correlation"
 
-    print(f"[REGISTRY] {json.dumps(registry, indent=2)}")  # Debug print for registry state
+    #print(f"[REGISTRY] {json.dumps(registry, indent=2)}")  # Debug print for registry state
     return registry
 @app.callback(
     Output({'type': 'panel-state-dataset', 'index': MATCH, 'group': MATCH}, 'data'),

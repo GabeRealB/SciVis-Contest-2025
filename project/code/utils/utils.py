@@ -360,38 +360,62 @@ def get_cluster_indices(base_name):
     
     return np.array(indices)
 
+import os
+import re
+import os
+import re
+
 def get_available_cluster_sizes(algorithm):
-    """Get list of available cluster sizes for the selected algorithm."""
-    if not algorithm:
-        return []
-    
-    algorithm_path = os.path.join(data(""), algorithm)
+    import os
+    import re
+    from utils.cfg import data
+
+    results = []
+    algorithm_path = data(algorithm)
     if not os.path.exists(algorithm_path):
         return []
-    
-    cluster_sizes = []
-    for size in os.listdir(algorithm_path):
-        size_path = os.path.join(algorithm_path, size)
-        if os.path.isdir(size_path) and os.path.exists(os.path.join(size_path, 'data.txt')):
-            try:
-                cluster_sizes.append(int(size))
-            except ValueError:
-                continue
-    
-    return sorted(cluster_sizes)
-
+    for dirname in os.listdir(algorithm_path):
+        dirpath = os.path.join(algorithm_path, dirname)
+        if not os.path.isdir(dirpath):
+            continue
+        dictfile = os.path.join(dirpath, 'dict.txt')
+        if not os.path.exists(dictfile):
+            continue
+        if dirname.isdigit():
+            results.append((f"{dirname} clusters", dirname))
+        else:
+            m = re.match(r'level_(\d+)_(\d+)', dirname)
+            if m:
+                level = m.group(1)
+                size = m.group(2)
+                results.append((f"Level {level}: {size} clusters", dirname))
+    # Sort level first, then classic numerically
+    def sortkey(t):
+        v = t[1]
+        if v.isdigit():
+            return (0, int(v))
+        elif v.startswith('level_'):
+            parts = v.split('_')
+            return (1, int(parts[1]), int(parts[2]))
+        return (2, 0, 0)
+    results.sort(key=sortkey)
+    return results
 def get_next_cluster_size(algorithm, current_size):
-
+    sizes_and_labels = get_available_cluster_sizes_and_labels(algorithm)
+    value_list = [val for lbl, val in sizes_and_labels]
+    if not value_list:
+        return None
     if current_size is None:
-        return get_available_cluster_sizes(algorithm)[0]
-
-    cluster_sizes = get_available_cluster_sizes(algorithm)
-
-    for cluster_size in cluster_sizes:
-        if cluster_size > current_size:
-            return cluster_size
-        
-    return current_size
+        return value_list[0]
+    try:
+        idx = value_list.index(current_size)
+        if idx + 1 < len(value_list):
+            return value_list[idx + 1]
+        else:
+            return value_list[idx]  # last
+    except ValueError:
+        # Not found, just return first
+        return value_list[0]
 
 def get_indices(full_filename):
     dict_file = os.path.join(data(full_filename), 'dict.txt')

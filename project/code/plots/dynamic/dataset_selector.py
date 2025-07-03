@@ -17,28 +17,76 @@ def get_available_algorithms():
             # Check if there are any cluster size folders
             cluster_sizes = [size for size in os.listdir(algorithm_path) 
                            if os.path.isdir(os.path.join(algorithm_path, size)) 
-                           and os.path.exists(os.path.join(algorithm_path, size, 'data.txt'))]
+                           and os.path.exists(os.path.join(algorithm_path, size, 'dict.txt'))]
             if cluster_sizes:
                 algorithms.append(algorithm)
     return sorted(algorithms)
 
+
+
+
+
+import os
+import re
+from utils.cfg import data
+
+import os
+import re
+from utils.cfg import data
+import os
+import re
+from utils.cfg import data
+
+def get_available_cluster_sizes_and_labels(algorithm):
+    import os
+    import re
+    from utils.cfg import data
+
+    results = []
+    algorithm_path = data(algorithm)
+    if not os.path.exists(algorithm_path):
+        return []
+    for dirname in os.listdir(algorithm_path):
+        dirpath = os.path.join(algorithm_path, dirname)
+        if not os.path.isdir(dirpath):
+            continue
+        dictfile = os.path.join(dirpath, 'dict.txt')
+        if not os.path.exists(dictfile):
+            continue
+        if dirname.isdigit():
+            results.append((f"{dirname} clusters", dirname))
+        else:
+            m = re.match(r'level_(\d+)_(\d+)', dirname)
+            if m:
+                level = m.group(1)
+                size = m.group(2)
+                results.append((f"Level {level}: {size} clusters", dirname))
+    # Sort level first, then classic numerically
+    def sortkey(t):
+        v = t[1]
+        if v.isdigit():
+            return (0, int(v))
+        elif v.startswith('level_'):
+            parts = v.split('_')
+            return (1, int(parts[1]), int(parts[2]))
+        return (2, 0, 0)
+    results.sort(key=sortkey)
+    return results
 @callback(
-    [ Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
+    [Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
      Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value')],
     Input({'type': 'algorithm-dropdown', 'index': MATCH, 'group': MATCH}, 'value')
 )
 def update_cluster_size_dropdown(selected_algorithm):
-    """Update the cluster size dropdown based on the selected algorithm."""
-    print("Update sizes!!!")
     if not selected_algorithm:
         return [], None
-    
-    cluster_sizes = get_available_cluster_sizes(selected_algorithm)
-    if not cluster_sizes:
+    option_pairs = get_available_cluster_sizes_and_labels(selected_algorithm)
+    if not option_pairs:
         return [], None
-    
-    options = [{'label': str(size), 'value': size} for size in sorted(cluster_sizes)]
-    return options, get_next_cluster_size(selected_algorithm, None)
+    options = [{'label': label, 'value': value} for (label, value) in option_pairs]
+    values = [opt['value'] for opt in options]
+    default_value = values[0] if values else None
+    return options, default_value
 
 @callback(
     Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value', allow_duplicate=True),
@@ -64,9 +112,11 @@ def update_to_next_cluster_size(n_clicks, selected_algorithm, current_size):
     ]
 )
 def update_group_selection(algorithm_values, cluster_size_values):
-    # Both lists, one per selector panel in group
     selected_algorithm = next((v for v in reversed(algorithm_values) if v is not None), None)
     selected_cluster_size = next((v for v in reversed(cluster_size_values) if v is not None), None)
+    # Force cluster_size to string here for safety
+    if selected_cluster_size is not None:
+        selected_cluster_size = str(selected_cluster_size)
     return selected_algorithm, selected_cluster_size
 
 @callback(
@@ -80,10 +130,8 @@ def update_features(selected_algorithm, cluster_size, selected_category):
     """Update available attributes based on the selected dataset and category."""
     print("Update features",selected_algorithm, cluster_size, selected_category)
     if not selected_algorithm:
-        return [], []
-    # Load the dataset
-    full_filename = os.path.join(selected_algorithm, str(cluster_size), "data.txt")
-    df = pd.read_csv(data(full_filename), sep='\t', encoding='latin1')
+        return [], [] 
+    df = original_dataframe# TODO pd.read_csv(data(full_filename), sep='\t', encoding='latin1')
     
     # Get numeric columns
     numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
@@ -136,7 +184,7 @@ class DatasetSelectorPanel(Panel):
                         options=[{'label': algo, 'value': algo} for algo in algorithms],
                         placeholder='Select an algorithm...',
                         style=dropdown_style,
-                        value=state.get('algorithm-dropdown', None)  # <--- persist value
+                        value=state.get('algorithm-dropdown', None)  
                     )
                 ], style={'flex': 1, 'marginRight': '20px'}),
                 html.Div([
@@ -146,7 +194,7 @@ class DatasetSelectorPanel(Panel):
                         options=[],
                         placeholder='Select number of clusters...',
                         style=dropdown_style,
-                        value=state.get('cluster-size-dropdown', None)  # <--- persist value
+                        value=state.get('cluster-size-dropdown', None)   
                     )
                 ], style={'flex': 1})
             ], style={'display': 'flex', 'alignItems': 'center', 'margin': '20px 0 0 0', 'gap': '20px', 'width': '100%'}),

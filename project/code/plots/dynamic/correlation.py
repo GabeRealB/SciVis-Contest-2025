@@ -60,16 +60,24 @@ class CorrelationPanel(Panel):
     Input({'type': 'correlation-method', 'index': MATCH, 'group': MATCH}, 'value'),
     Input({'type': 'current-indices', 'group': MATCH}, 'data'),
     Input({'type': 'current-columns', 'group': MATCH}, 'data'),
+    Input({'type': 'selected-datapoint-indices', 'group': MATCH}, 'data'),  # <---------- NEW!
 )
-def update_correlation_matrix(selected_attributes, correlation_method, indices, columns):
-    print("UPDATE CORRELATION MAT",selected_attributes, correlation_method, indices, columns)
+def update_correlation_matrix(selected_attributes, correlation_method, indices, columns, selected_indices):
+    print("UPDATE CORRELATION MAT",selected_attributes, correlation_method, indices, columns, selected_indices)
     if not selected_attributes or not indices:
         return go.Figure()
     df = original_dataframe.iloc[indices]
     if columns:
         df = df[[col for col in columns if col in df.columns]]
+    # If user has a selection, filter to just those rows for the matrix
+    if selected_indices:
+        try:
+            # Interpret as ilocs - ensure selection works for your setting!
+            df = df.iloc[selected_indices]
+        except Exception as e:
+            print("Selection index filtering failed:", e)
     fig = create_correlation_matrix(df, selected_attributes, correlation_method)
-    return fig  #TODO NOT [fig] (since only 1 Output) @Phillip
+    return fig
 
 def create_correlation_matrix(df, selected_attributes, correlation_method='pearson'):
     """
