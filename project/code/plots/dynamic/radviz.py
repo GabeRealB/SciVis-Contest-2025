@@ -654,6 +654,14 @@ class RadVizPanel(Panel):
                         value = state.get("dotopacity", 1.0),
                         marks = {i / 100.0: (str(i) + "%" if i % 5 == 0 else "") for i in range(1, 101, 1)}
                     ),
+                    dcc.Checklist(
+                        id={"type": "radviz-bools", "index": self.id, "group": self.group},
+                        options=[
+                            {"label": "Optimize Anchor Point Order", "value": "optimize-order"},
+                            {"label": "Correlation-Based Anchor Point Distances", "value": "corr-dist"}
+                        ],
+                        value=state.get("bools", [])
+                    ),
                 ]
             ), 
 
@@ -725,10 +733,11 @@ def update_input_radviz(df_indices, selected_fts, selected_mixture, selected_tar
 @callback(
     Output({"type": "radviz-graph", "index": MATCH, "group": MATCH}, "figure"),
     Input({"type": "current-indices", "group": MATCH}, "data"),
+    Input({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-dotsize", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-dotopacity", "index": MATCH, "group": MATCH}, "value"),
 )
-def update_radviz(df_indices, dotsize, dotopacity):
+def update_radviz(df_indices, bools, dotsize, dotopacity):
     if not df_indices:
         return go.Figure() 
     
@@ -738,6 +747,8 @@ def update_radviz(df_indices, dotsize, dotopacity):
     radviz = RadVizPlotly(
         df, 
         inpt_fts,
+        optimize_order = "optimize-order" in bools,
+        corr_dist = "corr-dist" in bools,
         dot_size = dotsize,
         dot_opacity = dotopacity,
         limits = "percentage"
@@ -761,13 +772,15 @@ def update_radviz_config_visibility(show_config):
     Output({"type": "panel-state-radviz", "index": MATCH, "group": MATCH}, "data"),
     State({"type": "panel-state-radviz", "index": MATCH, "group": MATCH}, "data"),
     Input({"type": "radviz-show-config", "index": MATCH, "group": MATCH}, "value"),
+    Input({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-dotsize", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-dotopacity", "index": MATCH, "group": MATCH}, "value"),
 )
-def persist_radviz(prev_state, show_config, dotsize, dotopacity):
+def persist_radviz(prev_state, show_config, bools, dotsize, dotopacity):
     state = dict(prev_state or {})
     
     state["show-config"] = show_config 
+    state["bools"] = bools 
     state["dotsize"] = dotsize
     state["dotopacity"] = dotopacity
     
