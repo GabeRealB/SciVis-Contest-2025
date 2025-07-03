@@ -624,24 +624,38 @@ class RadVizPanel(Panel):
         content_div = base_layout.children[2]
         content_div.children = html.Div([
             dcc.Store(id={'type': 'panel-state-radviz', 'index': self.id, 'group': self.group}),
-            
-            html.Label("Dot Size:"),
-            dcc.Slider(
-                id={"type": "radviz-dotsize", "index": self.id, "group": self.group},
-                min = 1,
-                max = 10,
-                step = 1,
-                value = state.get("dotsize", 2),
+
+            dcc.Checklist(
+                id={"type": "radviz-show-config", "index": self.id, "group": self.group},
+                options=[
+                    {"label": "Show Configuration", "value": "show-config"}
+                ],
+                value=state.get("show-config", [])
             ),
-            html.Label("Dot Opacity:"),
-            dcc.Slider(
-                id={"type": "radviz-dotopacity", "index": self.id, "group": self.group},
-                min = 0.01,
-                max = 1.0,
-                step = 0.01,
-                value = state.get("dotopacity", 1.0),
-                marks = {i / 100.0: (str(i) + "%" if i % 5 == 0 else "") for i in range(1, 101, 1)}
-            ),
+
+            html.Div(
+                id={"type": "radviz-config", "index": self.id, "group": self.group},
+                style={"display": "none"},
+                children = [
+                    html.Label("Dot Size:"),
+                    dcc.Slider(
+                        id={"type": "radviz-dotsize", "index": self.id, "group": self.group},
+                        min = 1,
+                        max = 10,
+                        step = 1,
+                        value = state.get("dotsize", 2),
+                    ),
+                    html.Label("Dot Opacity:"),
+                    dcc.Slider(
+                        id={"type": "radviz-dotopacity", "index": self.id, "group": self.group},
+                        min = 0.01,
+                        max = 1.0,
+                        step = 0.01,
+                        value = state.get("dotopacity", 1.0),
+                        marks = {i / 100.0: (str(i) + "%" if i % 5 == 0 else "") for i in range(1, 101, 1)}
+                    ),
+                ]
+            ), 
 
             dcc.Graph(
                 id={"type": "radviz-graph", "index": self.id, "group": self.group},
@@ -733,14 +747,27 @@ def update_radviz(df_indices, dotsize, dotopacity):
 
 
 @callback(
+    Output({"type": "radviz-config", "index": MATCH, "group": MATCH}, "style"),
+    Input({"type": "radviz-show-config", "index": MATCH, "group": MATCH}, "value")
+)
+def update_radviz_config_visibility(show_config):
+    if len(show_config) > 0:
+        return {"display": "block"}
+    else:
+        return {"display": "none"}
+
+
+@callback(
     Output({"type": "panel-state-radviz", "index": MATCH, "group": MATCH}, "data"),
     State({"type": "panel-state-radviz", "index": MATCH, "group": MATCH}, "data"),
+    Input({"type": "radviz-show-config", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-dotsize", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-dotopacity", "index": MATCH, "group": MATCH}, "value"),
 )
-def persist_radviz(prev_state, dotsize, dotopacity):
+def persist_radviz(prev_state, show_config, dotsize, dotopacity):
     state = dict(prev_state or {})
     
+    state["show-config"] = show_config 
     state["dotsize"] = dotsize
     state["dotopacity"] = dotopacity
     
