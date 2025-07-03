@@ -657,10 +657,11 @@ class RadVizPanel(Panel):
                     dcc.Checklist(
                         id={"type": "radviz-bools", "index": self.id, "group": self.group},
                         options=[
+                            {"label": "Show Selected Input/Target Mixture", "value": "show-mixture"},
                             {"label": "Optimize Anchor Point Order", "value": "optimize-order"},
                             {"label": "Correlation-Based Anchor Point Distances", "value": "corr-dist"}
                         ],
-                        value=state.get("bools", [])
+                        value=state.get("bools", ["show-mixture"])
                     ),
                 ]
             ), 
@@ -733,20 +734,32 @@ def update_input_radviz(df_indices, selected_fts, selected_mixture, selected_tar
 @callback(
     Output({"type": "radviz-graph", "index": MATCH, "group": MATCH}, "figure"),
     Input({"type": "current-indices", "group": MATCH}, "data"),
+    Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
+    Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
     Input({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-dotsize", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-dotopacity", "index": MATCH, "group": MATCH}, "value"),
 )
-def update_radviz(df_indices, bools, dotsize, dotopacity):
+def update_radviz(df_indices, inpt_mixture, target_mixture, bools, dotsize, dotopacity):
     if not df_indices:
         return go.Figure() 
     
     df = original_dataframe.iloc[df_indices]
     inpt_fts = utils.get_categories(df)["Inputs"]
 
+    marker_dir = None
+
+    if inpt_mixture is not None and target_mixture is not None:
+        marker_dir = {
+            ft: target_mixture[ft] - inpt_mixture[ft]
+            for ft in inpt_fts
+        }
+
     radviz = RadVizPlotly(
         df, 
         inpt_fts,
+        marker_pos = inpt_mixture if "show-mixture" in bools else None,
+        marker_dir = marker_dir if "show-mixture" in bools else None, 
         optimize_order = "optimize-order" in bools,
         corr_dist = "corr-dist" in bools,
         dot_size = dotsize,
