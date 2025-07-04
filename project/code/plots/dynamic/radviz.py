@@ -664,6 +664,7 @@ class RadVizPanel(Panel):
                     dcc.Checklist(
                         id={"type": "radviz-bools", "index": self.id, "group": self.group},
                         options=[
+                            {"label": "Show Correlation/Sensitivity/Volatility of Colored Feature Based on Inputs", "value": "show-sens-vol-corr", "disabled": True},
                             {"label": "Show Selected Input/Target Mixture", "value": "show-mixture"},
                             {"label": "Show Sampled Datapoints on Selected Input Segment", "value": "show-sampled-datapoints"},
                             {"label": "Optimize Anchor Point Order", "value": "optimize-order"},
@@ -770,6 +771,16 @@ def update_radviz(
 
     marker_dir = None
 
+    ft_arrows = None
+
+    if "show-sens-vol-corr" in bools:
+        isvc_entry = inpt_sens_vol_corr[colored_feature]
+
+        ft_arrows = {
+            ft: (isvc_entry[ft]["correlation"], isvc_entry[ft]["volatility"], isvc_entry[ft]["sensitivity"])
+            for ft in inpt_fts
+        }
+
     if inpt_mixture is not None and target_mixture is not None:
         marker_dir = {
             ft: target_mixture[ft] - inpt_mixture[ft]
@@ -780,6 +791,8 @@ def update_radviz(
         df, 
         inpt_fts,
         colored_feature = colored_feature,
+        feature_arrows = ft_arrows,
+        feature_arrows_color = "Sensitivity of Inputs on " + colored_feature if ft_arrows is not None else None,
         marker_pos = inpt_mixture if "show-mixture" in bools else None,
         marker_dir = marker_dir if "show-mixture" in bools else None, 
         marked_points = sample_indices if "show-sampled-datapoints" in bools else None,
@@ -814,6 +827,36 @@ def update_radviz_colored_feature_options(selected_features):
         {"label": ft, "value": ft}
         for ft in (selected_features or [])
     ]
+
+
+@callback(
+    Output({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "options"),
+    State({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "options"),
+    Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "value"),
+)
+def update_radviz_available_bools(bools, colored_feature):
+    show_sens_vol_corr_idx = -1
+    for i in range(len(bools)):
+        if bools[i]["value"] == "show-sens-vol-corr":
+            show_sens_vol_corr_idx = i
+            break
+
+    bools[show_sens_vol_corr_idx]["disabled"] = colored_feature is None
+
+    return bools
+
+
+@callback(
+    Output({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
+    State({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
+    Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "value"),
+)
+def enforce_radviz_bools_legality(bools, colored_feature):
+
+    if colored_feature is None and "show-sens-vol-corr" in bools:
+        bools.remove("show-sens-vol-corr")
+
+    return bools
 
 
 @callback(
