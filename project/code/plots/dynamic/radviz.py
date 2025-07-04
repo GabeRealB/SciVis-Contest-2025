@@ -637,6 +637,13 @@ class RadVizPanel(Panel):
                 id={"type": "radviz-config", "index": self.id, "group": self.group},
                 style={"display": "none"},
                 children = [
+                    html.Label("Colored Feature:"),
+                    dcc.Dropdown(
+                        id={"type": "radviz-colored-feature", "index": self.id, "group": self.group},
+                        options=state.get("colored-feature-options", []),
+                        value=state.get("colored-feature", None),
+                        clearable=True
+                    ),
                     html.Label("Dot Size:"),
                     dcc.Slider(
                         id={"type": "radviz-dotsize", "index": self.id, "group": self.group},
@@ -739,11 +746,22 @@ def update_input_radviz(df_indices, selected_fts, selected_mixture, selected_tar
     Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
     Input({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
     Input({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
+    Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-dotsize", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-dotopacity", "index": MATCH, "group": MATCH}, "value"),
 )
-def update_radviz(df_indices, inpt_mixture, target_mixture, sample_ids, sample_indices, bools, dotsize, dotopacity):
+def update_radviz(
+    df_indices, 
+    inpt_mixture, 
+    target_mixture, 
+    sample_ids, 
+    sample_indices,
+    colored_feature,
+    bools, 
+    dotsize, 
+    dotopacity
+):
     if not df_indices:
         return go.Figure() 
     
@@ -761,6 +779,7 @@ def update_radviz(df_indices, inpt_mixture, target_mixture, sample_ids, sample_i
     radviz = RadVizPlotly(
         df, 
         inpt_fts,
+        colored_feature = colored_feature,
         marker_pos = inpt_mixture if "show-mixture" in bools else None,
         marker_dir = marker_dir if "show-mixture" in bools else None, 
         marked_points = sample_indices if "show-sampled-datapoints" in bools else None,
@@ -787,17 +806,40 @@ def update_radviz_config_visibility(show_config):
 
 
 @callback(
+    Output({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "options"),
+    Input({"type": "selected-features", "group": MATCH}, "data"),
+)
+def update_radviz_colored_feature_options(selected_features):
+    return [
+        {"label": ft, "value": ft}
+        for ft in (selected_features or [])
+    ]
+
+
+@callback(
     Output({"type": "panel-state-radviz", "index": MATCH, "group": MATCH}, "data"),
     State({"type": "panel-state-radviz", "index": MATCH, "group": MATCH}, "data"),
     Input({"type": "radviz-show-config", "index": MATCH, "group": MATCH}, "value"),
+    Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "options"),
+    Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-dotsize", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-dotopacity", "index": MATCH, "group": MATCH}, "value"),
 )
-def persist_radviz(prev_state, show_config, bools, dotsize, dotopacity):
+def persist_radviz(
+    prev_state, 
+    show_config,
+    colored_feature_opt,
+    colored_feature,
+    bools, 
+    dotsize, 
+    dotopacity
+):
     state = dict(prev_state or {})
     
     state["show-config"] = show_config 
+    state["colored-feature-options"] = colored_feature_opt
+    state["colored-feature"] = colored_feature
     state["bools"] = bools 
     state["dotsize"] = dotsize
     state["dotopacity"] = dotopacity
