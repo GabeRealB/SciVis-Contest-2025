@@ -5,7 +5,7 @@ from plots.dynamic.dataset_filter import DatasetFilterPanel
 from plots.dynamic.dataset_info import DatasetInfoPanel
 from plots.dynamic.visualization import VisualizationPanel
 from plots.dynamic.column_selector import ColumnSelectorPanel
-from plots.dynamic.radviz import RadVizPanel, InputRadVizPanel
+from plots.dynamic.radviz import RadVizPanel
 from plots.dynamic.mixture_selector import InputMixtureSelectorPanel, TargetMixtureSelectorPanel
 from plots.dynamic.input_segment_feature_plots import InputSegmentFeaturePlotsPanel
 from plots.dynamic.feature_optimizer import FtOptimizeDatapointFilterPanel, FtOptimizeRadVizPanel, FtOptimizeFeaturePlotsPanel, FtOptimizeParallelCoordinatesPanel
@@ -23,7 +23,6 @@ class PanelSelector(Panel):
             'Reduced Data Visualization': VisualizationPanel,
             'Column Selector': ColumnSelectorPanel,
             'RadViz': RadVizPanel,
-            'Input Parameter Space RadViz': InputRadVizPanel,
             'Input Mixture Selector': InputMixtureSelectorPanel,
             'Target Mixture Selector': TargetMixtureSelectorPanel,
             'Features on Input Segment': InputSegmentFeaturePlotsPanel,
