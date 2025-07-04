@@ -8,7 +8,7 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.colors import sample_colorscale
 import dash
-from dash import html, dcc, callback, ctx, Input, Output, State, MATCH
+from dash import html, dcc, callback, ctx, Input, Output, State, MATCH, ALL
 from sklearn.preprocessing import minmax_scale
 
 import utils.utils as utils
@@ -357,6 +357,7 @@ class RadVizPlotly:
             go.Scatter(
                 x = projected["x"], 
                 y = projected["y"], 
+                text = ["df@" + str(idx) for idx in df.index.tolist()], 
                 mode = "markers", 
                 marker = {
                     "color": df[colored_feature] if colored_feature else "blue",
@@ -751,6 +752,33 @@ def update_radviz(
     )
 
     return radviz.fig
+
+
+@callback(
+    Output({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
+    State({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
+    State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "id"),
+    Input({"type": "radviz-graph", "index": ALL, "group": MATCH}, "selectedData")
+)
+def on_radviz_datapoint_selection(prev_sel_datapoint_indices, all_ids, all_selections):
+    triggered = -1
+    for i in range(len(all_ids)):
+        if all_ids[i]["index"] == ctx.triggered_id["index"]:
+            triggered = i
+            break
+
+    if triggered == -1:
+        return prev_sel_datapoint_indices
+
+    selection = all_selections[triggered]
+
+    if selection is None:
+        return None
+
+    all_points = selection["points"]
+    point_indices = [int(p["text"][3:]) for p in all_points if p["text"].startswith("df@")]
+
+    return point_indices 
 
 
 @callback(
