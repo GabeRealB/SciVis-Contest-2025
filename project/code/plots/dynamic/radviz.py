@@ -42,6 +42,8 @@ class RadVizPlotly:
         The size of the rendered RadViz points.
     dot_opacity : float
         The opacity of the rendered RadViz points. Useful to determine density of data-points at certain RadViz regions.
+    selected_indices : typing.List[int]
+        If not None, a list of indices (relative to df.index) of the datapoints that will be selected in the RadViz plot.
     marker_pos : dict[str, float]
         If not None, a dictionary with feature->value mapping that describes a marker point which will be drawn into the RadViz.
     marker_dir : dict[str, float]
@@ -69,6 +71,7 @@ class RadVizPlotly:
         corr_dist: bool = False,
         dot_size: int = 2,
         dot_opacity: float = 1.0,
+        selected_indices: List[int] = None,
         marker_pos: dict[str, float] = None, 
         marker_dir: dict[str, float] = None,
         marked_points: List[int] = None,
@@ -91,6 +94,7 @@ class RadVizPlotly:
         self.corr_dist              : bool                                         = corr_dist
         self.dot_size               : int                                          = dot_size
         self.dot_opacity            : float                                        = dot_opacity
+        self.selected_indices       : List[int]                                    = selected_indices
         self.marker_pos             : dict[str, float]                             = marker_pos
         self.marker_dir             : dict[str, float]                             = marker_dir
         self.marked_points          : List[int]                                    = marked_points
@@ -212,6 +216,12 @@ class RadVizPlotly:
             projected_marker = (projected_norm.iloc[-1, 0], projected_norm.iloc[-1, 1])
             df = df.iloc[:-1]
     
+        # translate global selected indices to local indices
+        selected_indices = None
+        if self.selected_indices is not None:
+            glob_to_loc_idx = {df.index.tolist()[i]: i for i in range(len(df))}
+            selected_indices = [glob_to_loc_idx[i] for i in self.selected_indices]
+
         fig = go.Figure()
         
         # draw unit circle
@@ -372,8 +382,10 @@ class RadVizPlotly:
                     "opacity": dot_opacity
                 },
                 hoverinfo = "skip",
-                showlegend = False
-            )
+                showlegend = False,
+                selectedpoints = selected_indices if selected_indices is not None else list(range(len(df))),
+                name="datapoints"
+            ),
         )
 
         # draw markers for marked points if needed
@@ -681,6 +693,7 @@ with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     Input({"type": "current-indices", "group": MATCH}, "data"),
     Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
     Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
+    Input({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
     Input({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
     Input({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
     Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "value"),
@@ -696,6 +709,7 @@ def update_radviz(
     df_indices, 
     inpt_mixture, 
     target_mixture, 
+    selected_indices,
     sample_ids, 
     sample_indices,
     colored_feature,
@@ -711,6 +725,19 @@ def update_radviz(
 
     if ctx.triggered_id["type"] == "radviz_title" and title_submit < 1 and title_unfocus < 1:
         return current_fig
+
+    if ctx.triggered_id["type"] == "selected-datapoint-indices" and current_fig is not None:
+        datapoints = -1
+        for i in range(len(current_fig["data"])):
+            if "name" in current_fig["data"][i] and current_fig["data"][i]["name"] == "datapoints":
+                datapoints = i
+        dp_trace = current_fig["data"][datapoints]
+        sel_loc = dp_trace["selectedpoints"]
+        point_indices = dp_trace["text"]
+        sel_glob = [int(point_indices[loc_idx][3:]) for loc_idx in sel_loc]
+        
+        if set(sel_glob) == set(selected_indices):
+            return current_fig
     
     df = original_dataframe.iloc[df_indices]
     inpt_fts = utils.get_categories(df)["Inputs"]
@@ -739,6 +766,7 @@ def update_radviz(
         colored_feature = colored_feature,
         feature_arrows = ft_arrows,
         feature_arrows_color = "Sensitivity of Inputs on " + colored_feature if ft_arrows is not None else None,
+        selected_indices = selected_indices,
         marker_pos = inpt_mixture if "show-mixture" in bools else None,
         marker_dir = marker_dir if "show-mixture" in bools else None, 
         marked_points = sample_indices if "show-sampled-datapoints" in bools else None,
