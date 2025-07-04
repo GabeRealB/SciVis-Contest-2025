@@ -8,7 +8,7 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.colors import sample_colorscale
 import dash
-from dash import html, dcc, callback, Input, Output, State, MATCH
+from dash import html, dcc, callback, ctx, Input, Output, State, MATCH
 from sklearn.preprocessing import minmax_scale
 
 import utils.utils as utils
@@ -616,6 +616,15 @@ class RadVizPanel(Panel):
                 id={"type": "radviz-config", "index": self.id, "group": self.group},
                 style={"display": "none"},
                 children = [
+                    html.Div([
+                        dcc.Input(
+                            id={"type": "radviz-title", "index": self.id, "group": self.group},
+                            type="text",
+                            placeholder="Enter a Title and Press Enter...",
+                            value=state.get("title", None),
+                            style={"width": "100%"}
+                        ),
+                    ]),
                     html.Label("Colored Feature:"),
                     dcc.Dropdown(
                         id={"type": "radviz-colored-feature", "index": self.id, "group": self.group},
@@ -667,6 +676,7 @@ with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     inpt_sens_vol_corr = json.load(json_file)
 @callback(
     Output({"type": "radviz-graph", "index": MATCH, "group": MATCH}, "figure"),
+    State({"type": "radviz-graph", "index": MATCH, "group": MATCH}, "figure"),
     Input({"type": "current-indices", "group": MATCH}, "data"),
     Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
     Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
@@ -676,8 +686,12 @@ with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     Input({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-dotsize", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-dotopacity", "index": MATCH, "group": MATCH}, "value"),
+    State({"type": "radviz-title", "index": MATCH, "group": MATCH}, "value"),
+    Input({"type": "radviz-title", "index": MATCH, "group": MATCH}, "n_submit"),
+    Input({"type": "radviz-title", "index": MATCH, "group": MATCH}, "n_blur"),
 )
 def update_radviz(
+    current_fig,
     df_indices, 
     inpt_mixture, 
     target_mixture, 
@@ -686,10 +700,16 @@ def update_radviz(
     colored_feature,
     bools, 
     dotsize, 
-    dotopacity
+    dotopacity,
+    title,
+    title_submit,
+    title_unfocus
 ):
     if not df_indices:
-        return go.Figure() 
+        return go.Figure()
+
+    if ctx.triggered_id["type"] == "radviz_title" and title_submit < 1 and title_unfocus < 1:
+        return current_fig
     
     df = original_dataframe.iloc[df_indices]
     inpt_fts = utils.get_categories(df)["Inputs"]
@@ -726,6 +746,7 @@ def update_radviz(
         corr_dist = "corr-dist" in bools,
         dot_size = dotsize,
         dot_opacity = dotopacity,
+        title = title,
         limits = "percentage"
     )
 
@@ -793,6 +814,9 @@ def enforce_radviz_bools_legality(bools, colored_feature):
     Input({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-dotsize", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-dotopacity", "index": MATCH, "group": MATCH}, "value"),
+    State({"type": "radviz-title", "index": MATCH, "group": MATCH}, "value"),
+    Input({"type": "radviz-title", "index": MATCH, "group": MATCH}, "n_submit"),
+    Input({"type": "radviz-title", "index": MATCH, "group": MATCH}, "n_blur"),
 )
 def persist_radviz(
     prev_state, 
@@ -801,8 +825,14 @@ def persist_radviz(
     colored_feature,
     bools, 
     dotsize, 
-    dotopacity
+    dotopacity,
+    title,
+    title_submit,
+    title_unfocus
 ):
+    if ctx.triggered_id["type"] == "radviz_title" and title_submit < 1 and title_unfocus < 1:
+        return prev_state
+    
     state = dict(prev_state or {})
     
     state["show-config"] = show_config 
@@ -811,5 +841,6 @@ def persist_radviz(
     state["bools"] = bools 
     state["dotsize"] = dotsize
     state["dotopacity"] = dotopacity
+    state["title"] = title
     
     return state
