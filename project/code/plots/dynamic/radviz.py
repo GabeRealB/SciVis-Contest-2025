@@ -736,9 +736,9 @@ def update_radviz(
         point_indices = dp_trace["text"]
         sel_glob = [int(point_indices[loc_idx][3:]) for loc_idx in sel_loc] if sel_loc is not None else None
         
-        if sel_glob is None and selected_indices is None:
+        if (sel_glob is None and selected_indices is not None) or (sel_glob is not None and selected_indices is None):
             pass
-        elif (sel_glob is None and selected_indices is not None) or (sel_glob is not None and selected_indices is None) or (set(sel_glob) == set(selected_indices)):
+        elif (sel_glob is None and selected_indices is None) or (set(sel_glob) == set(selected_indices)):
             return current_fig
     
     df = original_dataframe.iloc[df_indices]
