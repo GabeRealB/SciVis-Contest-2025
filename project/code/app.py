@@ -160,23 +160,42 @@ def delete_panel(n_clicks_list, current_panels):
 
 # Callback to add new panel
 @app.callback(
-    [Output({'type':'panels-store'}, 'data'),
-     Output('panel-selector', 'value')],  # Add output for the dropdown
-    Input('panel-selector', 'value'),
+    [Output({'type':'panels-store'}, 'data')]
+    + [Output(f'panel-selector-{cat}', 'value') for cat in ['input', 'graphs', 'feature-optimizer']],
+    [Input(f'panel-selector-{cat}', 'value') for cat in ['input', 'graphs', 'feature-optimizer']],
     State({'type':'panels-store'}, 'data'),
     prevent_initial_call=True
 )
-def add_panel(selected_panel, current_panels):
-    if not selected_panel:
-        return no_update, no_update
-    
+def add_panel(input_value, graphs_value, feature_optimizer_value, current_panels):
+    from dash import ctx
+    # Finde, welcher Dropdown benutzt wurde
+    triggered = ctx.triggered_id
+    if triggered is None:
+        return [no_update, no_update, no_update, no_update]
+
+    # Mapping von Dropdown-ID zu Kategorie
+    id_to_category = {
+        'panel-selector-input': 'Input',
+        'panel-selector-graphs': 'Graphs',
+        'panel-selector-feature-optimizer': 'Feature Optimizer'
+    }
+    # Finde die Kategorie und den Panelnamen
+    selected_panel = None
+    selected_category = None
+    for value, cat in zip([input_value, graphs_value, feature_optimizer_value], ['Input', 'Graphs', 'Feature Optimizer']):
+        if value:
+            selected_panel = value
+            selected_category = cat
+            break
+    if not selected_panel or not selected_category:
+        return [no_update, no_update, no_update, no_update]
+
     if not current_panels:
         current_panels = []
-    
-    panel_class = panel_selector.available_panels[selected_panel]
+
+    panel_class = panel_selector.available_panels[selected_category][selected_panel]
     new_panel = panel_class(group='default')
-    
-    # Create panel data object
+
     panel_data = {
         'type': selected_panel,
         'panel_type': getattr(new_panel, 'panel_type', None),
@@ -184,48 +203,38 @@ def add_panel(selected_panel, current_panels):
         'width': new_panel.width,
         'group': getattr(new_panel, "group", 'default')
     }
-    print("Created new panel", panel_data)
-    # Store panel object in dictionary
     panel_objects[new_panel.id] = new_panel
-    
-    # Optimize panel placement
+
+    # Optimize panel placement (wie vorher)
     if new_panel.width == 1 and current_panels:
-        # Find a suitable position for the width-1 panel
         insert_index = None
         current_row_width = 0
-        
         for i, panel in enumerate(current_panels):
             panel_width = panel['width']
-            
-            # If we're at the start of a new row
             if current_row_width == 0:
-                # If this panel is width-1, we can potentially place our new panel after it
                 if panel_width == 1:
-                    # Check the next panel (if it exists)
                     if i + 1 < len(current_panels) and current_panels[i + 1]['width'] == 2:
-                        # We found a width-1 panel followed by a width-2 panel
                         insert_index = i + 1
                         break
                 current_row_width = panel_width
             else:
-                # If we're in the middle of a row
                 if current_row_width + panel_width > 2:
-                    # Start a new row
                     current_row_width = panel_width
                 else:
                     current_row_width += panel_width
-        
         if insert_index is not None:
-            # Insert the new panel at the found position
             current_panels.insert(insert_index, panel_data)
         else:
-            # If no suitable position found, append at the end
             current_panels.append(panel_data)
     else:
-        # For width-2 panels or empty layout, just append
         current_panels.append(panel_data)
-    print("new curren_panels length", len(current_panels))
-    return current_panels, selected_panel  # Return selected_panel to keep the dropdoen!
+
+    # Setze nur den Wert des benutzten Dropdowns zurück
+    reset_values = [no_update, no_update, no_update]
+    idx = ['Input', 'Graphs', 'Feature Optimizer'].index(selected_category)
+    reset_values[idx] = None
+
+    return [current_panels] + reset_values
 
 # Callback to render panels
 @app.callback(
