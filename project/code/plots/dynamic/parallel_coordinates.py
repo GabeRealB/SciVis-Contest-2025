@@ -3,6 +3,10 @@ from typing import List
 import pandas as pd
 import plotly.graph_objects as go
 import plotly.express as px
+from dash import html, dcc, callback, Input, Output, State, MATCH
+
+from utils.cfg import original_dataframe
+from plots.dynamic.framework import Panel
 
 
 
@@ -64,3 +68,89 @@ class ParallelCoordinatesPlotly:
         )
 
         self.fig.update_coloraxes(showscale=self.show_colormap)
+
+
+class ParallelCoordinatesPanel(Panel):
+    panel_type="parallel_coordinates"
+
+    def __init__(self, id=None, group="default"):
+        super().__init__(title="Parallel Coordinates", id=id, group=group, width=1)
+
+    
+    def get_layout(self, state=None) -> html.Div:
+        state = state or {}
+
+        base_layout = super().get_layout()
+        content_div = base_layout.children[2]
+        content_div.children = html.Div([
+            dcc.Store(id={'type': 'panel-state-parallel_coordinates', 'index': self.id, 'group': self.group}),
+                    
+            html.Label("Colored Feature:"),
+            dcc.Dropdown(
+                id={"type": "parallel_coordinates-colored-feature", "index": self.id, "group": self.group},
+                options=state.get("colored-feature-options", []),
+                value=state.get("colored-feature", None),
+                clearable=True
+            ),
+
+            dcc.Graph(
+                id={"type": "parallel_coordinates-graph", "index": self.id, "group": self.group},
+                style={"width": "100%", "height": "80vh"}
+            )
+        ])
+        return base_layout
+
+
+@callback(
+    Output({"type": "parallel_coordinates-graph", "index": MATCH, "group": MATCH}, "figure"),
+    Input({"type": "current-indices", "group": MATCH}, "data"),
+    Input({"type": "current-columns", "group": MATCH}, "data"),
+    Input({"type": "parallel_coordinates-colored-feature", "index": MATCH, "group": MATCH}, "value"),
+)
+def update_parallel_coordinates(
+    df_indices,
+    features,
+    colored_feature,
+):
+    if not df_indices:
+        return go.Figure()
+    
+    df = original_dataframe.iloc[df_indices]
+
+    pc = ParallelCoordinatesPlotly(
+        df,
+        features,
+        color = colored_feature,
+    )
+
+    return pc.fig
+
+
+@callback(
+    Output({"type": "parallel_coordinates-colored-feature", "index": MATCH, "group": MATCH}, "options"),
+    Input({"type": "current-columns", "group": MATCH}, "data"),
+)
+def update_parallel_coordinates_colored_feature_options(selected_features):
+    return [
+        {"label": ft, "value": ft}
+        for ft in (selected_features or [])
+    ]
+
+
+@callback(
+    Output({"type": "panel-state-parallel_coordinates", "index": MATCH, "group": MATCH}, "data"),
+    State({"type": "panel-state-parallel_coordinates", "index": MATCH, "group": MATCH}, "data"),
+    Input({"type": "parallel_coordinates-colored-feature", "index": MATCH, "group": MATCH}, "options"),
+    Input({"type": "parallel_coordinates-colored-feature", "index": MATCH, "group": MATCH}, "value"),
+)
+def persist_parallel_coordinates(
+    prev_state, 
+    colored_feature_opt,
+    colored_feature,
+):
+    state = dict(prev_state or {})
+    
+    state["colored-feature-options"] = colored_feature_opt
+    state["colored-feature"] = colored_feature
+    
+    return state
