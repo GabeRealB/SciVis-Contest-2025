@@ -788,19 +788,29 @@ def update_radviz(
     Output({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
     State({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
     State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "id"),
+    State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "figure"),
     Input({"type": "radviz-graph", "index": ALL, "group": MATCH}, "selectedData")
 )
-def on_radviz_datapoint_selection(prev_sel_datapoint_indices, all_ids, all_selections):
+def on_radviz_datapoint_selection(prev_sel_datapoint_indices, all_ids, all_figures, all_selections):
+    print("\non_radviz_datapoint_selection:")
+    print(f"all_ids={all_ids}")
     triggered = -1
     for i in range(len(all_ids)):
         if all_ids[i]["index"] == ctx.triggered_id["index"]:
             triggered = i
             break
+    print(f"triggered={triggered}")
 
     if triggered == -1:
+        print("returning prev_sel_datapoint_indices")
         return prev_sel_datapoint_indices
 
+    figure = all_figures[triggered]
     selection = all_selections[triggered]
+
+    if figure is None:
+        print("figure is None: returning prev_sel_datapoint_indices")
+        return prev_sel_datapoint_indices
 
     if selection is None:
         return None
@@ -808,6 +818,7 @@ def on_radviz_datapoint_selection(prev_sel_datapoint_indices, all_ids, all_selec
     all_points = selection["points"]
     point_indices = [int(p["text"][3:]) for p in all_points if p["text"].startswith("df@")]
 
+    print("\n")
     return point_indices 
 
 
