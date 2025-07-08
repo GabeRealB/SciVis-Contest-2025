@@ -9,7 +9,7 @@ class ColumnSelectorPanel(Panel):
 
     def get_layout(self,state=None):
         base_layout = super().get_layout()
-        content_div = base_layout.children[1]
+        content_div = base_layout.children[2]
         content_div.children = html.Div([
             html.Label('Select Columns:'),
             dcc.Dropdown(

@@ -19,7 +19,7 @@ class VisualizationPanel(Panel):
 
     def get_layout(self,state=None):
         base_layout = super().get_layout()
-        content_div = base_layout.children[1]  # Get the content div
+        content_div = base_layout.children[2]  # Get the content div
         content_div.children = self.create_reduced_data_component(state)
         return base_layout
 
@@ -227,16 +227,11 @@ def get_cluster_members(selected_indices, selected_algorithm, cluster_size):
     Returns:
         list: List of indices of all points that belong to the selected clusters
     """ 
-    try:
-        cluster_dict = all_clusterdicts[selected_algorithm][str(cluster_size)]
-        all_members = []
-        for idx in selected_indices:
-            cluster_ids = [cid for cid, members in cluster_dict.items() if idx in members]
-            for cid in cluster_ids:
-                all_members.extend(cluster_dict[cid])
-        return list(set(all_members))
-    except (KeyError, NameError):
-        # Fallback if cluster data is not available
-        print(f"Warning: Could not find cluster data for {selected_algorithm}/{cluster_size}")
-        return []
-         
+
+    cluster_dict = all_dicts[selected_algorithm][str(cluster_size)]
+    all_members = []
+    for idx in selected_indices:
+        cluster_ids = [cid for cid, members in cluster_dict.items() if idx in members]
+        for cid in cluster_ids:
+            all_members.extend(cluster_dict[cid])
+    return list(set(all_members))

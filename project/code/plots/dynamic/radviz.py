@@ -319,7 +319,11 @@ class RadVizPlotly:
                         cmax=colorbar_max,
                         size=0.1,
                         colorbar=dict(
-                            title=self.feature_arrows_color,
+                            x=1.3,
+                            title=dict(
+                                text = self.feature_arrows_color,
+                                side = "right"
+                            ),
                         ),
                         showscale=True,
                     ),
@@ -358,7 +362,10 @@ class RadVizPlotly:
                     "color": df[colored_feature] if colored_feature else "blue",
                     "colorscale": "Viridis",
                     "colorbar": {
-                        "title": colored_feature
+                        "title": dict(
+                            text=colored_feature,
+                            side="right" if colored_feature else None
+                        )
                     },
                     "size": dot_size,
                     "opacity": dot_opacity
@@ -593,7 +600,7 @@ class InputRadVizPanel(Panel):
         state = state or {}
 
         base_layout = super().get_layout()
-        content_div = base_layout.children[1]
+        content_div = base_layout.children[2]
         content_div.children = html.Div([
             dcc.Graph(
                 id={"type": "radviz-graph", "index": self.id, "group": self.group},
