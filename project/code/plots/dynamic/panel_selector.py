@@ -16,35 +16,51 @@ class PanelSelector(Panel):
         """Ein Panel zum Auswählen und Hinzufügen von anderen Panels."""
         super().__init__(title="Panel Selector")
         self.available_panels = {
-            'Dataset Selector': DatasetSelectorPanel,
-            'Correlation Matrix': CorrelationPanel,
-            'Dataset Filter': DatasetFilterPanel,
-            'Dataset Info': DatasetInfoPanel,
-            'Reduced Data Visualization': VisualizationPanel,
-            'Column Selector': ColumnSelectorPanel,
-            'Input Parameter Space RadViz': InputRadVizPanel,
-            'Input Mixture Selector': InputMixtureSelectorPanel,
-            'Target Mixture Selector': TargetMixtureSelectorPanel,
-            'Features on Input Segment': InputSegmentFeaturePlotsPanel,
-            'Feature Optimizer: Datapoint Filter': FtOptimizeDatapointFilterPanel,
-            'Feature Optimizer: RadViz': FtOptimizeRadVizPanel,
-            'Feature Optimizer: Feature Behavior': FtOptimizeFeaturePlotsPanel,
-            'Feature Optimizer: Parallel Coordinates': FtOptimizeParallelCoordinatesPanel
+            'Input': {
+                'Dataset Selector': DatasetSelectorPanel,
+                'Dataset Filter': DatasetFilterPanel,
+                'Dataset Info': DatasetInfoPanel,
+                'Column Selector': ColumnSelectorPanel,
+                'Input Parameter Space RadViz': InputRadVizPanel,
+                'Input Mixture Selector': InputMixtureSelectorPanel,
+                'Target Mixture Selector': TargetMixtureSelectorPanel,
+            },
+            'Graphs': {
+                'Correlation Matrix': CorrelationPanel,
+                'Reduced Data Visualization': VisualizationPanel,
+                'Features on Input Segment': InputSegmentFeaturePlotsPanel,
+            },
+            'Feature Optimizer': {
+                'Datapoint Filter': FtOptimizeDatapointFilterPanel,
+                'RadViz': FtOptimizeRadVizPanel,
+                'Feature Behavior': FtOptimizeFeaturePlotsPanel,
+                'Parallel Coordinates': FtOptimizeParallelCoordinatesPanel
+            }
         }
         
     def get_layout(self):
         base_layout = super().get_layout()
         content_div = base_layout.children[1]  # Get the content div
-        
-        content_div.children = html.Div([
-            dcc.Dropdown(
-                id='panel-selector',
-                options=[
-                    {'label': name, 'value': name}
-                    for name in self.available_panels.keys()
-                ],
-                placeholder="Wähle einen Panel-Typ",
-                style={'width': '300px'}
+
+        dropdowns = []
+        for category, panels in self.available_panels.items():
+            dropdowns.append(
+                html.Div([
+                    html.Label(category, style={'fontWeight': 'bold'}),
+                    dcc.Dropdown(
+                        id=f'panel-selector-{category.lower().replace(" ", "-")}',
+                        options=[
+                            {'label': name, 'value': name}
+                            for name in panels.keys()
+                        ],
+                        placeholder=f"Wähle einen {category} Panel-Typ",
+                        style={'width': '300px'}
+                    )
+                ], style={'marginRight': '20px'})
             )
-        ], style={'position': 'relative', 'zIndex': '9999'})
+
+        content_div.children = html.Div(
+            dropdowns,
+            style={'position': 'relative', 'zIndex': '9999', 'display': 'flex', 'gap': '20px'}
+        )
         return base_layout
