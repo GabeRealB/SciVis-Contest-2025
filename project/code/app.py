@@ -1,3 +1,4 @@
+import warnings
 import dash
 from dash import html, dcc, Input, Output, State, no_update, ctx, ALL, MATCH
 from plots.dynamic.panel_selector import PanelSelector
@@ -8,6 +9,7 @@ import os
 from utils.cfg import data,original_dataframe,DATA_DIR
 from utils.utils import create_dictionaries,load_computed_columns
 import numpy as np 
+warnings.filterwarnings("ignore")
 # Initialize the Dash app and load global data
 app = dash.Dash(__name__, prevent_initial_callbacks=True, suppress_callback_exceptions=True)
 all_clusterdicts, row_masks=create_dictionaries(original_dataframe,DATA_DIR) 
