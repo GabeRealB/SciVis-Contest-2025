@@ -228,7 +228,7 @@ def get_cluster_members(selected_indices, selected_algorithm, cluster_size):
         list: List of indices of all points that belong to the selected clusters
     """ 
 
-    cluster_dict = all_dicts[selected_algorithm][str(cluster_size)]
+    cluster_dict = all_clusterdicts[selected_algorithm][str(cluster_size)]
     all_members = []
     for idx in selected_indices:
         cluster_ids = [cid for cid, members in cluster_dict.items() if idx in members]
