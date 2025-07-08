@@ -111,7 +111,7 @@ def update_column_selection(values_list):
     Input({'type': 'column-selection', 'group': MATCH}, 'data')
 ) 
 def update_current_indices(selected_algorithm, cluster_size, filter_dict, column_selection):
-    print("[DB] update current INDICES",filter_dict)
+    #print("[DB] update current INDICES",filter_dict)
     
     if not selected_algorithm or not cluster_size:
         return None, None
@@ -128,15 +128,15 @@ def update_current_indices(selected_algorithm, cluster_size, filter_dict, column
             return None, None
 
     filter_mask = filter_mask_for_df(original_dataframe, filter_dict or {})
-    print("cluster_mask shape:", cluster_mask.shape)
-    print("filter_mask shape:", filter_mask.shape)
+    #print("cluster_mask shape:", cluster_mask.shape)
+    #print("filter_mask shape:", filter_mask.shape)
     
     if len(cluster_mask) != len(filter_mask):
         raise ValueError("Incompatible mask lengths! Check your logic.")
     combined_mask = cluster_mask & filter_mask
-    print("masksum",np.sum(combined_mask))
+    #print("masksum",np.sum(combined_mask))
     indices = np.where(combined_mask)[0].tolist()
-    print("[DB] #indices", len(indices), column_selection)
+    #print("[DB] #indices", len(indices), column_selection)
     return indices, column_selection
 
 # Callback for delete button
@@ -185,7 +185,7 @@ def add_panel(selected_panel, current_panels):
         'width': new_panel.width,
         'group': getattr(new_panel, "group", 'default')
     }
-    print("Created new panel", panel_data)
+    #print("Created new panel", panel_data)
     # Store panel object in dictionary
     panel_objects[new_panel.id] = new_panel
     
@@ -225,7 +225,7 @@ def add_panel(selected_panel, current_panels):
     else:
         # For width-2 panels or empty layout, just append
         current_panels.append(panel_data)
-    print("new curren_panels length", len(current_panels))
+    #print("new curren_panels length", len(current_panels))
     return current_panels, selected_panel  # Return selected_panel to keep the dropdoen!
 
 # Callback to render panels
@@ -249,10 +249,10 @@ def render_panels(panels_data, registry):
             key = f"{panel_id}::{panel_group}"
             panel_reg = registry.get(key, {})
             state = panel_reg.get(panel_type, {})   # <--- CORRECT: get just the namespaced sub-state
-        print(f"[RENDER] id={panel_id} group={panel_group} panel_type={panel_type} state={state}")
+        #print(f"[RENDER] id={panel_id} group={panel_group} panel_type={panel_type} state={state}")
         rendered_panels.append(panel.get_layout(state=state))
-        print("[PANEL LAYOUT] state passed to correlation panel:", state)
-    print(f"Returning {len(rendered_panels)} panels")
+        #print("[PANEL LAYOUT] state passed to correlation panel:", state)
+    #print(f"Returning {len(rendered_panels)} panels")
     return rendered_panels
          
 # ----------------- PERSISTANCE ---------------------   
@@ -342,7 +342,7 @@ def update_panel_registry(
                 registry[key] = {}
             registry[key]['radviz'] = state  # panel_type "radviz"
 
-    print(f"[REGISTRY] {json.dumps(registry, indent=2)}")  # Debug print for registry state
+    #print(f"[REGISTRY] {json.dumps(registry, indent=2)}")  # Debug print for registry state
     return registry
 @app.callback(
     Output({'type': 'panel-state-dataset', 'index': MATCH, 'group': MATCH}, 'data'),

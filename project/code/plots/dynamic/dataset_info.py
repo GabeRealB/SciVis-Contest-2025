@@ -38,7 +38,7 @@ class DatasetInfoPanel(Panel):
     Input({'type': 'current-columns', 'group': MATCH}, 'data')
 )
 def update_info_panel(indices, selected_indices, selected_columns):
-    print("dataset info update")
+    #print("dataset info update")
     selection_info = f"Datapoint Selection: {selected_indices}"
     if not indices:
         return "Rows: -", "Columns: -", selection_info
