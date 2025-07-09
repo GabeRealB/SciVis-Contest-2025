@@ -50,9 +50,9 @@ def update_cluster_size_dropdown(selected_algorithm, prev_cluster_size):
 
 @callback(
     Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value', allow_duplicate=True),
-    [Input({'type': 'next-cluster-size-button', 'index': MATCH, 'group': MATCH}, 'n_clicks')],
-    [State('algorithm-dropdown', 'value'),
-     State({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value')],
+    Input({'type': 'next-cluster-size-button', 'group': MATCH}, 'n_clicks'),
+    State({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
+    State({'type': 'selected-cluster-size', 'group': MATCH}, 'data'),
     prevent_initial_call=True
 )
 def update_to_next_cluster_size(n_clicks, selected_algorithm, current_size):
@@ -162,7 +162,7 @@ class DatasetSelectorPanel(Panel):
             html.Div([
                 html.Button(
                     'Next Larger Cluster Size',
-                    id={'type': 'next-cluster-size-button', 'index': self.id, 'group': self.group},
+                    id={'type': 'next-cluster-size-button', 'group': self.group},
                     n_clicks=state.get('next-cluster-size-button', 0),  # <--- persist n_clicks if desired
                     style={
                         'marginTop': '10px',
