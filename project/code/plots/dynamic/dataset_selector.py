@@ -135,7 +135,6 @@ class DatasetSelectorPanel(Panel):
         label_style = {'marginLeft': '0px', 'display': 'block'}
 
         return html.Div([
-            html.Label("Dataset:", style=label_style),
             html.Div([
                 dcc.Store(id={'type': 'panel-state-dataset', 'index': self.id, 'group': self.group}),
                 html.Div([
@@ -156,29 +155,15 @@ class DatasetSelectorPanel(Panel):
                         placeholder='Select number of clusters...',
                         style=dropdown_style,
                         value=state.get('cluster-size-dropdown', None)  # <--- persist value
-                    )
-                ], style={'flex': 1})
-            ], style={'display': 'flex', 'alignItems': 'center', 'margin': '20px 0 0 0', 'gap': '20px', 'width': '100%'}),
-            html.Div([
-                html.Button(
+                    ),
+                    html.Button(
                     'Next Larger Cluster Size',
                     id={'type': 'next-cluster-size-button', 'group': self.group},
                     n_clicks=state.get('next-cluster-size-button', 0),  # <--- persist n_clicks if desired
-                    style={
-                        'marginTop': '10px',
-                        'marginBottom': '10px',
-                        'padding': '10px 20px',
-                        'backgroundColor': '#4CAF50',
-                        'color': 'white',
-                        'border': 'none',
-                        'borderRadius': '4px',
-                        'cursor': 'pointer',
-                        'textAlign': 'left',
-                        'display': 'block'
-                    }
+                    className='plain-button'
                 )
-            ], style={'textAlign': 'left', 'width': '100%'}),
-            html.Label("Features:", style=label_style),
+                ], style={'flex': 1})
+            ], style={'display': 'flex', 'alignItems': 'top', 'margin': '20px 0 0 0', 'gap': '20px', 'width': '100%'}),
             html.Div([
                 html.Div([
                     html.Label('Select Category:', style=label_style),

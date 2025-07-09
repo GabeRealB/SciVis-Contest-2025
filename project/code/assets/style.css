@@ -45,4 +45,37 @@ input,
 select,
 textarea {
     font-family: Arial, sans-serif !important;
+}
+
+.plain-button {
+    margin-top: 3px;
+    padding: 0;
+    background-color: transparent;
+    color: #007AFF;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    display: block;
+    transition: color 0.1s, background-color 0.1s;
+}
+
+.plain-button:active {
+    color: #005bb5;
+} 
+
+.primary-button {
+    margin-top: 3px;
+    padding: 10px;
+    background-color: #007AFF;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    text-align: left;
+    display: block;
+    transition: color 0.1s, background-color 0.1s;
+}
+
+.primary-button:active {
+    background-color: #005bb5;
 } 

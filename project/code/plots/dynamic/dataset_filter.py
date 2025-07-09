@@ -13,66 +13,56 @@ class DatasetFilterPanel(Panel):
         content_div = base_layout.children[2]  # Get the content div
         
         # Create the initial filter row
-        filter_rows = html.Div([
+        filter_row = html.Div([
+            dcc.Dropdown(
+                id={'type': 'filter-attribute', 'index': 0},
+                options=get_attribute_options(original_dataframe),
+                placeholder="Attribut auswählen",
+                style={'width': '200px', 'marginRight': '10px'}
+            ),
             html.Div([
-                dcc.Dropdown(
-                    id={'type': 'filter-attribute', 'index': 0},
-                    options=get_attribute_options(original_dataframe),
-                    placeholder="Attribut auswählen",
-                    style={'width': '200px', 'marginRight': '10px'}
-                ),
-                html.Div([
-                    dcc.RangeSlider(
-                        id={'type': 'filter-range', 'index': 0},
-                        min=0,
-                        max=100,
-                        step=1,
-                        value=[0, 100],
-                        marks={0: '0', 25: '25', 50: '50', 75: '75', 100: '100'},
-                        tooltip={"placement": "bottom", "always_visible": True}
-                    )
-                ], style={'width': '300px', 'marginRight': '10px'})
-            ], style={'display': 'flex', 'alignItems': 'center', 'marginBottom': '10px'})
-        ], id='filter-rows-container')
-        
+                dcc.RangeSlider(
+                    id={'type': 'filter-range', 'index': 0},
+                    min=0,
+                    max=100,
+                    step=1,
+                    value=[0, 100],
+                    marks={0: '0', 25: '25', 50: '50', 75: '75', 100: '100'},
+                    tooltip={"placement": "bottom", "always_visible": True}
+                )
+            ], style={'width': '300px', 'marginRight': '10px'})
+        ], style={'display': 'flex', 'alignItems': 'center', 'marginBottom': '10px'})
+
         # Add button to add more filters
         add_filter_button = html.Button(
             'Filter hinzufügen',
             id='add-filter-button',
-            style={
-                'padding': '8px 16px',
-                'backgroundColor': '#007bff',
-                'color': 'white',
-                'border': 'none',
-                'borderRadius': '5px',
-                'cursor': 'pointer',
-                'marginTop': '10px',
-                'marginRight': '10px'
-            }
+            className='plain-button'
         )
 
-        # Add apply button
+        # Container for filter rows and add button
+        filter_column = html.Div([
+            html.Div([filter_row], id='filter-rows-container'),
+            add_filter_button
+        ], style={'display': 'flex', 'flexDirection': 'column', 'gap': '0px'})
+
+        # Add apply button (bottom right)
         apply_button = html.Button(
             'Filter anwenden',
             id='apply-filter-button',
-            style={
-                'padding': '8px 16px',
-                'backgroundColor': '#28a745',
-                'color': 'white',
-                'border': 'none',
-                'borderRadius': '5px',
-                'cursor': 'pointer',
-                'marginTop': '10px'
-            }
+            className='primary-button'
         )
-        
+        apply_button_row = html.Div([
+            apply_button
+        ], style={'display': 'flex', 'justifyContent': 'flex-end', 'width': '100%'})
+
         content_div.children = html.Div([
-            filter_rows,
-            html.Div([add_filter_button, apply_button], style={'display': 'flex'}), 
-        ], style={})
+            dcc.Store(id={'type': 'panel-state-filter', 'index': self.id, 'group': self.group}),
+            filter_column,
+            apply_button_row
+        ], style={'display': 'flex', 'flexDirection': 'column', 'gap': '0px', 'height': '100%'})
         
         return base_layout
-
 
 # Callback to add new filter row
 @callback(
@@ -84,10 +74,11 @@ class DatasetFilterPanel(Panel):
 def add_filter_row(n_clicks, current_rows):
     if not n_clicks:
         return no_update
-    
+    # Defensive: current_rows could be a single dict if only one row
+    if isinstance(current_rows, dict):
+        current_rows = [current_rows]
     # Get the next index
     next_index = len(current_rows)
-    
     # Create new filter row
     new_row = html.Div([
         dcc.Dropdown(
@@ -108,10 +99,8 @@ def add_filter_row(n_clicks, current_rows):
             )
         ], style={'width': '300px', 'marginRight': '10px'})
     ], style={'display': 'flex', 'alignItems': 'center', 'marginBottom': '10px'})
-    
     # Add new row to existing rows
     current_rows.append(new_row)
-    
     return current_rows
 
 # Callback to collect filter values and store in current-filter
