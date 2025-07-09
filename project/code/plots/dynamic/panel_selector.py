@@ -4,6 +4,7 @@ from plots.dynamic.dataset_selector import DatasetSelectorPanel
 from plots.dynamic.dataset_filter import DatasetFilterPanel
 from plots.dynamic.dataset_info import DatasetInfoPanel
 from plots.dynamic.visualization import VisualizationPanel
+from plots.dynamic.metrics import MetricsPanel
 from plots.dynamic.column_selector import ColumnSelectorPanel
 from plots.dynamic.radviz import InputRadVizPanel
 from plots.dynamic.mixture_selector import InputMixtureSelectorPanel, TargetMixtureSelectorPanel
@@ -29,6 +30,7 @@ class PanelSelector(Panel):
                 'Correlation Matrix': CorrelationPanel,
                 'Reduced Data Visualization': VisualizationPanel,
                 'Features on Input Segment': InputSegmentFeaturePlotsPanel,
+                'Metrics & Coverage': MetricsPanel,
             },
             'Feature Optimizer': {
                 'Datapoint Filter': FtOptimizeDatapointFilterPanel,
@@ -53,7 +55,7 @@ class PanelSelector(Panel):
                             {'label': name, 'value': name}
                             for name in panels.keys()
                         ],
-                        placeholder=f"Wähle einen {category} Panel-Typ",
+                        placeholder=f"Choose a {category} Panel",
                         style={'width': '300px'}
                     )
                 ], style={'marginRight': '20px'})

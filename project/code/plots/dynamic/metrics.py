@@ -127,7 +127,6 @@ def create_metrics_component():
      Input({'type': 'selected-cluster-size', 'group': MATCH}, 'data')]
 )
 def update_metrics(selected_algorithm, selected_cluster_size):
-    print("MOIN MOIN MOIN MOIN MOIN MOIN METRICS", selected_algorithm, selected_cluster_size)
     """Update metrics display and coverage plot when dataset changes."""
     if not selected_algorithm or not selected_cluster_size:
         return html.Div('Please select a dataset'), go.Figure()
