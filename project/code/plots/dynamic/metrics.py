@@ -2,8 +2,9 @@ import numpy as np
 import json
 import os
 import plotly.graph_objects as go
-from dash import html, dcc, callback, Input, Output
+from dash import html, dcc, callback, Input, Output, MATCH, State, ALL
 from utils.cfg import data
+from plots.dynamic.framework import Panel
 
 def load_metrics(metrics_path):
     """
@@ -37,7 +38,7 @@ def create_metrics_display(metrics_data):
                 html.Tr([html.Td('Median Distance:'), html.Td(f"{metrics_data['median_min_distance']:.4f}")]),
                 html.Tr([html.Td('Maximum Distance:'), html.Td(f"{metrics_data['max_min_distance']:.4f}")]),
                 html.Tr([html.Td('Reconstruction Error:'), html.Td(f"{metrics_data['reconstruction_error']:.4f}")])
-            ], style={'margin': '20px'})
+            ])
         ])
     ])
 
@@ -98,7 +99,7 @@ def create_coverage_fig(metrics_data):
             ))
     
     fig.update_layout(
-        title='Coverage Distribution',
+        title='',
         xaxis_title='Distance',
         yaxis_title='Fraction of Points Covered',
         showlegend=False,
@@ -110,31 +111,23 @@ def create_coverage_fig(metrics_data):
 def create_metrics_component():
     """Create the metrics and coverage component."""
     return html.Div([
-        html.H2('Metrics and Coverage'),
         html.Div([
-            html.Div([
-                html.Div(id='metrics-display')
-            ], style={'width': '30%', 'display': 'inline-block', 'vertical-align': 'top'}),
-            html.Div([
-                html.H3('Coverage Distribution'),
-                dcc.Graph(id='coverage-plot')
-            ], style={'width': '70%', 'display': 'inline-block'})
-        ], style={'display': 'flex', 'flexDirection': 'row'})
-    ], style={
-        'margin': '20px',
-        'border': '1px solid #ccc',
-        'padding': '20px',
-        'border-radius': '8px',
-        'background-color': 'white'
-    })
+            html.Div(id={'type': 'metrics-display', 'group': 'default'})
+        ]),
+        html.Div([
+            html.H3('Coverage Distribution'),
+            dcc.Graph(id={'type': 'coverage-plot', 'group': 'default'})
+        ])
+    ], style={'display': 'flex', 'flexDirection': 'column'})
 
 @callback(
-    [Output('metrics-display', 'children'),
-     Output('coverage-plot', 'figure')],
-    [Input('selected-algorithm', 'data'),
-     Input('selected-cluster-size', 'data')]
+    [Output({'type': 'metrics-display', 'group': MATCH}, 'children'),
+     Output({'type': 'coverage-plot', 'group': MATCH}, 'figure')],
+    [Input({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
+     Input({'type': 'selected-cluster-size', 'group': MATCH}, 'data')]
 )
 def update_metrics(selected_algorithm, selected_cluster_size):
+    print("MOIN MOIN MOIN MOIN MOIN MOIN METRICS", selected_algorithm, selected_cluster_size)
     """Update metrics display and coverage plot when dataset changes."""
     if not selected_algorithm or not selected_cluster_size:
         return html.Div('Please select a dataset'), go.Figure()
@@ -154,3 +147,16 @@ def update_metrics(selected_algorithm, selected_cluster_size):
     except Exception as e:
         print(f"Error loading metrics: {e}")
         return html.Div('Error loading metrics'), go.Figure() 
+
+class MetricsPanel(Panel):
+    panel_type = "metrics"
+
+    def __init__(self, title: str = "Metrics & Coverage", id: str = None, width: int = 1, group: str = "default"):
+        super().__init__(title=title, id=id, width=width, group=group)
+
+    def get_layout(self, state=None):
+        base_layout = super().get_layout()
+        content_div = base_layout.children[2]  # Panel-Content-Div
+        # Nutze die bestehende Komponente für die Anzeige
+        content_div.children = create_metrics_component()
+        return base_layout 
