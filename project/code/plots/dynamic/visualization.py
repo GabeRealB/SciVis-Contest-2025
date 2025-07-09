@@ -16,7 +16,7 @@ current_selected_points = None
 
 class VisualizationPanel(Panel):
     def __init__(self, title: str = "Reduced Data Visualization", id: str = None, width: int = 2,group="default"):
-        super().__init__(title=title, id=id, width=width)
+        super().__init__(title=title, id=id, width=width, group=group)
 
     def get_layout(self,state=None):
         base_layout = super().get_layout()
@@ -61,10 +61,10 @@ class VisualizationPanel(Panel):
     [
         Input({'type': 'reduction-method', 'group': MATCH}, 'value'),
         Input({'type': 'colored-attribute', 'group': MATCH}, 'value'),
-        Input({"type":'reduced-data-plot', 'group': MATCH}, 'selectedData'),
+        Input({"type": 'reduced-data-plot', 'group': MATCH}, 'selectedData'),
         Input({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
-        Input({'type':'current-indices', 'group': MATCH}, 'data'),  # <-- Use indices from Store
-        Input({'type':'current-columns', 'group': MATCH}, 'data'),  # <-- Optionally, for added safety/filtering
+        Input({'type': 'current-indices', 'group': MATCH}, 'data'),
+        Input({'type': 'current-columns', 'group': MATCH}, 'data'),
     ],
     [State({"type":'reduced-data-plot', 'group': MATCH}, 'selectedData')]
 )
@@ -104,7 +104,7 @@ def update_reduced_data_visualization(
         # cluster members from already loaded cluster dict (like all_dicts), mapped to indices
         # This is application-specific:
         selected_dataset = os.path.join(selected_algorithm, str(get_next_cluster_size(selected_algorithm, None)))
-        cluster_members = get_cluster_members_server(selected_indices, selected_dataset)
+        cluster_members = get_cluster_members(selected_indices, selected_dataset)
         if cluster_members:
             # Passing filtered_df is ok if you have data for the indices
             # Otherwise, pass explicit indices and slice inside the function

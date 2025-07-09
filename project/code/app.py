@@ -16,8 +16,7 @@ all_clusterdicts, row_masks=create_dictionaries(original_dataframe,DATA_DIR)
 
 # Create panel selector instance
 panel_selector = PanelSelector()
-""" dataset_selector = DatasetSelectorPanel(group='default')
-dataset_info = DatasetInfoPanel(group='default') """
+
 dataframe_cache = {}
 
 # Dictionary to store panel objects
@@ -31,9 +30,6 @@ graph_container_style = {
     'border-radius': '8px',
     'background-color': 'white'
 }
-
-""" dcc.Store(id='selected-algorithm'),
-    dcc.Store(id='selected-cluster-size'),#for compat """
 
 # Layout of the app
 app.layout = html.Div([
@@ -338,7 +334,6 @@ def update_panel_registry(
                 registry[key] = {}
             registry[key]['target_mixture'] = state  # panel_type "target_mixture"
 
-    print(f"[REGISTRY] {json.dumps(registry, indent=2)}")  # Debug print for registry state
     return registry
 @app.callback(
     Output({'type': 'panel-state-dataset', 'index': MATCH, 'group': MATCH}, 'data'),
