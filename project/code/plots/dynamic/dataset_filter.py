@@ -35,7 +35,7 @@ class DatasetFilterPanel(Panel):
                     ),
                     html.Div([
                         dcc.Graph(
-                            id={'type': 'filter-hist', 'index': idx},
+                            id={'type': 'filter-hist', 'group': self.group, 'index': idx},
                             style={'width': '100%', 'height': '60px'},
                             config={'displayModeBar': False}
                         ),
@@ -56,7 +56,7 @@ class DatasetFilterPanel(Panel):
             html.Div(filter_rows, id={'type': 'filter-rows-container', 'group': self.group}),
             html.Button(
                 'Filter hinzufügen',
-                id='add-filter-button',
+                id={'type': 'add-filter-button', 'group': self.group},
                 className='plain-button'
             ),
             html.Div([
@@ -81,7 +81,7 @@ def update_dropdown_options(columns):
 # Callback to add new filter row
 @callback(
     Output({'type': 'filter-rows-container', 'group': MATCH}, 'children'),
-    Input('add-filter-button', 'n_clicks'),
+    Input({'type': 'add-filter-button', 'group': MATCH}, 'n_clicks'),
     State({'type': 'filter-rows-container', 'group': MATCH}, 'children'),
     State({'type': 'current-indices', 'group': MATCH}, 'data'),
     State({'type': 'current-columns', 'group': MATCH}, 'data'),
@@ -110,7 +110,7 @@ def add_filter_row(n_clicks, current_rows, indices, columns):
         ),
         html.Div([
             dcc.Graph(
-                id={'type': 'filter-hist', 'index': next_index},
+                id={'type': 'filter-hist', 'group': 'default', 'index': next_index},
                 style={'width': '100%', 'height': '60px'},
                 config={'displayModeBar': False}
             ),

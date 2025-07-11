@@ -41,8 +41,9 @@ class DatasetInfoPanel(Panel):
 def update_info_panel(indices, selected_columns):
     print("dataset info update", selected_columns, indices)
     if not indices or None in indices:
-        return "-", "-"
-    df = original_dataframe.iloc[indices]
+        df = original_dataframe
+    else:
+        df = original_dataframe.iloc[indices]
     if selected_columns:
         df = df[[col for col in selected_columns if col in df.columns]]
     return str(df.shape[0]), str(df.shape[1])
