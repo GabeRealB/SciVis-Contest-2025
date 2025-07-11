@@ -20,13 +20,13 @@ class PanelSelector(Panel):
             'Input': {
                 'Dataset Selector': DatasetSelectorPanel,
                 'Dataset Filter': DatasetFilterPanel,
-                'Dataset Info': DatasetInfoPanel,
                 'Column Selector': ColumnSelectorPanel,
                 'Input Parameter Space RadViz': InputRadVizPanel,
                 'Input Mixture Selector': InputMixtureSelectorPanel,
                 'Target Mixture Selector': TargetMixtureSelectorPanel,
             },
             'Graphs': {
+                'Dataset Info': DatasetInfoPanel,
                 'Correlation Matrix': CorrelationPanel,
                 'Reduced Data Visualization': VisualizationPanel,
                 'Features on Input Segment': InputSegmentFeaturePlotsPanel,

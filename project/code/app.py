@@ -5,14 +5,11 @@ from plots.dynamic.dataset_selector import DatasetSelectorPanel
 from plots.dynamic.dataset_info import DatasetInfoPanel
 import pandas as pd
 import os
-from utils.cfg import data,original_dataframe,DATA_DIR
+from utils.cfg import data,original_dataframe,row_masks
 from utils.utils import create_dictionaries,load_computed_columns
 import numpy as np 
 # Initialize the Dash app and load global data
 app = dash.Dash(__name__, prevent_initial_callbacks=True, suppress_callback_exceptions=True)
-all_clusterdicts, row_masks=create_dictionaries(original_dataframe,DATA_DIR) 
-
-
 
 # Create panel selector instance
 panel_selector = PanelSelector()
