@@ -83,29 +83,14 @@ def filter_mask_for_df(df, filter_dict):
             mask &= df[attr].between(min_val, max_val)
     return mask.values if hasattr(mask, "values") else mask
 
-# Callback für column-selection Store
-@app.callback(
-    Output('column-selection', 'data'),
-    Input('column-selector-dropdown', 'value'),
-    prevent_initial_call=True
-)
-def update_column_selection(values_list):
-    # Nimm die letzte nicht-leere Auswahl (falls mehrere Panels)
-    for values in reversed(values_list):
-        if values:
-            return values
-    return None
-
 # Zentraler DataFrame-Callback
 @app.callback(
     Output({'type': 'current-indices', 'group': MATCH}, 'data'),
-    Output({'type': 'current-columns', 'group': MATCH}, 'data'),
     Input({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
     Input({'type': 'selected-cluster-size', 'group': MATCH}, 'data'),
     Input({'type': 'current-filter', 'group': MATCH}, 'data'),
-    Input({'type': 'column-selection', 'group': MATCH}, 'data')
 ) 
-def update_current_indices(selected_algorithm, cluster_size, filter_dict, column_selection):
+def update_current_indices(selected_algorithm, cluster_size, filter_dict):
     print("[DB] update current INDICES",filter_dict)
     
     if not selected_algorithm or not cluster_size:
@@ -131,8 +116,8 @@ def update_current_indices(selected_algorithm, cluster_size, filter_dict, column
     combined_mask = cluster_mask & filter_mask
     print("masksum",np.sum(combined_mask))
     indices = np.where(combined_mask)[0].tolist()
-    print("[DB] #indices", len(indices), column_selection)
-    return indices, column_selection
+    print("[DB] #indices", len(indices))
+    return indices
 
 # Callback for delete button
 @app.callback(
@@ -272,6 +257,7 @@ import json
         Input({'type': 'panel-state-input_mixture', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-target_mixture', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-filter', 'index': ALL, 'group': ALL}, 'data'),
+        Input({'type': 'panel-state-column', 'index': ALL, 'group': ALL}, 'data')
     ],
     [
         State({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'id'),
@@ -280,6 +266,7 @@ import json
         State({'type': 'panel-state-input_mixture', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-target_mixture', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-filter', 'index': ALL, 'group': ALL}, 'id'),
+        State({'type': 'panel-state-column', 'index': ALL, 'group': ALL}, 'id')
     ]
 )
 def update_panel_registry(
@@ -289,12 +276,14 @@ def update_panel_registry(
     states_input_mixture, 
     states_target_mixture, 
     states_filter,
+    states_column,
     ids_datasets, 
     ids_correlations,
     ids_ftopt_filters,
     ids_input_mixture, 
     ids_target_mixture,
-    ids_filter
+    ids_filter,
+    ids_column
 ):
     registry = {}
 
@@ -346,6 +335,14 @@ def update_panel_registry(
                 registry[key] = {}
             registry[key]['filter'] = state  # panel_type "filter"
 
+    # Column Panels
+    for state, idd in zip(states_column, ids_column):
+        if state is not None:
+            key = f"{idd['index']}::{idd['group']}"
+            if key not in registry:
+                registry[key] = {}
+            registry[key]['column'] = state  # panel_type "column"
+
     return registry
 
 
@@ -389,16 +386,33 @@ def persist_corrpanel_state(method, prev_state):
     Output({'type': 'panel-state-filter', 'index': MATCH, 'group': MATCH}, 'data'),
     [
         Input({'type': 'current-filter', 'group': MATCH}, 'data'),
+        Input({'type': 'filter-hist', 'index': MATCH}, 'figure'),
     ],
     State({'type': 'panel-state-filter', 'index': MATCH, 'group': MATCH}, 'data'),
 )
-def persist_filter_state(filters, prev_state):
+def persist_filter_state(filters, hist, prev_state):
+    print(f"[PERSIST FILTER] hist={hist}")
     state = dict(prev_state or {})
 
     state['filters'] = filters
+    state['filter-hist'] = hist
 
     return state
 
+@callback(
+    Output({'type': 'panel-state-column', 'index': MATCH, 'group': MATCH}, 'data'),
+    [
+        Input({'type': 'current-columns', 'group': MATCH}, 'data'),
+    ],
+    State({'type': 'panel-state-column', 'index': MATCH, 'group': MATCH}, 'data')
+)
+def persist_column_selector(columns, prev_state):
+    print(f"[PERSIST COLUMNS] count={len(columns)}")
+    state = dict(prev_state or {})
+
+    state['columns'] = columns
+
+    return state
 
 if __name__ == '__main__':
     app.run(debug=True)

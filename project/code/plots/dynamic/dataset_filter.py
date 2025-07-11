@@ -53,7 +53,7 @@ class DatasetFilterPanel(Panel):
             )
         return html.Div([
             dcc.Store(id={'type': 'panel-state-filter', 'index': self.id, 'group': self.group}),
-            html.Div(filter_rows, id='filter-rows-container'),
+            html.Div(filter_rows, id={'type': 'filter-rows-container', 'group': self.group}),
             html.Button(
                 'Filter hinzufügen',
                 id='add-filter-button',
@@ -68,26 +68,43 @@ class DatasetFilterPanel(Panel):
             ], style={'display': 'flex', 'justifyContent': 'flex-end', 'width': '100%', 'marginTop': '10px'})
         ], style={'display': 'flex', 'flexDirection': 'column', 'gap': '0px', 'height': '100%'})
 
+@callback(
+    Output({'type': 'filter-attribute', 'index': ALL}, 'options'),
+    Input({'type': 'current-columns'}, 'data'),
+)
+def update_dropdown_options(columns):
+    if columns:
+        df = df[[col for col in columns if col in df.columns]]
+        return get_attribute_options(df)
+    return no_update
+
 # Callback to add new filter row
 @callback(
-    Output('filter-rows-container', 'children'),
+    Output({'type': 'filter-rows-container', 'group': MATCH}, 'children'),
     Input('add-filter-button', 'n_clicks'),
-    State('filter-rows-container', 'children'),
+    State({'type': 'filter-rows-container', 'group': MATCH}, 'children'),
+    State({'type': 'current-indices', 'group': MATCH}, 'data'),
+    State({'type': 'current-columns', 'group': MATCH}, 'data'),
     prevent_initial_call=True
 )
-def add_filter_row(n_clicks, current_rows):
+def add_filter_row(n_clicks, current_rows, indices, columns):
     if not n_clicks:
         return no_update
     # Defensive: current_rows could be a single dict if only one row
     if isinstance(current_rows, dict):
         current_rows = [current_rows]
+
+    df = original_dataframe.iloc[indices]
+    if columns:
+        df = df[[col for col in columns if col in df.columns]]
+    
     # Get the next index
     next_index = len(current_rows)
     # Create new filter row
     new_row = html.Div([
         dcc.Dropdown(
             id={'type': 'filter-attribute', 'index': next_index},
-            options=get_attribute_options(original_dataframe),
+            options=get_attribute_options(df),
             placeholder="Attribut auswählen",
             style={'width': '200px', 'marginRight': '10px'}
         ),
