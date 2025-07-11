@@ -1,5 +1,5 @@
 import dash
-from dash import html, dcc, Input, Output, State, no_update, ctx, ALL, MATCH
+from dash import html, dcc, callback, Input, Output, State, no_update, ctx, ALL, MATCH
 from plots.dynamic.panel_selector import PanelSelector
 from plots.dynamic.dataset_selector import DatasetSelectorPanel
 from plots.dynamic.dataset_info import DatasetInfoPanel
@@ -271,6 +271,7 @@ import json
         Input({'type': 'panel-state-ftopt_datapoint_filter', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-input_mixture', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-target_mixture', 'index': ALL, 'group': ALL}, 'data'),
+        Input({'type': 'panel-state-filter', 'index': ALL, 'group': ALL}, 'data'),
     ],
     [
         State({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'id'),
@@ -278,6 +279,7 @@ import json
         State({'type': 'panel-state-ftopt_datapoint_filter', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-input_mixture', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-target_mixture', 'index': ALL, 'group': ALL}, 'id'),
+        State({'type': 'panel-state-filter', 'index': ALL, 'group': ALL}, 'id'),
     ]
 )
 def update_panel_registry(
@@ -286,11 +288,13 @@ def update_panel_registry(
     states_ftopt_filters,
     states_input_mixture, 
     states_target_mixture, 
+    states_filter,
     ids_datasets, 
     ids_correlations,
     ids_ftopt_filters,
     ids_input_mixture, 
-    ids_target_mixture
+    ids_target_mixture,
+    ids_filter
 ):
     registry = {}
 
@@ -334,7 +338,17 @@ def update_panel_registry(
                 registry[key] = {}
             registry[key]['target_mixture'] = state  # panel_type "target_mixture"
 
+    # Filter Panels
+    for state, idd in zip(states_filter, ids_filter):
+        if state is not None:
+            key = f"{idd['index']}::{idd['group']}"
+            if key not in registry:
+                registry[key] = {}
+            registry[key]['filter'] = state  # panel_type "filter"
+
     return registry
+
+
 @app.callback(
     Output({'type': 'panel-state-dataset', 'index': MATCH, 'group': MATCH}, 'data'),
     [
@@ -370,5 +384,21 @@ def persist_corrpanel_state(method, prev_state):
     if prev_state is None or method != prev_state.get('correlation-method'):
         return {'correlation-method': method}
     return dash.no_update
+
+@callback(
+    Output({'type': 'panel-state-filter', 'index': MATCH, 'group': MATCH}, 'data'),
+    [
+        Input({'type': 'current-filter', 'group': MATCH}, 'data'),
+    ],
+    State({'type': 'panel-state-filter', 'index': MATCH, 'group': MATCH}, 'data'),
+)
+def persist_filter_state(filters, prev_state):
+    state = dict(prev_state or {})
+
+    state['filters'] = filters
+
+    return state
+
+
 if __name__ == '__main__':
     app.run(debug=True)
