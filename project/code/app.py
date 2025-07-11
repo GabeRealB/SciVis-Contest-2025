@@ -234,11 +234,9 @@ def render_panels(panels_data, registry):
         if registry:
             key = f"{panel_id}::{panel_group}"
             panel_reg = registry.get(key, {})
-            state = panel_reg.get(panel_type, {})   # <--- CORRECT: get just the namespaced sub-state
+            state = panel_reg.get(panel_type, {})
         print(f"[RENDER] id={panel_id} group={panel_group} panel_type={panel_type} state={state}")
         rendered_panels.append(panel.get_layout(state=state))
-        print("[PANEL LAYOUT] state passed to correlation panel:", state)
-    print(f"Returning {len(rendered_panels)} panels")
     return rendered_panels
          
 # ----------------- PERSISTANCE ---------------------   
@@ -383,31 +381,35 @@ def persist_corrpanel_state(method, prev_state):
     Output({'type': 'panel-state-filter', 'index': MATCH, 'group': MATCH}, 'data'),
     [
         Input({'type': 'current-filter', 'group': MATCH}, 'data'),
-        Input({'type': 'filter-hist', 'index': MATCH}, 'figure'),
+        #Input({'type': 'filter-hist', 'index': MATCH}, 'figure'),
+        Input({'type': 'filter-type', 'group': MATCH}, 'value')
     ],
     State({'type': 'panel-state-filter', 'index': MATCH, 'group': MATCH}, 'data'),
 )
-def persist_filter_state(filters, hist, prev_state):
-    print(f"[PERSIST FILTER] hist={hist}")
+def persist_filter_state(filters, filter_type, prev_state):
+    print(f"[PERSIST FILTER] type={filter_type}")
     state = dict(prev_state or {})
 
     state['filters'] = filters
-    state['filter-hist'] = hist
+    #state['filter-hist'] = hist //TODO: MAKE THIS WORK
+    state['filter-type'] = filter_type
 
     return state
 
 @callback(
     Output({'type': 'panel-state-column', 'index': MATCH, 'group': MATCH}, 'data'),
     [
-        Input({'type': 'current-columns', 'group': MATCH}, 'data'),
+        Input({'type': 'column-selector-dropdown', 'group': MATCH}, 'value'),
+        Input({'type': 'column-category-dropdown', 'group': MATCH}, 'value')
     ],
     State({'type': 'panel-state-column', 'index': MATCH, 'group': MATCH}, 'data')
 )
-def persist_column_selector(columns, prev_state):
+def persist_column_selector(columns, category, prev_state):
     print(f"[PERSIST COLUMNS] count={len(columns)}")
     state = dict(prev_state or {})
 
     state['columns'] = columns
+    state['category'] = category
 
     return state
 
