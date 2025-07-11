@@ -61,27 +61,19 @@ class CorrelationPanel(Panel):
     Input({'type': 'current-columns', 'group': MATCH}, 'data'),
 )
 def update_correlation_matrix(correlation_method, indices, columns):    
-    if not indices:
+    if not indices or None in indices:
         return no_update
 
     df = original_dataframe.iloc[indices]
-    # Nutze nur die ersten 10 Spalten
-    selected_columns = list(df.columns)[:10]
+    
+    if columns == None or len(columns) < 2:
+        selected_columns = list(df.columns)[:10]
+    else:
+        selected_columns = columns[:10]
     fig = create_correlation_matrix(df, selected_columns, correlation_method)
     return fig
 
 def create_correlation_matrix(df, selected_attributes, correlation_method='pearson'):
-    """
-    Create a correlation scatter matrix visualization.
-    
-    Args:
-        df (pd.DataFrame): Input dataframe
-        selected_attributes (list): List of attributes to include in the matrix
-        correlation_method (str): Correlation method to use ('pearson', 'spearman', or 'kendall')
-    
-    Returns:
-        go.Figure: The correlation matrix plot
-    """
     if not selected_attributes or len(selected_attributes) < 2:
         return go.Figure()
         
