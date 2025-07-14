@@ -252,7 +252,8 @@ import json
         Input({'type': 'panel-state-input_mixture', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-target_mixture', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-filter', 'index': ALL, 'group': ALL}, 'data'),
-        Input({'type': 'panel-state-column', 'index': ALL, 'group': ALL}, 'data')
+        Input({'type': 'panel-state-column', 'index': ALL, 'group': ALL}, 'data'),
+        Input({'type': 'panel-state-visualization', 'index': ALL, 'group': ALL}, 'data')
     ],
     [
         State({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'id'),
@@ -261,7 +262,8 @@ import json
         State({'type': 'panel-state-input_mixture', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-target_mixture', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-filter', 'index': ALL, 'group': ALL}, 'id'),
-        State({'type': 'panel-state-column', 'index': ALL, 'group': ALL}, 'id')
+        State({'type': 'panel-state-column', 'index': ALL, 'group': ALL}, 'id'),
+        State({'type': 'panel-state-visualization', 'index': ALL, 'group': ALL}, 'id')
     ]
 )
 def update_panel_registry(
@@ -278,7 +280,8 @@ def update_panel_registry(
     ids_input_mixture, 
     ids_target_mixture,
     ids_filter,
-    ids_column
+    ids_column,
+    ids_visualization
 ):
     registry = {}
 
@@ -346,22 +349,16 @@ def update_panel_registry(
     [
         Input({'type': 'algorithm-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
         Input({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
-        Input({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-        Input({'type': 'feature-category-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-        Input({'type': 'features-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
-        Input({'type': 'features-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+        Input({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value')
     ],
     State({'type': 'panel-state-dataset', 'index': MATCH, 'group': MATCH}, 'data'),
 )
-def persist_datasetselector_state(algo, clustersize_opt, clustersize, cat, features_opt, features, prev_state):
+def persist_datasetselector_state(algo, clustersize_opt, clustersize, prev_state):
     state = dict(prev_state or {})
     
     state['algorithm-dropdown'] = algo
     state['cluster-size-dropdown-options'] = clustersize_opt
     state['cluster-size-dropdown'] = clustersize
-    state['feature-category-dropdown'] = cat
-    state['features-dropdown-options'] = features_opt
-    state['features-dropdown'] = features
     
     return state
 
@@ -382,17 +379,14 @@ def persist_corrpanel_state(method, prev_state):
     [
         Input({'type': 'current-filter', 'group': MATCH}, 'data'),
         #Input({'type': 'filter-hist', 'index': MATCH}, 'figure'),
-        Input({'type': 'filter-type', 'group': MATCH}, 'value')
     ],
     State({'type': 'panel-state-filter', 'index': MATCH, 'group': MATCH}, 'data'),
 )
-def persist_filter_state(filters, filter_type, prev_state):
-    print(f"[PERSIST FILTER] type={filter_type}")
+def persist_filter_state(filters, prev_state):
     state = dict(prev_state or {})
 
     state['filters'] = filters
     #state['filter-hist'] = hist //TODO: MAKE THIS WORK
-    state['filter-type'] = filter_type
 
     return state
 

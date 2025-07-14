@@ -18,22 +18,36 @@ class ColumnSelectorPanel(Panel):
         categories = get_categories(original_dataframe)
         content_div.children = html.Div([
             dcc.Store(id={'type': 'panel-state-column', 'index': self.id, 'group': self.group}),
-            html.Label('Select Category'),
-            dcc.Dropdown(
-                id={'type': 'column-category-dropdown', 'group': self.group},
-                options=[{'label': 'All', 'value': 'All'}] + [{'label': cat, 'value': cat} for cat in categories],
-                value=category_selection,
-                placeholder="Select category...",
-                clearable=False
-            ),
-            html.Label('Select Columns'),
-            dcc.Dropdown(
-                id={'type':'column-selector-dropdown', 'group': self.group},
-                options=[{'label': col, 'value': col} for col in original_dataframe.columns],
-                value=column_selection,
-                multi=True,
-                placeholder="Select columns..."
-            )
+            html.Div([
+                html.Div([
+                    html.Label('Select Category'),
+                    dcc.Dropdown(
+                        id={'type': 'column-category-dropdown', 'group': self.group},
+                        options=[{'label': 'All', 'value': 'All'}] + [{'label': cat, 'value': cat} for cat in categories],
+                        value=category_selection,
+                        placeholder="Select category...",
+                        clearable=False
+                    )
+                ], style={'flex': 1, 'marginRight': '20px'}),
+                html.Div([
+                    html.Label('Select Columns'),
+                    dcc.Dropdown(
+                        id={'type':'column-selector-dropdown', 'group': self.group},
+                        options=[{'label': col, 'value': col} for col in original_dataframe.columns],
+                        value=column_selection,
+                        multi=True,
+                        placeholder="Select columns..."
+                    )
+                ], style={'flex': 1})
+            ], style={'display': 'flex', 'alignItems': 'center', 'gap': '20px', 'width': '100%'}),
+            html.Div([
+                dcc.Checklist(
+                    id={'type': 'expand-cluster-checkbox', 'group': self.group},
+                    options=[{'label': 'Expand cluster points', 'value': 'expand'}],
+                    value=[],
+                    style={'marginTop': '15px'}
+                )
+            ])
         ])
         return base_layout
 
