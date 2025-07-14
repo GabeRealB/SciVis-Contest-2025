@@ -78,41 +78,6 @@ def update_group_selection(algorithm_values, cluster_size_values):
     return selected_algorithm, selected_cluster_size
 
 @callback(
-    [Output({'type': 'features-dropdown',  'index': MATCH, 'group': MATCH}, 'options'),
-     Output({'type': 'features-dropdown',  'index': MATCH, 'group': MATCH}, 'value')],
-    Input({'type': 'feature-category-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-    State({'type': 'features-dropdown', 'index': MATCH, 'group': MATCH}, 'value')
-)
-def update_features(selected_category, prev_values):
-    """Update available attributes based on the selected dataset and category."""
-    print("Update features", selected_category)
-    
-    df = original_dataframe
-    
-    # Get numeric columns
-    numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
-    
-    # Filter by category if one is selected
-    if selected_category:
-        categories = get_categories(df)
-        category_attrs = categories[selected_category]
-        numeric_cols = [col for col in numeric_cols if col in category_attrs]
-    
-    # Create options for dropdown
-    options = [{'label': col, 'value': col} for col in numeric_cols]
-    
-    # Select no columns by default if no category is selected
-    # If category is selected, select all attributes in that category
-    default_values = [] if not selected_category else numeric_cols
-    
-    # this prevents overwriting the persistent state of the feature selection dropdown
-    out_values = prev_values
-    if ctx.triggered_id is not None and ctx.triggered_id["type"] == "feature-category-dropdown":
-        out_values = default_values
-
-    return options, out_values 
-
-@callback(
     Output({'type': 'selected-features', 'group': MATCH}, 'data'),
     Input({'type': 'features-dropdown','index': ALL, 'group': MATCH}, 'value')
 )
@@ -164,29 +129,6 @@ class DatasetSelectorPanel(Panel):
                 )
                 ], style={'flex': 1})
             ], style={'display': 'flex', 'alignItems': 'top', 'margin': '20px 0 0 0', 'gap': '20px', 'width': '100%'}),
-            html.Div([
-                html.Div([
-                    html.Label('Select Category:', style=label_style),
-                    dcc.Dropdown(
-                        id={'type': 'feature-category-dropdown', 'index': self.id, 'group': self.group},
-                        options=[{'label': cat, 'value': cat} for cat in get_categories(original_dataframe)],
-                        value=state.get('feature-category-dropdown', None),  # <--- persist value
-                        placeholder='Select category...',
-                        style=dropdown_style
-                    )
-                ], style={'flex': 1, 'marginRight': '20px'}),
-                html.Div([
-                    html.Label('Select Attributes:', style=label_style),
-                    dcc.Dropdown(
-                        id={'type': 'features-dropdown', 'index': self.id, 'group': self.group},
-                        multi=True,
-                        placeholder='Select attributes...',
-                        style=dropdown_style,
-                        options=state.get('features-dropdown-options', []),
-                        value=state.get('features-dropdown', [])  # <--- persist value
-                    )
-                ], style={'flex': 1})
-            ], style={'display': 'flex', 'alignItems': 'center', 'margin': '20px 0 0 0', 'gap': '20px', 'width': '100%'})
         ])
 
     def get_layout(self, state=None):

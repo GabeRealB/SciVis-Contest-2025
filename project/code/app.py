@@ -274,6 +274,7 @@ def update_panel_registry(
     states_target_mixture, 
     states_filter,
     states_column,
+    states_visualization,
     ids_datasets, 
     ids_correlations,
     ids_ftopt_filters,
@@ -341,6 +342,14 @@ def update_panel_registry(
                 registry[key] = {}
             registry[key]['column'] = state  # panel_type "column"
 
+    # Visualization Panels
+    for state, idd in zip(states_visualization, ids_visualization):
+        if state is not None:
+            key = f"{idd['index']}::{idd['group']}"
+            if key not in registry:
+                registry[key] = {}
+            registry[key]['visualization'] = state  # panel_type "visualization"
+
     return registry
 
 
@@ -404,6 +413,22 @@ def persist_column_selector(columns, category, prev_state):
 
     state['columns'] = columns
     state['category'] = category
+
+    return state
+
+@callback(
+    Output({'type': 'panel-state-visualization', 'index': MATCH, 'group': MATCH}, 'data'),
+    [
+        Input({'type': 'expand-cluster-checkbox', 'group': MATCH}, 'value'),
+         Input({'type': 'reduced-data-plot', 'group': MATCH}, 'selectedData'),
+    ],
+    State({'type': 'panel-state-visualization', 'index': MATCH, 'group': MATCH}, 'data')
+)
+def persist_column_selector(expand_clusters, selected_points, prev_state):
+    state = dict(prev_state or {})
+
+    state['expand_clusters'] = expand_clusters
+    state['selected_points'] = selected_points
 
     return state
 
