@@ -19,16 +19,18 @@ class PanelSelector(Panel):
         self.available_panels = {
             'Input': {
                 'Dataset Selector': DatasetSelectorPanel,
-                'Dataset Filter': DatasetFilterPanel,
-                'Column Selector': ColumnSelectorPanel,
                 'Input Parameter Space RadViz': InputRadVizPanel,
                 'Input Mixture Selector': InputMixtureSelectorPanel,
                 'Target Mixture Selector': TargetMixtureSelectorPanel,
             },
+            'Filter': {
+                'Dataset Filter': DatasetFilterPanel,
+                'Column Filter': ColumnSelectorPanel,
+                'Dimension Reduced Filter': VisualizationPanel,
+            },
             'Graphs': {
                 'Dataset Info': DatasetInfoPanel,
                 'Correlation Matrix': CorrelationPanel,
-                'Reduced Data Visualization': VisualizationPanel,
                 'Features on Input Segment': InputSegmentFeaturePlotsPanel,
                 'Metrics & Coverage': MetricsPanel,
             },

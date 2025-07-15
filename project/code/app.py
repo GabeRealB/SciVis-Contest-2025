@@ -137,43 +137,33 @@ def delete_panel(n_clicks_list, current_panels):
     return current_panels
 
 # Callback to add new panel
+categories = list(panel_selector.available_panels.keys())
 @app.callback(
-    [Output({'type':'panels-store'}, 'data')]
-    + [Output(f'panel-selector-{cat}', 'value') for cat in ['input', 'graphs', 'feature-optimizer']],
-    [Input(f'panel-selector-{cat}', 'value') for cat in ['input', 'graphs', 'feature-optimizer']],
+    [Output({'type':'panels-store'}, 'data')] +
+    [Output(f'panel-selector-{cat.lower().replace(" ", "-")}', 'value') for cat in categories],
+    [Input(f'panel-selector-{cat.lower().replace(" ", "-")}', 'value') for cat in categories],
     State({'type':'panels-store'}, 'data'),
     prevent_initial_call=True
 )
-def add_panel(input_value, graphs_value, feature_optimizer_value, current_panels):
-    from dash import ctx
-    # Finde, welcher Dropdown benutzt wurde
+def add_panel(*args):
+    current_panels = args[-1]
+    values = args[:-1]
     triggered = ctx.triggered_id
     if triggered is None:
-        return [no_update, no_update, no_update, no_update]
-
-    # Mapping von Dropdown-ID zu Kategorie
-    id_to_category = {
-        'panel-selector-input': 'Input',
-        'panel-selector-graphs': 'Graphs',
-        'panel-selector-feature-optimizer': 'Feature Optimizer'
-    }
-    # Finde die Kategorie und den Panelnamen
+        return [no_update] * (1 + len(categories))
     selected_panel = None
     selected_category = None
-    for value, cat in zip([input_value, graphs_value, feature_optimizer_value], ['Input', 'Graphs', 'Feature Optimizer']):
+    for value, cat in zip(values, categories):
         if value:
             selected_panel = value
             selected_category = cat
             break
     if not selected_panel or not selected_category:
-        return [no_update, no_update, no_update, no_update]
-
+        return [no_update] * (1 + len(categories))
     if not current_panels:
         current_panels = []
-
     panel_class = panel_selector.available_panels[selected_category][selected_panel]
     new_panel = panel_class(group='default')
-
     panel_data = {
         'type': selected_panel,
         'panel_type': getattr(new_panel, 'panel_type', None),
@@ -182,7 +172,6 @@ def add_panel(input_value, graphs_value, feature_optimizer_value, current_panels
         'group': getattr(new_panel, "group", 'default')
     }
     panel_objects[new_panel.id] = new_panel
-
     # Optimize panel placement (wie vorher)
     if new_panel.width == 1 and current_panels:
         insert_index = None
@@ -207,9 +196,8 @@ def add_panel(input_value, graphs_value, feature_optimizer_value, current_panels
     else:
         current_panels.append(panel_data)
 
-    # Setze nur den Wert des benutzten Dropdowns zurück
-    reset_values = [no_update, no_update, no_update]
-    idx = ['Input', 'Graphs', 'Feature Optimizer'].index(selected_category)
+    reset_values = [no_update] * len(categories)
+    idx = categories.index(selected_category)
     reset_values[idx] = None
 
     return [current_panels] + reset_values

@@ -27,7 +27,12 @@ class DatasetInfoPanel(Panel):
             ]),
         ], id={'type': 'panel-content', 'index': self.id}, style={
             'width': '100%',
-            'minWidth': '0'
+            'minWidth': '0',
+            'display': 'flex',
+            'flexDirection': 'column',
+            'justifyContent': 'center',
+            'height': '100%',
+            'minHeight': '200px',  # Optional, je nach gewünschter Mindesthöhe
         })
         return base_layout
 
@@ -39,9 +44,8 @@ class DatasetInfoPanel(Panel):
     Input({'type': 'current-columns', 'group': MATCH}, 'data')
 )
 def update_info_panel(indices, selected_columns):
-    print("dataset info update", selected_columns, indices)
     if not indices or None in indices:
-        df = original_dataframe
+        return "-", "-"
     else:
         df = original_dataframe.iloc[indices]
     if selected_columns:

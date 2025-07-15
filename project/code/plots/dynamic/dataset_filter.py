@@ -88,7 +88,7 @@ def update_dropdown_options(columns):
     prevent_initial_call=True
 )
 def add_filter_row(n_clicks, current_rows, indices, columns):
-    if not n_clicks:
+    if not n_clicks or None in indices:
         return no_update
     # Defensive: current_rows could be a single dict if only one row
     if isinstance(current_rows, dict):
@@ -138,7 +138,6 @@ def add_filter_row(n_clicks, current_rows, indices, columns):
     prevent_initial_call=True
 )
 def apply_filter(n_clicks, attributes, ranges):
-    print("apply filter call", n_clicks,attributes,ranges)
     if not n_clicks:
         return no_update
     filter_dict = {}
