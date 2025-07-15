@@ -17,11 +17,11 @@ class DatasetInfoPanel(Panel):
                 html.Div([
                     html.Div([
                         html.Div(id={'type': 'n-rows', 'index': self.id, 'group': self.group}, style={'fontSize': '5em', 'fontWeight': 'bold', 'textAlign': 'center'}),
-                        html.Div("Rows", style={'fontSize': '1em', 'color': '#888', 'textAlign': 'center'})
+                        html.Div("Rows", style={'fontSize': '1em', 'color': '#7A7A7A', 'textAlign': 'center'})
                     ], style={'display': 'flex', 'flexDirection': 'column', 'alignItems': 'center', 'marginRight': '40px'}),
                     html.Div([
                         html.Div(id={'type': 'n-cols', 'index': self.id, 'group': self.group}, style={'fontSize': '5em', 'fontWeight': 'bold', 'textAlign': 'center'}),
-                        html.Div("Columns", style={'fontSize': '1em', 'color': '#888', 'textAlign': 'center'})
+                        html.Div("Columns", style={'fontSize': '1em', 'color': '#7A7A7A', 'textAlign': 'center'})
                     ], style={'display': 'flex', 'flexDirection': 'column', 'alignItems': 'center'})
                 ], style={'display': 'flex', 'flexDirection': 'row', 'justifyContent': 'center', 'alignItems': 'center', 'marginBottom': '20px'})
             ]),
@@ -31,8 +31,9 @@ class DatasetInfoPanel(Panel):
             'display': 'flex',
             'flexDirection': 'column',
             'justifyContent': 'center',
+            'alignItems': 'center',
             'height': '100%',
-            'minHeight': '200px',  # Optional, je nach gewünschter Mindesthöhe
+            'minHeight': '200px',
         })
         return base_layout
 

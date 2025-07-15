@@ -31,7 +31,7 @@ class VisualizationPanel(Panel):
             dcc.Store(id={'type': 'panel-state-visualization', 'index': self.id, 'group': self.group}),
             html.Div([
                 html.Div([
-                html.Label('Reduction Method:'),
+                html.Label('Reduction Method:', className='dropdown-label'),
                     dcc.Dropdown(
                         id={'type': 'reduction-method', 'group': self.group},
                         options=[
@@ -44,7 +44,7 @@ class VisualizationPanel(Panel):
                     ),
                 ], style={'width': '100%', 'display': 'inline-block'}),
                 html.Div([
-                    html.Label('Colored attribute:'),
+                    html.Label('Colored attribute:', className='dropdown-label'),
                     dcc.Dropdown(
                         id={'type': 'colored-attribute', 'group': self.group},
                         options=get_attribute_options(original_dataframe),

@@ -17,43 +17,9 @@ class DatasetFilterPanel(Panel):
         return base_layout
 
     def create_filter_content(self, state):
-        state = state or {}
-        filters = state.get('filters', {})
-        print("HELLO", state.get("graphs"))
-        filter_rows = []
-        attribute_options = get_attribute_options(original_dataframe)
-        print("JÜRGEN", filters)
-        for idx, (attr, range_vals) in enumerate(filters.items()):
-            filter_rows.append(
-                html.Div([
-                    dcc.Dropdown(
-                        id={'type': 'filter-attribute', 'index': idx},
-                        options=attribute_options,
-                        value=attr,
-                        placeholder="Attribut auswählen",
-                        style={'width': '200px', 'marginRight': '10px'}
-                    ),
-                    html.Div([
-                        dcc.Graph(
-                            id={'type': 'filter-hist', 'group': self.group, 'index': idx},
-                            style={'width': '100%', 'height': '60px'},
-                            config={'displayModeBar': False}
-                        ),
-                        dcc.RangeSlider(
-                            id={'type': 'filter-range', 'index': idx},
-                            min=0,
-                            max=100,
-                            step=1,
-                            value=range_vals,
-                            tooltip={"placement": "bottom", "always_visible": True},
-                            marks=None
-                        )
-                    ], style={'flex': 1, 'width': '100%', 'display': 'flex', 'flexDirection': 'column', 'alignItems': 'stretch'}),
-                ], style={'display': 'flex', 'alignItems': 'flex-start', 'marginBottom': '10px', 'flexDirection': 'row', 'width': '100%'})
-            )
         return html.Div([
             dcc.Store(id={'type': 'panel-state-filter', 'index': self.id, 'group': self.group}),
-            html.Div(filter_rows, id={'type': 'filter-rows-container', 'group': self.group}),
+            html.Div([], id={'type': 'filter-rows-container', 'group': self.group}),
             html.Button(
                 'Filter hinzufügen',
                 id={'type': 'add-filter-button', 'group': self.group},
@@ -78,7 +44,6 @@ def update_dropdown_options(columns):
         return get_attribute_options(df)
     return no_update
 
-# Callback to add new filter row
 @callback(
     Output({'type': 'filter-rows-container', 'group': MATCH}, 'children'),
     Input({'type': 'add-filter-button', 'group': MATCH}, 'n_clicks'),
@@ -110,8 +75,7 @@ def add_filter_row(n_clicks, current_rows, indices, columns):
         ),
         html.Div([
             dcc.Graph(
-                id={'type': 'filter-hist', 'group': 'default', 'index': next_index},
-                style={'width': '100%', 'height': '60px'},
+                id={'type': 'filter-hist', 'index': next_index},
                 config={'displayModeBar': False}
             ),
             dcc.RangeSlider(
@@ -124,7 +88,19 @@ def add_filter_row(n_clicks, current_rows, indices, columns):
                 marks=None
             )
         ], style={'flex': 1, 'width': '100%', 'display': 'flex', 'flexDirection': 'column', 'alignItems': 'stretch'}),
-    ], style={'display': 'flex', 'alignItems': 'flex-start', 'marginBottom': '10px', 'flexDirection': 'row', 'width': '100%'})
+    ], style={
+        'display': 'flex',
+        'alignItems': 'center',  # vertical centering
+        'marginBottom': '10px',
+        'flexDirection': 'row',
+        'width': '100%',
+        'background': 'white',
+        'border': '1px solid #ddd',
+        'borderRadius': '10px',
+        'padding': '16px',
+        'boxSizing': 'border-box',
+        'boxShadow': '0 1px 2px rgba(0,0,0,0.03)'
+    })
     # Add new row to existing rows
     current_rows.append(new_row)
     return current_rows
@@ -144,7 +120,6 @@ def apply_filter(n_clicks, attributes, ranges):
     for attr, range_vals in zip(attributes, ranges):
         if attr is not None and range_vals is not None:
             filter_dict[attr] = [float(range_vals[0]), float(range_vals[1])]
-    print("Output current filter",filter_dict)
     return filter_dict
 
 # Callback to update slider min/max when attribute changes
@@ -177,15 +152,48 @@ def update_slider_min_max(selected_attr):
     prevent_initial_call=True
 )
 def update_histogram(selected_attr):
+    print("GÜNTHER")
     import numpy as np
     if not selected_attr or selected_attr not in original_dataframe.columns:
         fig = go.Figure()
-        fig.update_layout(margin=dict(l=0, r=0, t=0, b=0), xaxis_visible=False, yaxis_visible=False)
+        fig.update_layout(
+            margin=dict(l=0, r=0, t=0, b=0),
+            xaxis=dict(
+                showticklabels=False,
+                showgrid=False,
+                zeroline=False,
+                mirror=True,
+                ticks='',
+                range=[0, 1],  # dummy range for empty
+                constrain='domain'
+            ),
+            yaxis=dict(showticklabels=False, showgrid=False, zeroline=False),
+            width=None,
+            height=60,
+            plot_bgcolor='rgba(0,0,0,0)',
+            paper_bgcolor='rgba(0,0,0,0)'
+        )
         return fig
     col = original_dataframe[selected_attr].dropna()
     if col.empty:
         fig = go.Figure()
-        fig.update_layout(margin=dict(l=0, r=0, t=0, b=0), xaxis_visible=False, yaxis_visible=False)
+        fig.update_layout(
+            margin=dict(l=0, r=0, t=0, b=0),
+            xaxis=dict(
+                showticklabels=False,
+                showgrid=False,
+                zeroline=False,
+                mirror=True,
+                ticks='',
+                range=[0, 1],  # dummy range for empty
+                constrain='domain'
+            ),
+            yaxis=dict(showticklabels=False, showgrid=False, zeroline=False),
+            width=None,
+            height=60,
+            plot_bgcolor='rgba(0,0,0,0)',
+            paper_bgcolor='rgba(0,0,0,0)'
+        )
         return fig
     min_val = float(col.min())
     max_val = float(col.max())
@@ -197,13 +205,32 @@ def update_histogram(selected_attr):
         bins = np.linspace(min_val, max_val, 101)
         counts, _ = np.histogram(col, bins=bins)
         bin_centers = (bins[:-1] + bins[1:]) / 2
-    fig = go.Figure(go.Scatter(x=bin_centers, y=counts, mode='lines', line=dict(width=2)))
+    fig = go.Figure(go.Scatter(x=bin_centers, y=counts, mode='lines', line=dict(width=2, color='#007AFF')))
     fig.update_layout(
         margin=dict(l=0, r=0, t=0, b=0),
-        xaxis=dict(showticklabels=False, showgrid=False, zeroline=False),
+        xaxis=dict(
+            showticklabels=False,
+            showgrid=False,
+            zeroline=False,
+            mirror=True,
+            ticks='',
+            range=[min_val, max_val],
+            constrain='domain'
+        ),
         yaxis=dict(showticklabels=False, showgrid=False, zeroline=False),
+        width=None,
         height=60,
         plot_bgcolor='rgba(0,0,0,0)',
         paper_bgcolor='rgba(0,0,0,0)'
     )
     return fig
+
+@callback(
+    Output({'type': 'filter-hist', 'index': MATCH}, 'style'),
+    Input({'type': 'filter-attribute', 'index': MATCH}, 'value'),
+    prevent_initial_call=False
+)
+def update_histogram_visibility(selected_attr):
+    if not selected_attr:
+        return {'width': '95%', 'height': '60px', 'display': 'none', 'paddingLeft': '10px'}
+    return {'width': '95%', 'height': '60px', 'display': 'block', 'paddingLeft': '10px'}

@@ -97,13 +97,13 @@ class DatasetSelectorPanel(Panel):
         state = state or {}  # fallback to empty dict
         algorithms = get_available_algorithms()
         dropdown_style = {'width': '100%', 'marginLeft': '0px'}
-        label_style = {'marginLeft': '0px', 'display': 'block'}
+        # Use CSS class for label styling
 
         return html.Div([
             html.Div([
                 dcc.Store(id={'type': 'panel-state-dataset', 'index': self.id, 'group': self.group}),
                 html.Div([
-                    html.Label('Select Algorithm:', style=label_style),
+                    html.Label('Select Algorithm:', className='dropdown-label'),
                     dcc.Dropdown(
                         id={'type': 'algorithm-dropdown', 'index': self.id, 'group': self.group},
                         options=[{'label': algo, 'value': algo} for algo in algorithms],
@@ -113,7 +113,7 @@ class DatasetSelectorPanel(Panel):
                     )
                 ], style={'flex': 1, 'marginRight': '20px'}),
                 html.Div([
-                    html.Label('Select Number of Clusters:', style=label_style),
+                    html.Label('Select Number of Clusters:', className='dropdown-label'),
                     dcc.Dropdown(
                         id={'type': 'cluster-size-dropdown', 'index': self.id, 'group': self.group},
                         options=state.get('cluster-size-dropdown-options', []),

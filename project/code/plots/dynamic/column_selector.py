@@ -20,7 +20,7 @@ class ColumnSelectorPanel(Panel):
             dcc.Store(id={'type': 'panel-state-column', 'index': self.id, 'group': self.group}),
             html.Div([
                 html.Div([
-                    html.Label('Select Category'),
+                    html.Label('Select Category', className='dropdown-label'),
                     dcc.Dropdown(
                         id={'type': 'column-category-dropdown', 'group': self.group},
                         options=[{'label': 'All', 'value': 'All'}] + [{'label': cat, 'value': cat} for cat in categories],
@@ -30,7 +30,7 @@ class ColumnSelectorPanel(Panel):
                     )
                 ], style={'flex': 1, 'marginRight': '20px'}),
                 html.Div([
-                    html.Label('Select Columns'),
+                    html.Label('Select Columns', className='dropdown-label'),
                     dcc.Dropdown(
                         id={'type':'column-selector-dropdown', 'group': self.group},
                         options=[{'label': col, 'value': col} for col in original_dataframe.columns],
@@ -40,14 +40,6 @@ class ColumnSelectorPanel(Panel):
                     )
                 ], style={'flex': 1})
             ], style={'display': 'flex', 'alignItems': 'center', 'gap': '20px', 'width': '100%'}),
-            html.Div([
-                dcc.Checklist(
-                    id={'type': 'expand-cluster-checkbox', 'group': self.group},
-                    options=[{'label': 'Expand cluster points', 'value': 'expand'}],
-                    value=[],
-                    style={'marginTop': '15px'}
-                )
-            ])
         ])
         return base_layout
 

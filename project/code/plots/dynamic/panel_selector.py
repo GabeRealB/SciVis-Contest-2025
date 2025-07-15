@@ -50,7 +50,7 @@ class PanelSelector(Panel):
         for category, panels in self.available_panels.items():
             dropdowns.append(
                 html.Div([
-                    html.Label(category, style={'fontWeight': 'bold'}),
+                    html.Label(category, className='dropdown-label'),
                     dcc.Dropdown(
                         id=f'panel-selector-{category.lower().replace(" ", "-")}',
                         options=[

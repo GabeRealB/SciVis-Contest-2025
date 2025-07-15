@@ -79,3 +79,39 @@ textarea {
 .primary-button:active {
     background-color: #005bb5;
 } 
+
+/* Standardized style for labels above dropdowns */
+.dropdown-label {
+    font-weight: 600;
+    margin-bottom: 4px;
+    display: block;
+    font-size: 1em;
+    color: #7A7A7A;
+} 
+
+/* Match Dash slider color to primary button */
+
+.rc-slider-rail {
+    background-color: #7A7A7A !important;
+    height: 2px !important;
+}
+
+.rc-slider-track {
+    background-color: #7A7A7A !important;
+    height: 2px !important;
+}
+
+.rc-slider-handle {
+    border-color: #007AFF !important;
+    background-color: #007AFF !important;
+    box-shadow: 0 0 0 2px rgba(0,122,255,0.2);
+}
+
+.rc-slider-handle:hover, .rc-slider-handle:active, .rc-slider-handle:focus {
+    border-color: #005bb5 !important;
+    background-color: #005bb5 !important;
+}
+
+.rc-slider-dot-active {
+    border-color: #007AFF !important;
+} 

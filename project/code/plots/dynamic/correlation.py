@@ -33,7 +33,7 @@ class CorrelationPanel(Panel):
                 },
                 children=[
                     html.Div([
-                        html.Label('Correlation Method:'),
+                        html.Label('Correlation Method:', className='dropdown-label'),
                         dcc.Dropdown(
                             id={'type': 'correlation-method', 'index': self.id, 'group': self.group},
                             options=[
