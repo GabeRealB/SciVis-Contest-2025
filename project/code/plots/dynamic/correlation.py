@@ -53,7 +53,7 @@ class CorrelationPanel(Panel):
         ])
 
 
-# Callback: Setze die Attribut-Optionen dynamisch basierend auf Kategorie und DataFrame
+# Callback: Dynamically set attribute options based on category and DataFrame
 @callback(
     Output({'type': 'correlation-matrix', 'index': MATCH, 'group': MATCH}, 'figure'),
     Input({'type': 'correlation-method', 'index': MATCH, 'group': MATCH}, 'value'),

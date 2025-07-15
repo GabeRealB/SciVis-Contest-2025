@@ -14,7 +14,7 @@ from dash import html, dcc
 
 class PanelSelector(Panel):
     def __init__(self):
-        """Ein Panel zum Auswählen und Hinzufügen von anderen Panels."""
+        """A panel for selecting and adding other panels."""
         super().__init__(title="Panel Selector")
         self.available_panels = {
             'Input': {

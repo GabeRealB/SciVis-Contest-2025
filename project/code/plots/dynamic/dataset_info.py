@@ -37,7 +37,7 @@ class DatasetInfoPanel(Panel):
         })
         return base_layout
 
-# Callback, um Zeilen-/Spaltenanzahl dynamisch anzuzeigen
+# Callback to dynamically display row/column count
 @callback(
     Output({'type': 'n-rows', 'index': MATCH, 'group': MATCH}, 'children'),
     Output({'type': 'n-cols', 'index': MATCH, 'group': MATCH}, 'children'),

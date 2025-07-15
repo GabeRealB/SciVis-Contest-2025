@@ -7,7 +7,7 @@ import plotly.graph_objects as go
 class DatasetFilterPanel(Panel):
     panel_type = "filter"
     def __init__(self, title="DF Filter", id=None, width=1, group="default"):
-        """Ein Panel zum Filtern des Datasets nach Attributen."""
+        """A panel for filtering the dataset by attributes."""
         super().__init__(title="Dataset Filter", width=1)
         
     def get_layout(self, state=None):
@@ -21,13 +21,13 @@ class DatasetFilterPanel(Panel):
             dcc.Store(id={'type': 'panel-state-filter', 'index': self.id, 'group': self.group}),
             html.Div([], id={'type': 'filter-rows-container', 'group': self.group}),
             html.Button(
-                'Filter hinzufügen',
+                'Add Filter',
                 id={'type': 'add-filter-button', 'group': self.group},
                 className='plain-button'
             ),
             html.Div([
                 html.Button(
-                    'Filter anwenden',
+                    'Apply Filter',
                     id='apply-filter-button',
                     className='primary-button'
                 )
@@ -70,7 +70,7 @@ def add_filter_row(n_clicks, current_rows, indices, columns):
         dcc.Dropdown(
             id={'type': 'filter-attribute', 'index': next_index},
             options=get_attribute_options(df),
-            placeholder="Attribut auswählen",
+            placeholder="Select Attribute",
             style={'width': '200px', 'marginRight': '10px'}
         ),
         html.Div([

@@ -80,7 +80,7 @@ def filter_mask_for_df(df, filter_dict):
             mask &= df[attr].between(min_val, max_val)
     return mask.values if hasattr(mask, "values") else mask
 
-# Zentraler DataFrame-Callback
+# Central DataFrame Callback
 @app.callback(
     Output({'type': 'current-indices', 'group': MATCH}, 'data'),
     Input({'type': 'selected-algorithm', 'group': MATCH}, 'data'),

@@ -52,20 +52,20 @@ def create_coverage_fig(metrics_data):
     Returns:
         go.Figure: The coverage distribution plot
     """
-    # Erstelle Figure
+    # Create figure
     fig = go.Figure()
     
-    # Extrahiere die coverage_distribution aus den Metriken
+    # Extract coverage_distribution from metrics
     if isinstance(metrics_data, dict) and 'coverage_distribution' in metrics_data:
         coverage_data = metrics_data['coverage_distribution']
     else:
         coverage_data = metrics_data
     
-    # Wenn coverage_data ein Dictionary ist (neues Format)
+    # If coverage_data is a dictionary (new format)
     if isinstance(coverage_data, dict):
         xs = [float(eps) for eps in coverage_data.keys()]
         ys = [float(val) for val in coverage_data.values()]
-        # Nach x sortieren
+        # Sort by x
         xs, ys = zip(*sorted(zip(xs, ys)))
         fig.add_trace(go.Scatter(
             x=xs,
@@ -76,7 +76,7 @@ def create_coverage_fig(metrics_data):
             name='Coverage'
         ))
     elif isinstance(coverage_data, list):
-        # Fallback: Histogramm wie bisher
+        # Fallback: Histogram as before
         hist, bin_edges = np.histogram(coverage_data, bins=50, density=True)
         bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
         fig.add_trace(go.Scatter(
@@ -87,7 +87,7 @@ def create_coverage_fig(metrics_data):
             name='Coverage Distribution'
         ))
     else:
-        # Altes Format (Dictionary mit floats als keys)
+        # Old format (dictionary with floats as keys)
         for dist, freq in coverage_data.items():
             dist_float = float(dist)
             fig.add_trace(go.Scatter(
@@ -155,7 +155,7 @@ class MetricsPanel(Panel):
 
     def get_layout(self, state=None):
         base_layout = super().get_layout()
-        content_div = base_layout.children[2]  # Panel-Content-Div
-        # Nutze die bestehende Komponente für die Anzeige
+        content_div = base_layout.children[2]  # Panel content div
+        # Use the existing component for display
         content_div.children = create_metrics_component()
         return base_layout 
