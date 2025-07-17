@@ -693,7 +693,6 @@ with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     Input({"type": "current-indices", "group": MATCH}, "data"),
     Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
     Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
-    Input({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
     Input({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
     Input({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
     Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "value"),
@@ -709,7 +708,6 @@ def update_radviz(
     df_indices, 
     inpt_mixture, 
     target_mixture, 
-    selected_indices,
     sample_ids, 
     sample_indices,
     colored_feature,
@@ -725,21 +723,6 @@ def update_radviz(
 
     if ctx.triggered_id["type"] == "radviz_title" and title_submit < 1 and title_unfocus < 1:
         return current_fig
-
-    if ctx.triggered_id["type"] == "selected-datapoint-indices" and current_fig is not None:
-        datapoints = -1
-        for i in range(len(current_fig["data"])):
-            if "name" in current_fig["data"][i] and current_fig["data"][i]["name"] == "datapoints":
-                datapoints = i
-        dp_trace = current_fig["data"][datapoints]
-        sel_loc = dp_trace["selectedpoints"] if "selectedpoints" in dp_trace else None
-        point_indices = dp_trace["text"]
-        sel_glob = [int(point_indices[loc_idx][3:]) for loc_idx in sel_loc] if sel_loc is not None else None
-        
-        if (sel_glob is None and selected_indices is not None) or (sel_glob is not None and selected_indices is None):
-            pass
-        elif (sel_glob is None and selected_indices is None) or (set(sel_glob) == set(selected_indices)):
-            return current_fig
     
     df = original_dataframe.iloc[df_indices]
     inpt_fts = utils.get_categories(df)["Inputs"]
@@ -768,7 +751,6 @@ def update_radviz(
         colored_feature = colored_feature,
         feature_arrows = ft_arrows,
         feature_arrows_color = "Sensitivity of Inputs on " + colored_feature if ft_arrows is not None else None,
-        selected_indices = selected_indices,
         marker_pos = inpt_mixture if "show-mixture" in bools else None,
         marker_dir = marker_dir if "show-mixture" in bools else None, 
         marked_points = sample_indices if "show-sampled-datapoints" in bools else None,
@@ -782,44 +764,6 @@ def update_radviz(
     )
 
     return radviz.fig
-
-
-@callback(
-    Output({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
-    State({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
-    State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "id"),
-    State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "figure"),
-    Input({"type": "radviz-graph", "index": ALL, "group": MATCH}, "selectedData")
-)
-def on_radviz_datapoint_selection(prev_sel_datapoint_indices, all_ids, all_figures, all_selections):
-    print("\non_radviz_datapoint_selection:")
-    print(f"all_ids={all_ids}")
-    triggered = -1
-    for i in range(len(all_ids)):
-        if all_ids[i]["index"] == ctx.triggered_id["index"]:
-            triggered = i
-            break
-    print(f"triggered={triggered}")
-
-    if triggered == -1:
-        print("returning prev_sel_datapoint_indices")
-        return prev_sel_datapoint_indices
-
-    figure = all_figures[triggered]
-    selection = all_selections[triggered]
-
-    if figure is None:
-        print("figure is None: returning prev_sel_datapoint_indices")
-        return prev_sel_datapoint_indices
-
-    if selection is None:
-        return None
-
-    all_points = selection["points"]
-    point_indices = [int(p["text"][3:]) for p in all_points if p["text"].startswith("df@")]
-
-    print("\n")
-    return point_indices 
 
 
 @callback(
