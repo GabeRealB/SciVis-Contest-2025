@@ -689,8 +689,11 @@ with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     inpt_sens_vol_corr = json.load(json_file)
 @callback(
     Output({"type": "radviz-graph", "index": ALL, "group": MATCH}, "figure"),
+    Output({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
     State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "id"),
     State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "figure"),
+    State({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
+    Input({"type": "radviz-graph", "index": ALL, "group": MATCH}, "selectedData"),
     Input({"type": "current-indices", "group": MATCH}, "data"),
     Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
     Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
@@ -707,6 +710,8 @@ with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
 def update_radviz(
     all_ids,
     all_figs,
+    current_selection,
+    new_selection,
     df_indices, 
     inpt_mixture, 
     target_mixture, 
@@ -786,9 +791,37 @@ def update_radviz(
 
     if ctx.triggered_id is None or "index" not in ctx.triggered_id:
         update_all_radviz()
-        return all_figs
+        return all_figs, current_selection
 
     to_update = []
+
+    group = ctx.triggered_id["group"]
+    index = ctx.triggered_id["index"]
+    selected_data_prop = f'{{"group":"{group}","index":"{index}","type":"radviz-graph"}}.selectedData'
+    if selected_data_prop in ctx.triggered_prop_ids and len(ctx.triggered_prop_ids) == 1:
+        triggered = -1
+        for i in range(len(all_ids)):
+            if all_ids[i]["index"] == index:
+                triggered = i
+                break
+        if triggered == -1:
+            return all_figs, current_selection
+        current_fig = all_figs[triggered]
+
+        if current_fig is None:
+            return all_figs, current_selection 
+
+        datapoints = -1
+        for i in range(len(current_fig["data"])):
+            if "name" in current_fig["data"][i] and current_fig["data"][i]["name"] == "datapoints":
+                datapoints = i
+        dp_trace = current_fig["data"][datapoints]
+        sel_loc = dp_trace["selectedpoints"] if "selectedpoints" in dp_trace else None
+        point_indices = dp_trace["text"]
+        sel_glob = [int(point_indices[loc_idx][3:]) for loc_idx in sel_loc] if sel_loc is not None else None
+
+        return all_figs, sel_glob
+
     for i in range(len(all_ids)):
         if all_ids[i]["index"] == ctx.triggered_id["index"] or all_figs[i] is None:
             to_update.append(i)
@@ -796,7 +829,7 @@ def update_radviz(
     for i in to_update:
         all_figs[i] = update_single_radviz(i)
 
-    return all_figs
+    return all_figs, current_selection
 
 
 @callback(
