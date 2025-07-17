@@ -688,82 +688,115 @@ inpt_sens_vol_corr = None
 with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     inpt_sens_vol_corr = json.load(json_file)
 @callback(
-    Output({"type": "radviz-graph", "index": MATCH, "group": MATCH}, "figure"),
-    State({"type": "radviz-graph", "index": MATCH, "group": MATCH}, "figure"),
+    Output({"type": "radviz-graph", "index": ALL, "group": MATCH}, "figure"),
+    State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "id"),
+    State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "figure"),
     Input({"type": "current-indices", "group": MATCH}, "data"),
     Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
     Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
     Input({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
     Input({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
-    Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "value"),
-    Input({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
-    Input({"type": "radviz-dotsize", "index": MATCH, "group": MATCH}, "value"),
-    Input({"type": "radviz-dotopacity", "index": MATCH, "group": MATCH}, "value"),
-    State({"type": "radviz-title", "index": MATCH, "group": MATCH}, "value"),
-    Input({"type": "radviz-title", "index": MATCH, "group": MATCH}, "n_submit"),
-    Input({"type": "radviz-title", "index": MATCH, "group": MATCH}, "n_blur"),
+    Input({"type": "radviz-colored-feature", "index": ALL, "group": MATCH}, "value"),
+    Input({"type": "radviz-bools", "index": ALL, "group": MATCH}, "value"),
+    Input({"type": "radviz-dotsize", "index": ALL, "group": MATCH}, "value"),
+    Input({"type": "radviz-dotopacity", "index": ALL, "group": MATCH}, "value"),
+    State({"type": "radviz-title", "index": ALL, "group": MATCH}, "value"),
+    Input({"type": "radviz-title", "index": ALL, "group": MATCH}, "n_submit"),
+    Input({"type": "radviz-title", "index": ALL, "group": MATCH}, "n_blur"),
 )
 def update_radviz(
-    current_fig,
+    all_ids,
+    all_figs,
     df_indices, 
     inpt_mixture, 
     target_mixture, 
     sample_ids, 
     sample_indices,
-    colored_feature,
-    bools, 
-    dotsize, 
-    dotopacity,
-    title,
-    title_submit,
-    title_unfocus
+    all_colored_feature,
+    all_bools, 
+    all_dotsize, 
+    all_dotopacity,
+    all_title,
+    all_title_submit,
+    all_title_unfocus
 ):
-    if not df_indices:
-        return go.Figure()
+    def update_single_radviz(idx):
+        current_fig = all_figs[idx]
+        colored_feature = all_colored_feature[idx]
+        bools = all_bools[idx]
+        dotsize = all_dotsize[idx]
+        dotopacity = all_dotopacity[idx]
+        title = all_title[idx]
+        title_submit = all_title_submit[idx]
+        title_unfocus = all_title_unfocus[idx]
 
-    if ctx.triggered_id["type"] == "radviz_title" and title_submit < 1 and title_unfocus < 1:
-        return current_fig
-    
-    df = original_dataframe.iloc[df_indices]
-    inpt_fts = utils.get_categories(df)["Inputs"]
+        if not df_indices:
+            return go.Figure()
 
-    marker_dir = None
+        if ctx.triggered_id["type"] == "radviz_title" and title_submit < 1 and title_unfocus < 1:
+            return current_fig 
+        
+        df = original_dataframe.iloc[df_indices]
+        inpt_fts = utils.get_categories(df)["Inputs"]
 
-    ft_arrows = None
+        marker_dir = None
 
-    if "show-sens-vol-corr" in bools:
-        isvc_entry = inpt_sens_vol_corr[colored_feature]
+        ft_arrows = None
 
-        ft_arrows = {
-            ft: (isvc_entry[ft]["correlation"], isvc_entry[ft]["volatility"], isvc_entry[ft]["sensitivity"])
-            for ft in inpt_fts
-        }
+        if "show-sens-vol-corr" in bools:
+            isvc_entry = inpt_sens_vol_corr[colored_feature]
 
-    if inpt_mixture is not None and target_mixture is not None:
-        marker_dir = {
-            ft: target_mixture[ft] - inpt_mixture[ft]
-            for ft in inpt_fts
-        }
+            ft_arrows = {
+                ft: (isvc_entry[ft]["correlation"], isvc_entry[ft]["volatility"], isvc_entry[ft]["sensitivity"])
+                for ft in inpt_fts
+            }
 
-    radviz = RadVizPlotly(
-        df, 
-        inpt_fts,
-        colored_feature = colored_feature,
-        feature_arrows = ft_arrows,
-        feature_arrows_color = "Sensitivity of Inputs on " + colored_feature if ft_arrows is not None else None,
-        marker_pos = inpt_mixture if "show-mixture" in bools else None,
-        marker_dir = marker_dir if "show-mixture" in bools else None, 
-        marked_points = sample_indices if "show-sampled-datapoints" in bools else None,
-        marked_points_color = sample_ids if "show-sampled-datapoints" in bools else None,
-        optimize_order = "optimize-order" in bools,
-        corr_dist = "corr-dist" in bools,
-        dot_size = dotsize,
-        dot_opacity = dotopacity,
-        title = title,
-        limits = "percentage"
-    )
+        if inpt_mixture is not None and target_mixture is not None:
+            marker_dir = {
+                ft: target_mixture[ft] - inpt_mixture[ft]
+                for ft in inpt_fts
+            }
 
-    return radviz.fig
+        radviz = RadVizPlotly(
+            df, 
+            inpt_fts,
+            colored_feature = colored_feature,
+            feature_arrows = ft_arrows,
+            feature_arrows_color = "Sensitivity of Inputs on " + colored_feature if ft_arrows is not None else None,
+            marker_pos = inpt_mixture if "show-mixture" in bools else None,
+            marker_dir = marker_dir if "show-mixture" in bools else None, 
+            marked_points = sample_indices if "show-sampled-datapoints" in bools else None,
+            marked_points_color = sample_ids if "show-sampled-datapoints" in bools else None,
+            optimize_order = "optimize-order" in bools,
+            corr_dist = "corr-dist" in bools,
+            dot_size = dotsize,
+            dot_opacity = dotopacity,
+            title = title,
+            limits = "percentage"
+        )
+
+        return radviz.fig
+
+    def update_all_radviz():
+        for i in range(len(all_ids)):
+            all_figs[i] = update_single_radviz(i)
+
+    print("\n\n\nupdate_radviz:")
+    print(f"{ctx.triggered_id}")
+
+    if ctx.triggered_id is None or "index" not in ctx.triggered_id:
+        update_all_radviz()
+        return all_figs
+
+    to_update = []
+    for i in range(len(all_ids)):
+        if all_ids[i]["index"] == ctx.triggered_id["index"] or all_figs[i] is None:
+            to_update.append(i)
+
+    for i in to_update:
+        all_figs[i] = update_single_radviz(i)
+
+    return all_figs
 
 
 @callback(
