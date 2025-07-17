@@ -692,7 +692,7 @@ with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     Output({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
     State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "id"),
     State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "figure"),
-    State({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
+    Input({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
     Input({"type": "radviz-graph", "index": ALL, "group": MATCH}, "selectedData"),
     Input({"type": "current-indices", "group": MATCH}, "data"),
     Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
@@ -725,7 +725,7 @@ def update_radviz(
     all_title_submit,
     all_title_unfocus
 ):
-    def update_single_radviz(idx):
+    def update_single_radviz(idx, sel):
         current_fig = all_figs[idx]
         colored_feature = all_colored_feature[idx]
         bools = all_bools[idx]
@@ -768,6 +768,7 @@ def update_radviz(
             colored_feature = colored_feature,
             feature_arrows = ft_arrows,
             feature_arrows_color = "Sensitivity of Inputs on " + colored_feature if ft_arrows is not None else None,
+            selected_indices = sel,
             marker_pos = inpt_mixture if "show-mixture" in bools else None,
             marker_dir = marker_dir if "show-mixture" in bools else None, 
             marked_points = sample_indices if "show-sampled-datapoints" in bools else None,
@@ -784,7 +785,7 @@ def update_radviz(
 
     def update_all_radviz():
         for i in range(len(all_ids)):
-            all_figs[i] = update_single_radviz(i)
+            all_figs[i] = update_single_radviz(i, current_selection)
 
     print("\n\n\nupdate_radviz:")
     print(f"{ctx.triggered_id}")
@@ -794,6 +795,7 @@ def update_radviz(
         return all_figs, current_selection
 
     to_update = []
+    out_selection = current_selection
 
     group = ctx.triggered_id["group"]
     index = ctx.triggered_id["index"]
@@ -819,17 +821,19 @@ def update_radviz(
         sel_loc = dp_trace["selectedpoints"] if "selectedpoints" in dp_trace else None
         point_indices = dp_trace["text"]
         sel_glob = [int(point_indices[loc_idx][3:]) for loc_idx in sel_loc] if sel_loc is not None else None
-
-        return all_figs, sel_glob
-
-    for i in range(len(all_ids)):
-        if all_ids[i]["index"] == ctx.triggered_id["index"] or all_figs[i] is None:
-            to_update.append(i)
+        
+        out_selection = sel_glob
+        to_update = [i for i in range(len(all_ids)) if i != triggered]
+    
+    else:
+        for i in range(len(all_ids)):
+            if all_ids[i]["index"] == ctx.triggered_id["index"] or all_figs[i] is None:
+                to_update.append(i)
 
     for i in to_update:
-        all_figs[i] = update_single_radviz(i)
+        all_figs[i] = update_single_radviz(i, out_selection)
 
-    return all_figs, current_selection
+    return all_figs, out_selection
 
 
 @callback(
