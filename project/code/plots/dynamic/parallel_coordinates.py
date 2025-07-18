@@ -3,7 +3,7 @@ from typing import List
 import pandas as pd
 import plotly.graph_objects as go
 import plotly.express as px
-from dash import html, dcc, callback, Input, Output, State, MATCH
+from dash import html, dcc, callback, ctx, Input, Output, State, MATCH, ALL
 
 from utils.cfg import original_dataframe
 from plots.dynamic.framework import Panel
@@ -102,28 +102,49 @@ class ParallelCoordinatesPanel(Panel):
 
 
 @callback(
-    Output({"type": "parallel_coordinates-graph", "index": MATCH, "group": MATCH}, "figure"),
+    Output({"type": "parallel_coordinates-graph", "index": ALL, "group": MATCH}, "figure"),
+    State({"type": "parallel_coordinates-graph", "index": ALL, "group": MATCH}, "id"),
+    State({"type": "parallel_coordinates-graph", "index": ALL, "group": MATCH}, "figure"),
     Input({"type": "current-indices", "group": MATCH}, "data"),
     Input({"type": "current-columns", "group": MATCH}, "data"),
-    Input({"type": "parallel_coordinates-colored-feature", "index": MATCH, "group": MATCH}, "value"),
+    Input({"type": "parallel_coordinates-colored-feature", "index": ALL, "group": MATCH}, "value"),
 )
 def update_parallel_coordinates(
+    all_ids,
+    all_figs,
     df_indices,
     features,
-    colored_feature,
+    all_colored_feature,
 ):
-    if not df_indices:
-        return go.Figure()
-    
-    df = original_dataframe.iloc[df_indices]
+    def update_single_pc(idx):
+        colored_feature = all_colored_feature[idx]
 
-    pc = ParallelCoordinatesPlotly(
-        df,
-        features,
-        color = colored_feature,
-    )
+        if not df_indices:
+            return go.Figure()
+        
+        df = original_dataframe.iloc[df_indices]
 
-    return pc.fig
+        pc = ParallelCoordinatesPlotly(
+            df,
+            features,
+            color = colored_feature,
+        )
+
+        return pc.fig
+
+    def update_all_pc():
+        for i in range(len(all_ids)):
+            all_figs[i] = update_single_pc(i)
+
+    if ctx.triggered_id is None or "index" not in ctx.triggered_id:
+        update_all_pc()
+        return all_figs
+
+    for i in range(len(all_ids)):
+        if all_ids[i]["index"] == ctx.triggered_id["index"] or all_figs[i] is None:
+            all_figs[i] = update_single_pc(i)
+
+    return all_figs
 
 
 @callback(
