@@ -691,6 +691,7 @@ class RadVizPanel(Panel):
         return base_layout
 
 
+inpt_fts = utils.get_categories(original_dataframe)["Inputs"]
 inpt_sens_vol_corr = None
 with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     inpt_sens_vol_corr = json.load(json_file)
@@ -757,7 +758,6 @@ def update_radviz(
             return current_fig 
         
         df = original_dataframe.iloc[df_indices]
-        inpt_fts = utils.get_categories(df)["Inputs"]
 
         marker_dir = None
 
@@ -876,16 +876,17 @@ def update_radviz_colored_feature_options(selected_features):
 @callback(
     Output({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "options"),
     State({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "options"),
+    Input({"type": "radviz-anchor-points", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "value"),
 )
-def update_radviz_available_bools(bools, colored_feature):
+def update_radviz_available_bools(bools, anchor_points, colored_feature):
     show_sens_vol_corr_idx = -1
     for i in range(len(bools)):
         if bools[i]["value"] == "show-sens-vol-corr":
             show_sens_vol_corr_idx = i
             break
 
-    bools[show_sens_vol_corr_idx]["disabled"] = colored_feature is None
+    bools[show_sens_vol_corr_idx]["disabled"] = colored_feature is None or anchor_points != "Input Space" or colored_feature in inpt_fts
 
     return bools
 
@@ -893,11 +894,12 @@ def update_radviz_available_bools(bools, colored_feature):
 @callback(
     Output({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
     State({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
+    Input({"type": "radviz-anchor-points", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "value"),
 )
-def enforce_radviz_bools_legality(bools, colored_feature):
+def enforce_radviz_bools_legality(bools, anchor_points, colored_feature):
 
-    if colored_feature is None and "show-sens-vol-corr" in bools:
+    if (colored_feature is None or anchor_points != "Input Space" or colored_feature in inpt_fts) and "show-sens-vol-corr" in bools:
         bools.remove("show-sens-vol-corr")
 
     return bools
