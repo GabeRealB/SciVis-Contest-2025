@@ -638,6 +638,13 @@ class RadVizPanel(Panel):
                             style={"width": "100%"}
                         ),
                     ]),
+                    html.Label("Anchor Points:"),
+                    dcc.Dropdown(
+                        id={"type": "radviz-anchor-points", "index": self.id, "group": self.group},
+                        options=["Input Space", "Selected Features"],
+                        value=state.get("anchor-points", "Input Space"),
+                        clearable=False
+                    ),
                     html.Label("Colored Feature:"),
                     dcc.Dropdown(
                         id={"type": "radviz-colored-feature", "index": self.id, "group": self.group},
@@ -692,6 +699,7 @@ with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     Output({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
     State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "id"),
     State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "figure"),
+    Input({"type": "selected-features", "group": MATCH}, "data"),
     Input({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
     Input({"type": "radviz-graph", "index": ALL, "group": MATCH}, "selectedData"),
     Input({"type": "current-indices", "group": MATCH}, "data"),
@@ -699,6 +707,7 @@ with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
     Input({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
     Input({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
+    Input({"type": "radviz-anchor-points", "index": ALL, "group": MATCH}, "value"),
     Input({"type": "radviz-colored-feature", "index": ALL, "group": MATCH}, "value"),
     Input({"type": "radviz-bools", "index": ALL, "group": MATCH}, "value"),
     Input({"type": "radviz-dotsize", "index": ALL, "group": MATCH}, "value"),
@@ -710,6 +719,7 @@ with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
 def update_radviz(
     all_ids,
     all_figs,
+    selected_features,
     current_selection,
     new_selection,
     df_indices, 
@@ -717,6 +727,7 @@ def update_radviz(
     target_mixture, 
     sample_ids, 
     sample_indices,
+    all_anchor_points,
     all_colored_feature,
     all_bools, 
     all_dotsize, 
@@ -727,6 +738,7 @@ def update_radviz(
 ):
     def update_single_radviz(idx, sel):
         current_fig = all_figs[idx]
+        anchor_points = all_anchor_points[idx]
         colored_feature = all_colored_feature[idx]
         bools = all_bools[idx]
         dotsize = all_dotsize[idx]
@@ -736,6 +748,9 @@ def update_radviz(
         title_unfocus = all_title_unfocus[idx]
 
         if not df_indices:
+            return go.Figure()
+
+        if anchor_points == "Selected Features" and (selected_features is None or len(selected_features) == 0):
             return go.Figure()
 
         if ctx.triggered_id["type"] == "radviz_title" and title_submit < 1 and title_unfocus < 1:
@@ -764,7 +779,7 @@ def update_radviz(
 
         radviz = RadVizPlotly(
             df, 
-            inpt_fts,
+            inpt_fts if anchor_points == "Input Space" else selected_features,
             colored_feature = colored_feature,
             feature_arrows = ft_arrows,
             feature_arrows_color = "Sensitivity of Inputs on " + colored_feature if ft_arrows is not None else None,
@@ -892,6 +907,7 @@ def enforce_radviz_bools_legality(bools, colored_feature):
     Output({"type": "panel-state-radviz", "index": MATCH, "group": MATCH}, "data"),
     State({"type": "panel-state-radviz", "index": MATCH, "group": MATCH}, "data"),
     Input({"type": "radviz-show-config", "index": MATCH, "group": MATCH}, "value"),
+    Input({"type": "radviz-anchor-points", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "options"),
     Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
@@ -904,6 +920,7 @@ def enforce_radviz_bools_legality(bools, colored_feature):
 def persist_radviz(
     prev_state, 
     show_config,
+    anchor_points,
     colored_feature_opt,
     colored_feature,
     bools, 
@@ -919,6 +936,7 @@ def persist_radviz(
     state = dict(prev_state or {})
     
     state["show-config"] = show_config 
+    state["anchor-points"] = anchor_points 
     state["colored-feature-options"] = colored_feature_opt
     state["colored-feature"] = colored_feature
     state["bools"] = bools 
