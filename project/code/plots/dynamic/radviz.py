@@ -881,12 +881,15 @@ def update_radviz_colored_feature_options(selected_features):
 )
 def update_radviz_available_bools(bools, anchor_points, colored_feature):
     show_sens_vol_corr_idx = -1
+    show_mixture_idx = -1
     for i in range(len(bools)):
         if bools[i]["value"] == "show-sens-vol-corr":
             show_sens_vol_corr_idx = i
-            break
+        elif bools[i]["value"] == "show-mixture":
+            show_mixture_idx = i
 
     bools[show_sens_vol_corr_idx]["disabled"] = colored_feature is None or anchor_points != "Input Space" or colored_feature in inpt_fts
+    bools[show_mixture_idx]["disabled"] = anchor_points != "Input Space"
 
     return bools
 
@@ -901,6 +904,9 @@ def enforce_radviz_bools_legality(bools, anchor_points, colored_feature):
 
     if (colored_feature is None or anchor_points != "Input Space" or colored_feature in inpt_fts) and "show-sens-vol-corr" in bools:
         bools.remove("show-sens-vol-corr")
+
+    if (anchor_points != "Input Space" and "show-mixture" in bools):
+        bools.remove("show-mixture")
 
     return bools
 
