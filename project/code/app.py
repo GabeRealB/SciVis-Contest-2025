@@ -92,7 +92,7 @@ def update_current_indices(selected_algorithm, cluster_size, filter_dict):
     print("[DB] update current INDICES",filter_dict)
     
     if not selected_algorithm or not cluster_size:
-        return None, None
+        return None
 
     algo = selected_algorithm
     size = cluster_size

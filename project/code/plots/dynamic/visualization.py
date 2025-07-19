@@ -80,6 +80,9 @@ def update_selection_filter(selected_points, expand_clusters, algorithm):
     selected_cluster_indices = [keys[p['pointIndex']] for p in selected_points['points']] if selected_points and 'points' in selected_points else []
     member_indices = [i for k in selected_cluster_indices if k in dict for i in dict[k]]
 
+    if len(selected_cluster_indices) == 0:
+        return no_update
+
     return member_indices if expand_clusters else selected_cluster_indices
 
 @callback(
@@ -89,7 +92,7 @@ def update_selection_filter(selected_points, expand_clusters, algorithm):
     Input({'type': 'colored-attribute', 'group': MATCH}, 'value'),
 )
 def update_reducted_data_plot(indices, reduction_method, colored_attribute):
-    if None in indices:
+    if not indices:
         return go.Figure()
 
     #cluster_size = str(get_next_cluster_size(algorithm, None))

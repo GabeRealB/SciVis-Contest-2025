@@ -45,7 +45,7 @@ class DatasetInfoPanel(Panel):
     Input({'type': 'current-columns', 'group': MATCH}, 'data')
 )
 def update_info_panel(indices, selected_columns):
-    if not indices or None in indices:
+    if not indices:
         return "-", "-"
     else:
         df = original_dataframe.iloc[indices]

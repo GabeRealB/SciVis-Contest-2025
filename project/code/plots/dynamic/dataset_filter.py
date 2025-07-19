@@ -53,7 +53,7 @@ def update_dropdown_options(columns):
     prevent_initial_call=True
 )
 def add_filter_row(n_clicks, current_rows, indices, columns):
-    if not n_clicks or None in indices:
+    if not n_clicks or not indices:
         return no_update
     # Defensive: current_rows could be a single dict if only one row
     if isinstance(current_rows, dict):

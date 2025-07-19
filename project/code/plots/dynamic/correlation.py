@@ -61,7 +61,7 @@ class CorrelationPanel(Panel):
     Input({'type': 'current-columns', 'group': MATCH}, 'data'),
 )
 def update_correlation_matrix(correlation_method, indices, columns):    
-    if not indices or None in indices:
+    if not indices:
         return no_update
 
     df = original_dataframe.iloc[indices]

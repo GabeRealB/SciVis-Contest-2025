@@ -748,7 +748,7 @@ def update_radviz(
         title_submit = all_title_submit[idx]
         title_unfocus = all_title_unfocus[idx]
 
-        if not df_indices or None in df_indices:
+        if not df_indices:
             return go.Figure()
 
         if anchor_points == "Selected Features" and (selected_features is None or len(selected_features) == 0):
