@@ -39,6 +39,7 @@ app.layout = html.Div([
     dcc.Store(id={'type':'selected-features', 'group': 'default'}),# selected columns/features
     dcc.Store(id={'type':'selected-input-mixture', 'group': 'default'}),# selected input mixture
     dcc.Store(id={'type':'selected-target-mixture', 'group': 'default'}),# selected target mixture
+    dcc.Store(id={'type':'selected-datapoint-indices', 'group': 'default'}),# selected datapoint indices (relative to cfg.original_dataframe)
     dcc.Store(id={'type':'sampled-datapoint-indices', 'group': 'default'}),# indices of sampled datapoints for input segment analysis
     dcc.Store(id={'type':'sampled-datapoint-ids', 'group': 'default'}),# ids of the sampled datapoints for input segment analysis
     dcc.Store(id={'type':'ftopt-interval', 'group': 'default'}),# datapoint interval for feature optimizer 
@@ -105,15 +106,14 @@ def update_current_indices(selected_algorithm, cluster_size, filter_dict):
             return None, None
 
     filter_mask = filter_mask_for_df(original_dataframe, filter_dict or {})
-    print("cluster_mask shape:", cluster_mask.shape)
-    print("filter_mask shape:", filter_mask.shape)
+    #print("cluster_mask shape:", cluster_mask.shape)
+    #print("filter_mask shape:", filter_mask.shape)
     
     if len(cluster_mask) != len(filter_mask):
         raise ValueError("Incompatible mask lengths! Check your logic.")
     combined_mask = cluster_mask & filter_mask
-    print("masksum",np.sum(combined_mask))
+    #print("masksum",np.sum(combined_mask))
     indices = np.where(combined_mask)[0].tolist()
-    print("[DB] #indices", len(indices))
     return indices
 
 # Callback for delete button
@@ -200,6 +200,7 @@ def add_panel(*args):
     idx = categories.index(selected_category)
     reset_values[idx] = None
 
+    #print("new curren_panels length", len(current_panels))
     return [current_panels] + reset_values
 
 # Callback to render panels
@@ -241,7 +242,8 @@ import json
         Input({'type': 'panel-state-target_mixture', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-filter', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-column', 'index': ALL, 'group': ALL}, 'data'),
-        Input({'type': 'panel-state-visualization', 'index': ALL, 'group': ALL}, 'data')
+        Input({'type': 'panel-state-visualization', 'index': ALL, 'group': ALL}, 'data'),
+        Input({'type': 'panel-state-radviz', 'index': ALL, 'group': ALL}, 'data'),
     ],
     [
         State({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'id'),
@@ -251,7 +253,8 @@ import json
         State({'type': 'panel-state-target_mixture', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-filter', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-column', 'index': ALL, 'group': ALL}, 'id'),
-        State({'type': 'panel-state-visualization', 'index': ALL, 'group': ALL}, 'id')
+        State({'type': 'panel-state-visualization', 'index': ALL, 'group': ALL}, 'id'),
+        State({'type': 'panel-state-radviz', 'index': ALL, 'group': ALL}, 'id'),
     ]
 )
 def update_panel_registry(
@@ -263,6 +266,7 @@ def update_panel_registry(
     states_filter,
     states_column,
     states_visualization,
+    states_radviz,
     ids_datasets, 
     ids_correlations,
     ids_ftopt_filters,
@@ -270,7 +274,8 @@ def update_panel_registry(
     ids_target_mixture,
     ids_filter,
     ids_column,
-    ids_visualization
+    ids_visualization,
+    ids_radviz
 ):
     registry = {}
 
@@ -338,6 +343,15 @@ def update_panel_registry(
                 registry[key] = {}
             registry[key]['visualization'] = state  # panel_type "visualization"
 
+    # RadViz Panels
+    for state, idd in zip(states_radviz, ids_radviz):
+        if state is not None:
+            key = f"{idd['index']}::{idd['group']}"
+            if key not in registry:
+                registry[key] = {}
+            registry[key]['radviz'] = state  # panel_type "radviz"
+
+    #print(f"[REGISTRY] {json.dumps(registry, indent=2)}")  # Debug print for registry state
     return registry
 
 

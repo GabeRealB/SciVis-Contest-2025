@@ -37,7 +37,7 @@ def update_cluster_size_dropdown(selected_algorithm, prev_cluster_size):
     # to prevent overwriting the persistent state of the cluster size dropdown
     algorithm_updated = ctx.triggered_id is not None and ctx.triggered_id["type"] == "algorithm-dropdown"
 
-    print("Update sizes!!!")
+    #print("Update sizes!!!")
     if not selected_algorithm:
         return [], None if algorithm_updated else prev_cluster_size
     
@@ -82,7 +82,7 @@ def update_group_selection(algorithm_values, cluster_size_values):
     Input({'type': 'features-dropdown','index': ALL, 'group': MATCH}, 'value')
 )
 def update_selected_features(selected_features):
-    print("UPDATE SELECTED FEATUZRES",selected_features)
+    #print("UPDATE SELECTED FEATUZRES",selected_features)
     if not selected_features:
         return None
     return selected_features[0]#only the first one... TODO change this maybe?    
@@ -132,7 +132,7 @@ class DatasetSelectorPanel(Panel):
         ])
 
     def get_layout(self, state=None):
-        print(f"get_layout called for panel: {self.id}, group: {self.group}, type: {type(self).__name__}")
+        #print(f"get_layout called for panel: {self.id}, group: {self.group}, type: {type(self).__name__}")
         base_layout = super().get_layout()
         # Pass state to create_dataset_selector
         content_div = base_layout.children[2]
