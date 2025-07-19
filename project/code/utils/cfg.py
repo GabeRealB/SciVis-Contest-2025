@@ -1,5 +1,5 @@
 import os
-from utils.utils import load_data_to_dataframe,load_computed_columns
+from utils.utils import load_data_to_dataframe,load_computed_columns,create_dictionaries
 
 ROOT_DIR     = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DATA_DIR     = os.path.join(ROOT_DIR, "data")
@@ -15,3 +15,5 @@ def data(file):
 
 original_dataframe=load_data_to_dataframe()
 computated_columns=load_computed_columns(DATA_DIR)
+
+all_clusterdicts, row_masks=create_dictionaries(original_dataframe,DATA_DIR)

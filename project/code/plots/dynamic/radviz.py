@@ -700,7 +700,7 @@ with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     Output({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
     State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "id"),
     State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "figure"),
-    Input({"type": "selected-features", "group": MATCH}, "data"),
+    Input({"type": "current-columns", "group": MATCH}, "data"),
     Input({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
     Input({"type": "radviz-graph", "index": ALL, "group": MATCH}, "selectedData"),
     Input({"type": "current-indices", "group": MATCH}, "data"),
@@ -864,7 +864,7 @@ def update_radviz_config_visibility(show_config):
 
 @callback(
     Output({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "options"),
-    Input({"type": "selected-features", "group": MATCH}, "data"),
+    Input({"type": "current-columns", "group": MATCH}, "data"),
 )
 def update_radviz_colored_feature_options(selected_features):
     return [
