@@ -4,8 +4,9 @@ from plots.dynamic.dataset_selector import DatasetSelectorPanel
 from plots.dynamic.dataset_filter import DatasetFilterPanel
 from plots.dynamic.dataset_info import DatasetInfoPanel
 from plots.dynamic.visualization import VisualizationPanel
+from plots.dynamic.metrics import MetricsPanel
 from plots.dynamic.column_selector import ColumnSelectorPanel
-from plots.dynamic.radviz import InputRadVizPanel
+from plots.dynamic.radviz import RadVizPanel
 from plots.dynamic.mixture_selector import InputMixtureSelectorPanel, TargetMixtureSelectorPanel
 from plots.dynamic.input_segment_feature_plots import InputSegmentFeaturePlotsPanel
 from plots.dynamic.feature_optimizer import FtOptimizeDatapointFilterPanel, FtOptimizeRadVizPanel, FtOptimizeFeaturePlotsPanel, FtOptimizeParallelCoordinatesPanel
@@ -13,38 +14,57 @@ from dash import html, dcc
 
 class PanelSelector(Panel):
     def __init__(self):
-        """Ein Panel zum Auswählen und Hinzufügen von anderen Panels."""
+        """A panel for selecting and adding other panels."""
         super().__init__(title="Panel Selector")
         self.available_panels = {
-            'Dataset Selector': DatasetSelectorPanel,
-            'Correlation Matrix': CorrelationPanel,
-            'Dataset Filter': DatasetFilterPanel,
-            'Dataset Info': DatasetInfoPanel,
-            'Reduced Data Visualization': VisualizationPanel,
-            'Column Selector': ColumnSelectorPanel,
-            'Input Parameter Space RadViz': InputRadVizPanel,
-            'Input Mixture Selector': InputMixtureSelectorPanel,
-            'Target Mixture Selector': TargetMixtureSelectorPanel,
-            'Features on Input Segment': InputSegmentFeaturePlotsPanel,
-            'Feature Optimizer: Datapoint Filter': FtOptimizeDatapointFilterPanel,
-            'Feature Optimizer: RadViz': FtOptimizeRadVizPanel,
-            'Feature Optimizer: Feature Behavior': FtOptimizeFeaturePlotsPanel,
-            'Feature Optimizer: Parallel Coordinates': FtOptimizeParallelCoordinatesPanel
+            'Input': {
+                'Dataset Selector': DatasetSelectorPanel,
+                'RadViz': RadVizPanel,
+                'Input Mixture Selector': InputMixtureSelectorPanel,
+                'Target Mixture Selector': TargetMixtureSelectorPanel,
+            },
+            'Filter': {
+                'Dataset Filter': DatasetFilterPanel,
+                'Column Filter': ColumnSelectorPanel,
+                'Dimension Reduced Filter': VisualizationPanel,
+            },
+            'Graphs': {
+                'Dataset Info': DatasetInfoPanel,
+                'Correlation Matrix': CorrelationPanel,
+                'Features on Input Segment': InputSegmentFeaturePlotsPanel,
+                'Metrics & Coverage': MetricsPanel,
+            },
+            'Feature Optimizer': {
+                'Datapoint Filter': FtOptimizeDatapointFilterPanel,
+                'RadViz': FtOptimizeRadVizPanel,
+                'Feature Behavior': FtOptimizeFeaturePlotsPanel,
+                'Parallel Coordinates': FtOptimizeParallelCoordinatesPanel
+            }
         }
         
     def get_layout(self):
         base_layout = super().get_layout()
         content_div = base_layout.children[1]  # Get the content div
-        
-        content_div.children = html.Div([
-            dcc.Dropdown(
-                id='panel-selector',
-                options=[
-                    {'label': name, 'value': name}
-                    for name in self.available_panels.keys()
-                ],
-                placeholder="Wähle einen Panel-Typ",
-                style={'width': '300px'}
+
+        dropdowns = []
+        for category, panels in self.available_panels.items():
+            dropdowns.append(
+                html.Div([
+                    html.Label(category, className='dropdown-label'),
+                    dcc.Dropdown(
+                        id=f'panel-selector-{category.lower().replace(" ", "-")}',
+                        options=[
+                            {'label': name, 'value': name}
+                            for name in panels.keys()
+                        ],
+                        placeholder=f"Choose a {category} Panel",
+                        style={'width': '300px'}
+                    )
+                ], style={'marginRight': '20px'})
             )
-        ], style={'position': 'relative', 'zIndex': '9999'})
+
+        content_div.children = html.Div(
+            dropdowns,
+            style={'position': 'relative', 'zIndex': '9999', 'display': 'flex', 'gap': '20px'}
+        )
         return base_layout

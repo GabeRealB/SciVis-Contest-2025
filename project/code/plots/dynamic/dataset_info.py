@@ -1,5 +1,5 @@
 from plots.dynamic.framework import Panel
-from dash import html, dcc, callback, Input, Output, State, MATCH
+from dash import html, dcc, callback, Input, Output, State, MATCH, no_update
 import pandas as pd
 import uuid
 import os
@@ -11,23 +11,33 @@ class DatasetInfoPanel(Panel):
 
     def get_layout(self,state=None):
         base_layout = super().get_layout()
-        content_div = base_layout.children[2]  # Get the content div
+        content_div = base_layout.children[2]
         content_div.children = html.Div([
-            html.P(id={'type': 'n-rows', 'index': self.id, 'group': self.group}),
-            html.P(id={'type': 'n-cols', 'index': self.id, 'group': self.group}),
             html.Div([
-                html.Button("Show sample", id={'type': 'show-sample-btn', 'index': self.id, 'group': self.group}, n_clicks=0, style={'marginRight': '10px'}),
-                html.Button("Show bounds", id={'type': 'show-bounds-btn', 'index': self.id, 'group': self.group}, n_clicks=0)
-            ], style={'marginTop': '10px'}),
-            html.Div(id={'type': 'sample-modal', 'index': self.id, 'group': self.group}, style={'display': 'none'}),
-            html.Div(id={'type': 'bounds-modal', 'index': self.id, 'group': self.group}, style={'display': 'none'})
+                html.Div([
+                    html.Div([
+                        html.Div(id={'type': 'n-rows', 'index': self.id, 'group': self.group}, style={'fontSize': '5em', 'fontWeight': 'bold', 'textAlign': 'center'}),
+                        html.Div("Rows", style={'fontSize': '1em', 'color': '#7A7A7A', 'textAlign': 'center'})
+                    ], style={'display': 'flex', 'flexDirection': 'column', 'alignItems': 'center', 'marginRight': '40px'}),
+                    html.Div([
+                        html.Div(id={'type': 'n-cols', 'index': self.id, 'group': self.group}, style={'fontSize': '5em', 'fontWeight': 'bold', 'textAlign': 'center'}),
+                        html.Div("Columns", style={'fontSize': '1em', 'color': '#7A7A7A', 'textAlign': 'center'})
+                    ], style={'display': 'flex', 'flexDirection': 'column', 'alignItems': 'center'})
+                ], style={'display': 'flex', 'flexDirection': 'row', 'justifyContent': 'center', 'alignItems': 'center', 'marginBottom': '20px'})
+            ]),
         ], id={'type': 'panel-content', 'index': self.id}, style={
             'width': '100%',
-            'minWidth': '0'
+            'minWidth': '0',
+            'display': 'flex',
+            'flexDirection': 'column',
+            'justifyContent': 'center',
+            'alignItems': 'center',
+            'height': '100%',
+            'minHeight': '200px',
         })
         return base_layout
 
-# Callback, um Zeilen-/Spaltenanzahl dynamisch anzuzeigen
+# Callback to dynamically display row/column count
 @callback(
     Output({'type': 'n-rows', 'index': MATCH, 'group': MATCH}, 'children'),
     Output({'type': 'n-cols', 'index': MATCH, 'group': MATCH}, 'children'),
@@ -35,11 +45,10 @@ class DatasetInfoPanel(Panel):
     Input({'type': 'current-columns', 'group': MATCH}, 'data')
 )
 def update_info_panel(indices, selected_columns):
-    print("dataset info update")
     if not indices:
-        return "Rows: -", "Columns: -"
-    df = original_dataframe.iloc[indices]
+        return "-", "-"
+    else:
+        df = original_dataframe.iloc[indices]
     if selected_columns:
         df = df[[col for col in selected_columns if col in df.columns]]
-    return f"Rows: {df.shape[0]}", f"Columns: {df.shape[1]}"
-		
+    return str(df.shape[0]), str(df.shape[1])

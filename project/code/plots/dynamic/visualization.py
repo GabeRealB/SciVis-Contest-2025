@@ -4,19 +4,19 @@ import numpy as np
 from utils.dimension_reduction import get_reduced_dataset_cached
 import os
 import pandas as pd
-from dash import html, dcc, callback, Input, Output, State, MATCH
-from utils.cfg import original_dataframe, computated_columns
+from dash import html, dcc, callback, Input, Output, State, MATCH, no_update
+from utils.cfg import original_dataframe, computated_columns, all_clusterdicts
 from utils.utils import get_attribute_options, get_next_cluster_size, get_indices
 from dash import ALL
-
 
 
 # Global variable to store selected points
 current_selected_points = None
 
 class VisualizationPanel(Panel):
-    def __init__(self, title: str = "Reduced Data Visualization", id: str = None, width: int = 2,group="default"):
-        super().__init__(title=title, id=id, width=width)
+    panel_type='visualization'
+    def __init__(self, title: str = "Reduced Data Visualization", id: str = None, width: int = 1, group="default"):
+        super().__init__(title=title, id=id, width=width, group=group)
 
     def get_layout(self,state=None):
         base_layout = super().get_layout()
@@ -25,131 +25,95 @@ class VisualizationPanel(Panel):
         return base_layout
 
     def create_reduced_data_component(self,state):
+        print("TOBIAS", state.get('selected_points'))
         """Create the reduced data visualization component."""
         return html.Div([
-            html.Label('Reduction Method:'),
-            dcc.Dropdown(
-                id={'type': 'reduction-method', 'group': self.group},
-                options=[
-                    {'label': 'PCA', 'value': 'PCA'},
-                    {'label': 'Autoencoder', 'value': 'AE'},
-                    {'label': 'UMAP', 'value': 'UMAP'}
-                ],
-                value='PCA'
-            ),
-            html.Label('Colored attribute:'),
-            dcc.Dropdown(
-                id={'type': 'colored-attribute', 'group': self.group},
-                options=get_attribute_options(original_dataframe),
-                value='KS1295[%]'
-            ),
+            dcc.Store(id={'type': 'panel-state-visualization', 'index': self.id, 'group': self.group}),
             html.Div([
                 html.Div([
-                    html.H3('Original Data'),
-                    dcc.Graph(id={"type":'reduced-data-plot', 'group': self.group})
-                ], style={'width': '50%', 'display': 'inline-block'}),
+                html.Label('Reduction Method:', className='dropdown-label'),
+                    dcc.Dropdown(
+                        id={'type': 'reduction-method', 'group': self.group},
+                        options=[
+                            {'label': 'PCA', 'value': 'pca_2d_embeddings'},
+                            {'label': 'Autoencoder1', 'value': 'other_AE_embeddings_2d_with_variances'},
+                            {'label': 'Autoencoder2', 'value': 'all_autoencoder_embeddings_all_points'},
+                            {'label': 'Autoencoder3', 'value': 'all_autoencoder_embeddings_with_pca2d'}
+                        ],
+                        value='pca_2d_embeddings'
+                    ),
+                ], style={'width': '100%', 'display': 'inline-block'}),
                 html.Div([
-                    html.H3('Selected Cluster Members'),
-                    dcc.Graph(id={"type":'selected-members-plot', 'group': self.group})
-                ], style={'width': '50%', 'display': 'inline-block'})
-            ], style={'display': 'flex', 'flexDirection': 'row'})
+                    html.Label('Colored attribute:', className='dropdown-label'),
+                    dcc.Dropdown(
+                        id={'type': 'colored-attribute', 'group': self.group},
+                        options=get_attribute_options(original_dataframe),
+                        value='KS1295[%]'
+                    )
+                ], style={'width': '100%', 'display': 'inline-block'}),
+            ], style={'display': 'flex', 'width': '100%', 'gap': '20px'}),
+            html.Div([
+                dcc.Checklist(
+                    id={'type': 'expand-cluster-checkbox', 'group': self.group},
+                    options=[{'label': 'Expand cluster points', 'value': 'expand'}],
+                    value=state.get('expand_clusters', []),
+                    style={'marginTop': '15px'}
+                )
+            ]),
+            dcc.Graph(id={"type":'reduced-data-plot', 'group': self.group}, selectedData=state.get('selected_points', {}))
         ])
 
 @callback(
-    [Output({"type":'reduced-data-plot', 'group': MATCH}, 'figure'),
-     Output({"type":'selected-members-plot', 'group': MATCH}, 'figure')],
-    [
-        Input({'type': 'reduction-method', 'group': MATCH}, 'value'),
-        Input({'type': 'colored-attribute', 'group': MATCH}, 'value'),
-        Input({"type":'reduced-data-plot', 'group': MATCH}, 'selectedData'),
-        Input({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
-        Input({'type':'current-indices', 'group': MATCH}, 'data'),  # <-- Use indices from Store
-        Input({'type':'current-columns', 'group': MATCH}, 'data'),  # <-- Optionally, for added safety/filtering
-    ],
-    [State({"type":'reduced-data-plot', 'group': MATCH}, 'selectedData')]
+    Output({'type': 'current-indices', 'group': MATCH}, 'data', allow_duplicate=True),
+    Input({'type': 'reduced-data-plot', 'group': MATCH}, 'selectedData'),
+    Input({'type': 'expand-cluster-checkbox', 'group': MATCH}, 'value'),
+    State({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
+    prevent_initial_call=True
 )
-def update_reduced_data_visualization(
-    reduction_method, colored_attribute, selected_points, selected_algorithm,
-    indices, columns, current_selection
-):
-    global current_selected_points
-
-    if not reduction_method or not colored_attribute or not selected_algorithm or not indices:
-        return go.Figure(), go.Figure()
-
-    # If you want to limit to selected columns (optional)
-    filtered_df = original_dataframe.iloc[indices]
-    if columns:
-        filtered_df = filtered_df[[col for col in columns if col in filtered_df.columns]]
-
-    # (SETUP for selection logic - unchanged)
-    # Gather selected indices from selection or fallback
-    selected_indices = []
-    if selected_points and selected_points.get('points'):
-        current_selected_points = selected_points
-    elif current_selection and current_selection.get('points'):
-        current_selected_points = current_selection
-    if current_selected_points and 'points' in current_selected_points:
-        selected_indices = [p['pointIndex'] for p in current_selected_points['points'] or []]
-
-    # Create reduced data plot using the **filtered indices**
-    reduced_fig = create_reduced_data_plot(
-        filtered_df, reduction_method, colored_attribute, selected_indices
-    )
-
-    # Process selected members plot if user has selected points
-    selected_members_fig = go.Figure()
-    if selected_indices:
-        # Instead of get_cluster_members from disk, you probably want to get 
-        # cluster members from already loaded cluster dict (like all_dicts), mapped to indices
-        # This is application-specific:
-        selected_dataset = os.path.join(selected_algorithm, str(get_next_cluster_size(selected_algorithm, None)))
-        cluster_members = get_cluster_members_server(selected_indices, selected_dataset)
-        if cluster_members:
-            # Passing filtered_df is ok if you have data for the indices
-            # Otherwise, pass explicit indices and slice inside the function
-            selected_members_fig = create_selected_members_plot(
-                original_dataframe.loc[cluster_members],  # Or iloc if indices are integer
-                reduction_method,
-                colored_attribute
-            )
-
-    return reduced_fig, selected_members_fig
-
-def create_reduced_data_plot(df, reduction_method, colored_attribute, selected_indices=None):
-    """
-    Create the main reduced data visualization plot.
+def update_selection_filter(selected_points, expand_clusters, algorithm):
+    if algorithm == None:
+        return no_update
     
-    Args:
-        indices (numpy.ndarray): Array of indices for the points to plot
-        reduction_method (str): The dimensionality reduction method to use
-        colored_attribute (str): The attribute to color the points by
-        selected_indices (list): Optional list of selected point indices
-    
-    Returns:
-        go.Figure: The reduced data plot
-    """ 
-    # Map method to Dict key
-    reduction_method_key = {
-        "PCA": "pca_2d_embeddings",
-    }
+    cluster_size = str(get_next_cluster_size(algorithm, None))
+    dict = all_clusterdicts[algorithm][cluster_size]
+    keys = list(dict.keys())
+    selected_cluster_indices = [keys[p['pointIndex']] for p in selected_points['points']] if selected_points and 'points' in selected_points else []
+    member_indices = [i for k in selected_cluster_indices if k in dict for i in dict[k]]
 
-    key = reduction_method_key.get(reduction_method)
-    if key and key in computated_columns:
-        embedding = computated_columns[key]
-        # Get the embedding for the indices in the df (order preserved)
-        coords = embedding.loc[df.index].values  # shape: (n_rows, 2)
-    else:
-        # Fallback: compute on the fly
-        print("Fallbag to manual Comp")
-        coords = get_reduced_dataset_cached(df.index, method=reduction_method)
+    if len(selected_cluster_indices) == 0:
+        return no_update
+
+    return member_indices if expand_clusters else selected_cluster_indices
+
+@callback(
+    Output({'type': 'reduced-data-plot', 'group': MATCH}, 'figure'),
+    Input({'type': 'current-indices', 'group': MATCH}, 'data'),
+    Input({'type': 'reduction-method', 'group': MATCH}, 'value'),
+    Input({'type': 'colored-attribute', 'group': MATCH}, 'value'),
+)
+def update_reducted_data_plot(indices, reduction_method, colored_attribute):
+    if not indices:
+        return go.Figure()
+
+    #cluster_size = str(get_next_cluster_size(algorithm, None))
+    #cluster_indices = get_indices(os.path.join(algorithm, cluster_size))
     
-    if selected_indices and len(selected_indices) > 0:
-        title = f'2D Visualization of Clustered Data ({len(selected_indices)} clusters selected)'
+    return create_reduced_data_plot(indices, reduction_method, colored_attribute)
+
+
+def create_reduced_data_plot(indices, reduction_method, colored_attribute, selected_points=None):
+    if reduction_method not in computated_columns or not indices or None in indices:
+        return go.Figure()
+    
+    embedding = computated_columns[reduction_method]
+
+    if selected_points and len(selected_points) > 0:
+        title = f'2D Visualization of Clustered Data ({len(selected_points)} clusters selected)'
     else:
         title = '2D Visualization of Clustered Data'
     
-    marker_colors = df[colored_attribute].values
+    marker_colors = original_dataframe.loc[indices][colored_attribute].values
+    coords = embedding.loc[indices].values  # shape: (n_rows, 2)
     reduced_fig = go.Figure()
     reduced_fig.add_trace(go.Scatter(
         x=coords[:, 0],
@@ -162,11 +126,8 @@ def create_reduced_data_plot(df, reduction_method, colored_attribute, selected_i
             showscale=True,
             colorbar=dict(title=colored_attribute)
         ),
-        text=[f"Point {i}" for i in df.index],
+        text=[f"Point {i}" for i in embedding.index],
         hoverinfo='text',
-        selectedpoints=selected_indices if selected_indices else [],
-        selected=dict(marker=dict(size=8)),
-        unselected=dict(marker=dict(size=5))
     ))
     reduced_fig.update_layout(
         title=title,
@@ -176,64 +137,3 @@ def create_reduced_data_plot(df, reduction_method, colored_attribute, selected_i
         dragmode='select'
     )
     return reduced_fig
-
-def create_selected_members_plot(df, reduction_method, colored_attribute):
-    """
-    Create the plot for selected cluster members.
-    
-    Args:
-        cluster_members: List of indices of cluster members
-        reduction_method: The dimensionality reduction method to use
-        colored_attribute: The attribute to color the points by
-    
-    Returns:
-        go.Figure: The selected members plot
-    """
-    if not cluster_members:
-        return go.Figure()
-    
-    # Get reduced data for the cluster members
-    reduced_data = get_reduced_dataset_cached(df.index, method=reduction_method)
-    
-    selected_members_fig = go.Figure()
-    selected_members_fig.add_trace(go.Scatter(
-        x=reduced_data[:, 0],
-        y=reduced_data[:, 1],
-        mode='markers',
-        marker=dict(
-            size=2,
-            color=original_dataframe.iloc[cluster_members][colored_attribute],
-            colorscale='Viridis',
-            showscale=True,
-            colorbar=dict(title=colored_attribute)
-        ),
-        text=[f"Point {i}" for i in cluster_members],
-        hoverinfo='text'
-    ))
-    selected_members_fig.update_layout(
-        title=f'Selected Cluster Members ({len(cluster_members)} points)',
-        xaxis_title='Dimension 1',
-        yaxis_title='Dimension 2',
-        showlegend=False
-    )
-    return selected_members_fig
-
-def get_cluster_members(selected_indices, selected_dataset):
-    """
-    Get all points that belong to the clusters of the selected points.
-    
-    Args:
-        selected_indices: List of selected point indices
-        selected_dataset: Name of the selected dataset (e.g. 'Dataset-kmeans-500.txt')
-    
-    Returns:
-        list: List of indices of all points that belong to the selected clusters
-    """ 
-    cluster_dict = all_dicts[selected_algorithm][str(cluster_size)]
-    all_members = []
-    for idx in selected_indices:
-        cluster_ids = [cid for cid, members in cluster_dict.items() if idx in members]
-        for cid in cluster_ids:
-            all_members.extend(cluster_dict[cid])
-    return list(set(all_members))
-         
