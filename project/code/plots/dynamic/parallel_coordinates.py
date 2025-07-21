@@ -175,14 +175,28 @@ def update_parallel_coordinates(
                 break
 
         dimensions = current_fig["data"][dict_with_dims]["dimensions"]
-
+        
+        #get a dictionary that maps each feature to its constraint ranges
         dim_labels = [dim_dict["label"] for dim_dict in dimensions]
         dim_constraints = [(dim_dict["constraintrange"] if "constraintrange" in dim_dict else None) for dim_dict in dimensions]
+        dim_constraints = [(ctr if ctr is None or isinstance(ctr[0], list) else [ctr]) for ctr in dim_constraints] #should contain only lists of ranges or None
         dim_lbl2constraint = dict(zip(dim_labels, dim_constraints))
+        print(f"figure selection data: {dim_lbl2constraint}")
 
-        data = dim_lbl2constraint
-
-        print(f"figure selection data: {data}")
+        #get the rows in the current dataframe that match the above constraint ranges
+        df = original_dataframe.iloc[df_indices]
+        mask = pd.Series(True, index=df.index)
+        for ft, ctr in dim_lbl2constraint.items():
+            if ctr is not None:
+                inner_mask = pd.Series(False, index=df.index)
+                for rng in ctr:
+                    inner_mask |= df[ft].between(rng[0], rng[1])
+                mask &= inner_mask
+        df = df[mask]
+        sel_indices = df.index.tolist()
+        #print(f"selected subdataframe: {df}")
+        #print(f"selected indices: {sel_indices}")
+        return all_figs, sel_indices
 
     else:
         for i in range(len(all_ids)):
