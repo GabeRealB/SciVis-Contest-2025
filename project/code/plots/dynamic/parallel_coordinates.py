@@ -26,6 +26,8 @@ class ParallelCoordinatesPlotly:
         A list of CSS-color strings which define a continuous color scale which is used to do the color encoding as described in the attribute 'color'. The plotly.express.colors submodules provide useful color scales. Also see the description for plotly.express.parallel_coordinates.color_continuous_scale.
     show_colormap : bool
         Whether to show the colormap in the diagram legend if a color_scale is (effectively) used.
+    selected_indices : typing.List[int]
+        If not None, a list of indices (relative to df.index) of the datapoints that will be selected in the PC-plot.
     fig : plotly.graph_objects.Figure
         Holds the resulting figure as a plotly graph object. After changing certain attributes, a suitable update method needs to be invoked to refresh fig. No need to update immediately after constructor call.
     """
@@ -36,7 +38,8 @@ class ParallelCoordinatesPlotly:
         features: List[str],
         color: str | List[float] = None,
         color_scale: List[str] = px.colors.sequential.Viridis,
-        show_colormap: bool = True
+        show_colormap: bool = True,
+        selected_indices: List[int] = None,
     ):
         """
         The parameters of the ParallelCoordinatesPlotly constructor are just used for the corresponding object attributes.
@@ -44,13 +47,14 @@ class ParallelCoordinatesPlotly:
         If some attributes change, invoke a suitable update method to refresh the fig attribute.
         """
 
-        self.df            : pd.DataFrame      = df
-        self.features      : List[str]         = features
-        self.color         : str | List[float] = color
-        self.color_scale   : List[str]         = color_scale
-        self.show_colormap : bool              = show_colormap
+        self.df               : pd.DataFrame      = df
+        self.features         : List[str]         = features
+        self.color            : str | List[float] = color
+        self.color_scale      : List[str]         = color_scale
+        self.show_colormap    : bool              = show_colormap
+        self.selected_indices : List[int]         = selected_indices
         
-        self.fig           : go.Figure         = None
+        self.fig              : go.Figure         = None
 
         self.update_all()
 
@@ -60,9 +64,25 @@ class ParallelCoordinatesPlotly:
         Refreshes the fig attribute based on the values of all other attributes.
         """
 
+        color = self.color
+        
+        if isinstance(color, str):
+            color = self.df[color].tolist()
+
+        if color is None:
+            color = [0.0] * len(self.df)
+
+        df_index = self.df.index.tolist()
+        if self.selected_indices:
+            for i in range(len(self.df)):
+                if df_index[i] in self.selected_indices:
+                    color[i] = 1.0 
+                else:
+                    color[i] = 0.0 
+
         self.fig = px.parallel_coordinates(
             self.df,
-            color=self.color,
+            color=color,
             dimensions=self.features,
             color_continuous_scale=self.color_scale
         )
@@ -122,7 +142,7 @@ def update_parallel_coordinates(
     features,
     all_colored_feature,
 ):
-    def update_single_pc(idx):
+    def update_single_pc(idx, sel):
         colored_feature = all_colored_feature[idx]
 
         if not df_indices:
@@ -134,13 +154,14 @@ def update_parallel_coordinates(
             df,
             features,
             color = colored_feature,
+            selected_indices = sel
         )
 
         return pc.fig
 
     def update_all_pc():
         for i in range(len(all_ids)):
-            all_figs[i] = update_single_pc(i)
+            all_figs[i] = update_single_pc(i, current_selection)
 
     print("\n\n\nupdate_parallel_coordinates:")
 
@@ -197,12 +218,17 @@ def update_parallel_coordinates(
         sel_indices = df.index.tolist()
         #print(f"selected subdataframe: {df}")
         #print(f"selected indices: {sel_indices}")
+
+        for i in range(len(all_ids)):
+            if i != triggered:
+                all_figs[i] = update_single_pc(i, sel_indices)
+
         return all_figs, sel_indices
 
     else:
         for i in range(len(all_ids)):
             if all_ids[i]["index"] == ctx.triggered_id["index"] or all_figs[i] is None:
-                all_figs[i] = update_single_pc(i)
+                all_figs[i] = update_single_pc(i, current_selection)
 
     return all_figs, current_selection
 
