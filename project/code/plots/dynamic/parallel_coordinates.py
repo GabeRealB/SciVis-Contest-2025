@@ -103,8 +103,11 @@ class ParallelCoordinatesPanel(Panel):
 
 @callback(
     Output({"type": "parallel_coordinates-graph", "index": ALL, "group": MATCH}, "figure"),
+    Output({"type": "selected-datapoint-indices-pc", "group": MATCH}, "data"),
     State({"type": "parallel_coordinates-graph", "index": ALL, "group": MATCH}, "id"),
     State({"type": "parallel_coordinates-graph", "index": ALL, "group": MATCH}, "figure"),
+    State({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
+    Input({"type": "parallel_coordinates-graph", "index": ALL, "group": MATCH}, "restyleData"),
     Input({"type": "current-indices", "group": MATCH}, "data"),
     Input({"type": "current-columns", "group": MATCH}, "data"),
     Input({"type": "parallel_coordinates-colored-feature", "index": ALL, "group": MATCH}, "value"),
@@ -112,6 +115,8 @@ class ParallelCoordinatesPanel(Panel):
 def update_parallel_coordinates(
     all_ids,
     all_figs,
+    current_selection,
+    all_new_selection,
     df_indices,
     features,
     all_colored_feature,
@@ -136,15 +141,55 @@ def update_parallel_coordinates(
         for i in range(len(all_ids)):
             all_figs[i] = update_single_pc(i)
 
+    print("\n\n\nupdate_parallel_coordinates:")
+
     if ctx.triggered_id is None or "index" not in ctx.triggered_id:
         update_all_pc()
-        return all_figs
+        return all_figs, current_selection
 
-    for i in range(len(all_ids)):
-        if all_ids[i]["index"] == ctx.triggered_id["index"] or all_figs[i] is None:
-            all_figs[i] = update_single_pc(i)
+    group = ctx.triggered_id["group"]
+    index = ctx.triggered_id["index"]
+    selected_data_prop = f'{{"group":"{group}","index":"{index}","type":"parallel_coordinates-graph"}}.restyleData'
+    if selected_data_prop in ctx.triggered_prop_ids and len(ctx.triggered_prop_ids) == 1:
+        #handle new selection
+        print("a new selection was made")
+        
+        #find the figure in which the new selection was made
+        triggered = -1
+        for i in range(len(all_ids)):
+            if all_ids[i]["index"] == index:
+                triggered = i
+                break
+        if triggered == -1:
+            return all_figs, current_selection
+        current_fig = all_figs[triggered]
 
-    return all_figs
+        if current_fig is None:
+            return all_figs, current_selection 
+        
+        #find dictionary with dimension info in the figure data
+        dict_with_dims = -1
+        for i in range(len(current_fig["data"])):
+            if "dimensions" in current_fig["data"][i]:
+                dict_with_dims = i
+                break
+
+        dimensions = current_fig["data"][dict_with_dims]["dimensions"]
+
+        dim_labels = [dim_dict["label"] for dim_dict in dimensions]
+        dim_constraints = [(dim_dict["constraintrange"] if "constraintrange" in dim_dict else None) for dim_dict in dimensions]
+        dim_lbl2constraint = dict(zip(dim_labels, dim_constraints))
+
+        data = dim_lbl2constraint
+
+        print(f"figure selection data: {data}")
+
+    else:
+        for i in range(len(all_ids)):
+            if all_ids[i]["index"] == ctx.triggered_id["index"] or all_figs[i] is None:
+                all_figs[i] = update_single_pc(i)
+
+    return all_figs, current_selection
 
 
 @callback(
