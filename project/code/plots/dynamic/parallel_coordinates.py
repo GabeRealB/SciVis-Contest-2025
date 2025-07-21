@@ -103,7 +103,7 @@ class ParallelCoordinatesPanel(Panel):
 
 @callback(
     Output({"type": "parallel_coordinates-graph", "index": ALL, "group": MATCH}, "figure"),
-    Output({"type": "selected-datapoint-indices-pc", "group": MATCH}, "data"),
+    Output({"type": "selected-datapoint-indices", "group": MATCH}, "data", allow_duplicate=True),
     State({"type": "parallel_coordinates-graph", "index": ALL, "group": MATCH}, "id"),
     State({"type": "parallel_coordinates-graph", "index": ALL, "group": MATCH}, "figure"),
     State({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
@@ -111,6 +111,7 @@ class ParallelCoordinatesPanel(Panel):
     Input({"type": "current-indices", "group": MATCH}, "data"),
     Input({"type": "current-columns", "group": MATCH}, "data"),
     Input({"type": "parallel_coordinates-colored-feature", "index": ALL, "group": MATCH}, "value"),
+    prevent_initial_call = True
 )
 def update_parallel_coordinates(
     all_ids,
