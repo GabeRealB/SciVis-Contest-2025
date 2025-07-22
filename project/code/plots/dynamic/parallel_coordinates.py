@@ -63,31 +63,37 @@ class ParallelCoordinatesPlotly:
         """
         Refreshes the fig attribute based on the values of all other attributes.
         """
-
-        color = self.color
         
+        color = self.color
+        color_ft = self.color
+
         if isinstance(color, str):
-            color = self.df[color].tolist()
+            color = list(self.df[color])
 
-        if color is None:
-            color = [0.0] * len(self.df)
+        dimensions = [dict(label=ft, values=self.df[ft], multiselect=True, constraintrange=None) for ft in self.features]
 
-        df_index = self.df.index.tolist()
         if self.selected_indices:
-            for i in range(len(self.df)):
-                if df_index[i] in self.selected_indices:
-                    color[i] = 1.0 
-                else:
-                    color[i] = 0.0 
+            sel_df = original_dataframe.iloc[self.selected_indices]
+            for i in range(len(dimensions)):
+                ft = dimensions[i]["label"]
+                ranges = set()
+                for val in sel_df[ft]:
+                    ranges.add(val)
 
-        self.fig = px.parallel_coordinates(
-            self.df,
-            color=color,
-            dimensions=self.features,
-            color_continuous_scale=self.color_scale
+                if len(ranges) > 0:
+                    dimensions[i]["constraintrange"] = [[v, v] for v in ranges] 
+        
+        self.fig = go.Figure(data=
+            go.Parcoords(
+                line = dict(
+                    color = color,
+                    colorscale = self.color_scale,
+                    showscale=True,
+                    colorbar=dict(title=color_ft)
+                ),
+                dimensions=dimensions
+            )
         )
-
-        self.fig.update_coloraxes(showscale=self.show_colormap)
 
 
 class ParallelCoordinatesPanel(Panel):
