@@ -5,7 +5,7 @@ import pandas as pd
 import os
 import matplotlib.pyplot as plt
 from utils.cfg import data, original_dataframe
-from dash import html, dcc, callback, Input, Output, State, MATCH
+from dash import html, dcc, callback, Input, Output, State, MATCH, no_update
 from utils.utils import get_categories, get_next_cluster_size
 from plots.dynamic.framework import Panel
 
@@ -33,7 +33,7 @@ class CorrelationPanel(Panel):
                 },
                 children=[
                     html.Div([
-                        html.Label('Correlation Method:'),
+                        html.Label('Correlation Method:', className='dropdown-label'),
                         dcc.Dropdown(
                             id={'type': 'correlation-method', 'index': self.id, 'group': self.group},
                             options=[
@@ -53,44 +53,28 @@ class CorrelationPanel(Panel):
         ])
 
 
-# Callback: Setze die Attribut-Optionen dynamisch basierend auf Kategorie und DataFrame
+# Callback: Dynamically set attribute options based on category and DataFrame
 @callback(
     Output({'type': 'correlation-matrix', 'index': MATCH, 'group': MATCH}, 'figure'),
-    Input({'type': 'selected-features', 'group': MATCH}, 'data'),
     Input({'type': 'correlation-method', 'index': MATCH, 'group': MATCH}, 'value'),
     Input({'type': 'current-indices', 'group': MATCH}, 'data'),
     Input({'type': 'current-columns', 'group': MATCH}, 'data'),
     Input({'type': 'selected-datapoint-indices', 'group': MATCH}, 'data'),  # <---------- NEW!
 )
-def update_correlation_matrix(selected_attributes, correlation_method, indices, columns, selected_indices):
-    print("UPDATE CORRELATION MAT",selected_attributes, correlation_method, indices, columns, selected_indices)
-    if not selected_attributes or not indices:
-        return go.Figure()
+def update_correlation_matrix(correlation_method, indices, columns):    
+    if not indices:
+        return no_update
+
     df = original_dataframe.iloc[indices]
-    if columns:
-        df = df[[col for col in columns if col in df.columns]]
-    # If user has a selection, filter to just those rows for the matrix
-    if selected_indices:
-        try:
-            # Interpret as ilocs - ensure selection works for your setting!
-            df = df.iloc[selected_indices]
-        except Exception as e:
-            print("Selection index filtering failed:", e)
-    fig = create_correlation_matrix(df, selected_attributes, correlation_method)
+    
+    if columns == None or len(columns) < 2:
+        selected_columns = list(df.columns)[:10]
+    else:
+        selected_columns = columns[:10]
+    fig = create_correlation_matrix(df, selected_columns, correlation_method)
     return fig
 
 def create_correlation_matrix(df, selected_attributes, correlation_method='pearson'):
-    """
-    Create a correlation scatter matrix visualization.
-    
-    Args:
-        df (pd.DataFrame): Input dataframe
-        selected_attributes (list): List of attributes to include in the matrix
-        correlation_method (str): Correlation method to use ('pearson', 'spearman', or 'kendall')
-    
-    Returns:
-        go.Figure: The correlation matrix plot
-    """
     if not selected_attributes or len(selected_attributes) < 2:
         return go.Figure()
         
@@ -99,8 +83,10 @@ def create_correlation_matrix(df, selected_attributes, correlation_method='pears
     corr_matrix = df.corr(method=correlation_method)
     
     n = len(selected_attributes)
+    max_spacing = 1 / (n - 1) if n > 1 else 1
+    spacing = min(0.001, max_spacing - 1e-8)
     fig = sp.make_subplots(rows=n, cols=n, shared_xaxes=False, shared_yaxes=False,
-                        horizontal_spacing=0.02, vertical_spacing=0.02)
+                      horizontal_spacing=spacing, vertical_spacing=spacing)
     
     # Use Viridis colormap
     viridis = plt.colormaps['viridis']
