@@ -1,3 +1,4 @@
+import sys
 from typing import List
 
 import pandas as pd
@@ -71,17 +72,26 @@ class ParallelCoordinatesPlotly:
             color = list(self.df[color])
 
         dimensions = [dict(label=ft, values=self.df[ft], multiselect=True, constraintrange=None) for ft in self.features]
+        epsilon = 1e-7
 
-        if self.selected_indices:
-            sel_df = original_dataframe.iloc[self.selected_indices]
+        if self.selected_indices is not None:
+            if len(self.selected_indices) == 0:
+                ft = dimensions[0]["label"]
+                min_val = float(self.df[ft].min())
+                dimensions[0]["constraintrange"] = [min_val+epsilon, min_val+epsilon*2]
+
+            else:
+                sel_df = original_dataframe.iloc[self.selected_indices]
+                for i in range(len(dimensions)):
+                    ft = dimensions[i]["label"]
+                    ranges = set()
+                    for val in sel_df[ft]:
+                        ranges.add(val)
+
+                    if len(ranges) > 0:
+                        dimensions[i]["constraintrange"] = [[v, v] for v in ranges] 
             for i in range(len(dimensions)):
-                ft = dimensions[i]["label"]
-                ranges = set()
-                for val in sel_df[ft]:
-                    ranges.add(val)
-
-                if len(ranges) > 0:
-                    dimensions[i]["constraintrange"] = [[v, v] for v in ranges] 
+                print(f"dimensions[{i}].constraintrange = {dimensions[i]['constraintrange']}")
         
         self.fig = go.Figure(data=
             go.Parcoords(
