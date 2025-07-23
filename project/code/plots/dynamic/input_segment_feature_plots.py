@@ -21,59 +21,59 @@ class InputSegmentFeaturePlotsPanel(Panel):
         )
         return base_layout
 
+def register_callbacks_feature_plots(app):
+    @app.callback(
+        Output({"type": "input-segment-feature-plots", "index": MATCH, "group": MATCH}, "children"),
+        Input({"type": "current-indices", "group": MATCH}, "data"),
+        Input({"type": "selected-features", "group": MATCH}, "data"),
+        Input({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
+        Input({"type": "sampled-datapoint-indices", "group": MATCH}, "data")
+    )
+    def update_feature_plots(
+        indices,
+        selected_fts, 
+        sample_ids,
+        sample_indices
+    ):
+        if indices is None or selected_fts is None or sample_ids is None or sample_indices is None or len(selected_fts) < 1 or len(sample_ids) < 1 or len(sample_indices) < 1:
+            return []
 
-@callback(
-    Output({"type": "input-segment-feature-plots", "index": MATCH, "group": MATCH}, "children"),
-    Input({"type": "current-indices", "group": MATCH}, "data"),
-    Input({"type": "selected-features", "group": MATCH}, "data"),
-    Input({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
-    Input({"type": "sampled-datapoint-indices", "group": MATCH}, "data")
-)
-def update_feature_plots(
-    indices,
-    selected_fts, 
-    sample_ids,
-    sample_indices
-):
-    if indices is None or selected_fts is None or sample_ids is None or sample_indices is None or len(selected_fts) < 1 or len(sample_ids) < 1 or len(sample_indices) < 1:
-        return []
+        df = original_dataframe.iloc[indices]
 
-    df = original_dataframe.iloc[indices]
+        nearest_datapoints = df.iloc[sample_indices].reset_index(drop=True)
 
-    nearest_datapoints = df.iloc[sample_indices].reset_index(drop=True)
+        ft_plots = []
 
-    ft_plots = []
-
-    for i in range(len(selected_fts)):
-        ft_plot = go.Figure()
-        ft_plot.add_trace(
-            go.Scatter(
-                x = sample_ids,
-                y = nearest_datapoints[selected_fts[i]],
-                marker = {
-                    "color": sample_ids,
-                    "colorscale": "Jet",
-                    "size": 10
-                }
-            )
-        )
-        
-        ft_plot.update_layout(
-            yaxis = dict(
-                title=dict(
-                    text=selected_fts[i]
+        for i in range(len(selected_fts)):
+            ft_plot = go.Figure()
+            ft_plot.add_trace(
+                go.Scatter(
+                    x = sample_ids,
+                    y = nearest_datapoints[selected_fts[i]],
+                    marker = {
+                        "color": sample_ids,
+                        "colorscale": "Jet",
+                        "size": 10
+                    }
                 )
             )
-        )
+            
+            ft_plot.update_layout(
+                yaxis = dict(
+                    title=dict(
+                        text=selected_fts[i]
+                    )
+                )
+            )
 
-        ft_plots.append(ft_plot)
+            ft_plots.append(ft_plot)
 
-    ft_plot_graphs = [
-        dcc.Graph(
-            id="input-segment-feature-plot" + str(i),
-            figure = ft_plots[i]
-        )
-        for i in range(len(selected_fts))
-    ]
+        ft_plot_graphs = [
+            dcc.Graph(
+                id="input-segment-feature-plot" + str(i),
+                figure = ft_plots[i]
+            )
+            for i in range(len(selected_fts))
+        ]
 
-    return ft_plot_graphs 
+        return ft_plot_graphs 

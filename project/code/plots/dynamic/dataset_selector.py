@@ -1,192 +1,177 @@
+# plots/dynamic/dataset_selector.py
+
 import dash
-from dash import html, dcc, callback, ctx, Input, Output, State, MATCH, ALL
+from dash import html, dcc, callback, Input, Output, State, no_update, ctx, ALL, MATCH
 import pandas as pd
 import numpy as np
-import os
-from utils.cfg import data, original_dataframe
-from utils.utils import get_available_cluster_sizes, get_next_cluster_size, get_indices, get_categories
+from utils.cfg import data, original_dataframe, all_cluster_data
 from plots.dynamic.framework import Panel
 
-def get_available_algorithms():
-    """Get list of available clustering algorithms."""
-    algorithms = []
-    base_dir = data("")
-    for algorithm in os.listdir(base_dir):
-        algorithm_path = os.path.join(base_dir, algorithm)
-        if os.path.isdir(algorithm_path):
-            # Check if there are any cluster size folders
-            cluster_sizes = [size for size in os.listdir(algorithm_path) 
-                           if os.path.isdir(os.path.join(algorithm_path, size)) 
-                           and os.path.exists(os.path.join(algorithm_path, size, 'dict.txt'))]
-            if cluster_sizes:
-                algorithms.append(algorithm)
-    return sorted(algorithms)
+print("Imported dataset_selector.py")
 
-
-
-
-
-import os
-import re
-from utils.cfg import data
-
-import os
-import re
-from utils.cfg import data
-import os
-import re
-from utils.cfg import data
-
-def get_available_cluster_sizes_and_labels(algorithm):
-    import os
-    import re
-    from utils.cfg import data
-
-    results = []
-    algorithm_path = data(algorithm)
-    if not os.path.exists(algorithm_path):
-        return []
-    for dirname in os.listdir(algorithm_path):
-        dirpath = os.path.join(algorithm_path, dirname)
-        if not os.path.isdir(dirpath):
-            continue
-        dictfile = os.path.join(dirpath, 'dict.txt')
-        if not os.path.exists(dictfile):
-            continue
-        if dirname.isdigit():
-            results.append((f"{dirname} clusters", dirname))
-        else:
-            m = re.match(r'level_(\d+)_(\d+)', dirname)
-            if m:
-                level = m.group(1)
-                size = m.group(2)
-                results.append((f"Level {level}: {size} clusters", dirname))
-    # Sort level first, then classic numerically
-    def sortkey(t):
-        v = t[1]
-        if v.isdigit():
-            return (0, int(v))
-        elif v.startswith('level_'):
-            parts = v.split('_')
-            return (1, int(parts[1]), int(parts[2]))
-        return (2, 0, 0)
-    results.sort(key=sortkey)
-    return results
-@callback(
-    [
-        Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
-        Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-    ],
-    Input({'type': 'algorithm-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-    State({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-)
-def update_cluster_size_dropdown(selected_algorithm, prev_cluster_size):
-    """Update the cluster size dropdown based on the selected algorithm."""
+class ClusterSelectorPanel(Panel):
+    panel_type = "cluster-selector"
     
-    # check if the algorithm selection indeed changed 
-    # to prevent overwriting the persistent state of the cluster size dropdown
-    algorithm_updated = ctx.triggered_id is not None and ctx.triggered_id["type"] == "algorithm-dropdown"
-
-    #print("Update sizes!!!")
-    if not selected_algorithm:
-        return [], None if algorithm_updated else prev_cluster_size
-    
-    cluster_sizes = get_available_cluster_sizes(selected_algorithm)
-    if not cluster_sizes:
-        return [], None if algorithm_updated else prev_cluster_size
-
-    options = [{'label': str(size), 'value': size} for size in sorted(cluster_sizes)]
-    return options, get_next_cluster_size(selected_algorithm, None) if algorithm_updated else prev_cluster_size    
-
-@callback(
-    Output({'type': 'cluster-size-dropdown', 'index': MATCH, 'group': MATCH}, 'value', allow_duplicate=True),
-    Input({'type': 'next-cluster-size-button', 'group': MATCH}, 'n_clicks'),
-    State({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
-    State({'type': 'selected-cluster-size', 'group': MATCH}, 'data'),
-    prevent_initial_call=True
-)
-def update_to_next_cluster_size(n_clicks, selected_algorithm, current_size):
-    """Update to the next larger cluster size when the button is clicked."""
-    if not n_clicks or not selected_algorithm or not current_size:
-        return dash.no_update
-    
-    next_size = get_next_cluster_size(selected_algorithm, current_size)
-    return next_size if next_size else current_size
-
-@callback(
-    [Output({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
-     Output({'type': 'selected-cluster-size', 'group': MATCH}, 'data')],
-    [
-        Input({'type': 'algorithm-dropdown', 'index': ALL, 'group': MATCH}, 'value'),
-        Input({'type': 'cluster-size-dropdown', 'index': ALL, 'group': MATCH}, 'value')
-    ]
-)
-def update_group_selection(algorithm_values, cluster_size_values):
-    selected_algorithm = next((v for v in reversed(algorithm_values) if v is not None), None)
-    selected_cluster_size = next((v for v in reversed(cluster_size_values) if v is not None), None)
-    # Force cluster_size to string here for safety
-    if selected_cluster_size is not None:
-        selected_cluster_size = str(selected_cluster_size)
-    return selected_algorithm, selected_cluster_size
-
-@callback(
-    Output({'type': 'selected-features', 'group': MATCH}, 'data'),
-    Input({'type': 'features-dropdown','index': ALL, 'group': MATCH}, 'value')
-)
-def update_selected_features(selected_features):
-    #print("UPDATE SELECTED FEATUZRES",selected_features)
-    if not selected_features:
-        return None
-    return selected_features[0]#only the first one... TODO change this maybe?    
-
-class DatasetSelectorPanel(Panel):
-    panel_type = "dataset"
-    def __init__(self, title: str = "Dataset Selector", id: str = None, width: int = 1, group: str = 'default'):
+    def __init__(self, title="Cluster Selector", id=None, width=1, group='default'):
         super().__init__(title=title, id=id, width=width, group=group)
+        print('DatasetSelectClusterPanel', self.id, self.group)
+        self.all_clusterdicts = all_cluster_data
+
+    def create_selector(self, state=None):
+        state = state or {}
+        methods = sorted(self.all_clusterdicts)
+        initial_method = state.get('algorithm', methods[0] if methods else None) 
+        levels = sorted(self.all_clusterdicts[initial_method]['level_reps']) if initial_method else [0]
+        min_level = min(levels) if levels else 0
+        max_level = max(levels) if levels else 1
+        initial_level = state.get('level', min_level)
+        slider_marks = {lvl: str(lvl) for lvl in levels}
+        return html.Div([ 
+            html.Label('Clustering Method:', style={'margin': '0.5em 0 0 0'}),
+            dcc.Dropdown(
+                id={'type': 'cluster-method-dropdown',"index":self.id,   'group': self.group},
+                options=[{'label': m, 'value': m} for m in methods],
+                value=initial_method,
+                clearable=False,
+                style={'marginBottom': '1em'}
+            ),
+            html.Label('Cluster Hierarchy Level:'),
+            dcc.Checklist(
+                options=[{'label': 'Filter from scratch (ignore current selection)', 'value': 'reset'}],
+                value=['reset'],  # default: use preselection
+                id={'type': 'reset-selection-checkbox',  'group': self.group},# TODO this is per group atm
+                inline=True
+            ),
+            dcc.Slider(
+                id={'type': 'cluster-level-slider', "index":self.id,  'group': self.group},
+                min=min_level,
+                max=max_level,
+                step=1,
+                value=initial_level,
+                marks=slider_marks,
+                tooltip={'always_visible': True},
+                included=False,
+            ),
+            dcc.Store(id={'type': 'panel-state-cluster-selector', 'index': self.id, 'group': self.group}),
+            dcc.Store(id={'type': 'minimal-level-array', 'index': self.id, 'group': self.group}),
+            dcc.Store(id={'type': 'max-level-array', 'index': self.id, 'group': self.group}),
+            dcc.Store(id={'type': 'current-level-array', 'index': self.id, 'group': self.group}),
         
-
-    def create_dataset_selector(self, state=None):
-        state = state or {}  # fallback to empty dict
-        algorithms = get_available_algorithms()
-        dropdown_style = {'width': '100%', 'marginLeft': '0px'}
-        # Use CSS class for label styling
-
-        return html.Div([
-            html.Div([
-                dcc.Store(id={'type': 'panel-state-dataset', 'index': self.id, 'group': self.group}),
-                html.Div([
-                    html.Label('Select Algorithm:', className='dropdown-label'),
-                    dcc.Dropdown(
-                        id={'type': 'algorithm-dropdown', 'index': self.id, 'group': self.group},
-                        options=[{'label': algo, 'value': algo} for algo in algorithms],
-                        placeholder='Select an algorithm...',
-                        style=dropdown_style,
-                        value=state.get('algorithm-dropdown', None)  
-                    )
-                ], style={'flex': 1, 'marginRight': '20px'}),
-                html.Div([
-                    html.Label('Select Number of Clusters:', className='dropdown-label'),
-                    dcc.Dropdown(
-                        id={'type': 'cluster-size-dropdown', 'index': self.id, 'group': self.group},
-                        options=state.get('cluster-size-dropdown-options', []),
-                        placeholder='Select number of clusters...',
-                        style=dropdown_style,
-                        value=state.get('cluster-size-dropdown', None)  # <--- persist value
-                    ),
-                    html.Button(
-                    'Next Larger Cluster Size',
-                    id={'type': 'next-cluster-size-button', 'group': self.group},
-                    n_clicks=state.get('next-cluster-size-button', 0),  # <--- persist n_clicks if desired
-                    className='plain-button'
-                )
-                ], style={'flex': 1})
-            ], style={'display': 'flex', 'alignItems': 'top', 'margin': '20px 0 0 0', 'gap': '20px', 'width': '100%'}),
-        ])
+        ], style={'width': '24em', 'margin': '1em 0'})
 
     def get_layout(self, state=None):
-        #print(f"get_layout called for panel: {self.id}, group: {self.group}, type: {type(self).__name__}")
         base_layout = super().get_layout()
-        # Pass state to create_dataset_selector
         content_div = base_layout.children[2]
-        content_div.children = self.create_dataset_selector(state=state)
+        content_div.children = self.create_selector(state=state)
         return base_layout
+
+# --- REGISTER CALLBACKS FUNCTION ---
+def register_callbacks_dataset_select(app):
+    # Slider update callback (update slider UI based on dropdown)
+    @app.callback(
+        [
+            Output({'type': 'cluster-level-slider', 'index': MATCH, 'group': MATCH}, 'min'),
+            Output({'type': 'cluster-level-slider', 'index': MATCH, 'group': MATCH}, 'max'),
+            Output({'type': 'cluster-level-slider', 'index': MATCH, 'group': MATCH}, 'marks'),
+            Output({'type': 'cluster-level-slider', 'index': MATCH, 'group': MATCH}, 'value')
+        ],
+        [
+            Input({'type': 'cluster-method-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+            State({'type': 'cluster-level-slider', 'index': MATCH, 'group': MATCH}, 'value')
+        ]
+    )
+    def update_slider(selected_method, current_slider_value):
+        print("update_slider was called!")
+        if not selected_method:
+            return 0, 1, {0: '0', 1: '1'}, 0
+        levels = sorted(all_cluster_data[selected_method]['level_reps'].keys())
+        if not levels:
+            return 0, 1, {0: '0', 1: '1'}, 0
+        min_level = min(levels)
+        max_level = max(levels)
+        value = current_slider_value if current_slider_value in levels else min_level
+        marks = {lvl: str(lvl) for lvl in levels}
+        return min_level, max_level, marks, value
+
+    # Update the three arrays for *each* panel instance
+    @app.callback(
+        [
+            Output({'type': 'minimal-level-array', 'index': MATCH, 'group': MATCH}, 'data'),
+            Output({'type': 'max-level-array', 'index': MATCH, 'group': MATCH}, 'data'),
+            Output({'type': 'current-level-array', 'index': MATCH, 'group': MATCH}, 'data'),
+        ],
+        [
+            Input({'type': 'cluster-method-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+            Input({'type': 'cluster-level-slider', 'index': MATCH, 'group': MATCH}, 'value'),
+        ]
+    )
+    def update_level_arrays(selected_method, selected_level):
+        print(f"\n=== [level_arrays] ===")
+        print(f"Selected method: {selected_method}, Selected level: {selected_level}")
+        info = all_cluster_data[selected_method]
+        N = len(original_dataframe)
+        print(f"N (dataset size): {N}")
+        minimal_level_array = np.full(N, -1, dtype=int)
+        level_0_ids = [reps for level, reps in info["level_reps"].items() if level == 0] [0]
+        print(f"Level 0 rep indices: {level_0_ids[:10]}{'...' if len(level_0_ids)>10 else ''}", len(level_0_ids))
+        minimal_level_array[level_0_ids] = 0
+        if isinstance(info['depth_array'], pd.Series):
+            max_level_array = info['depth_array'].to_numpy()
+        else:
+            max_level_array = np.array(info['depth_array'])
+        if len(max_level_array) != N: 
+            print(f"!!! ERROR: depth_array length mismatch ({len(max_level_array)} != {N})")
+            raise ValueError("depth_array length mismatch!")
+        current_level_array = np.full(N, -1, dtype=int)
+        reps_at_sel_level = info["level_reps"].get(selected_level, [])
+        for rep in reps_at_sel_level:
+            current_level_array[rep] = selected_level  # <--- ONLY the rep idx
+        print(f"Assigned selected_level to {len(reps_at_sel_level)} indices.") # should be 100 if 100 reps
+        # (you can keep the rest, for deeper/lower level assignments if desired)
+        lower_level_count = 0
+        for level in sorted(info["level_reps"]):
+            if level >= selected_level:
+                continue
+            for rep in info["level_reps"][level]:
+                if current_level_array[rep] == -1:
+                    current_level_array[rep] = level
+                    lower_level_count += 1
+        print(f"Assigned lower (<selected) levels to {lower_level_count} more indices.")
+        print(f"Unique values in minimal_level_array: {np.unique(minimal_level_array)}")
+        print(f"Unique values in max_level_array: {np.unique(max_level_array)}")
+        print(f"Unique values in current_level_array: {np.unique(current_level_array)}")
+        print(f"Sample minimal (non-neg): {np.where(minimal_level_array>=0) [0][:10]}")
+        print(f"Sample current (non-neg): {np.where(current_level_array>=0) [0][:10]}")
+        print(f"=== [end level_arrays] ===\n")
+        print("BIG0",np.sum(current_level_array >= 0) )
+
+        return (
+            minimal_level_array.tolist(),
+            max_level_array.tolist(),
+            current_level_array.tolist()
+        ) 
+
+    # AGGREGATOR: copy/aggregate all panels' local stores to a global store
+    @app.callback(
+        [
+            Output({'type': 'minimal-level-array', 'group': 'default'}, 'data'),
+            Output({'type': 'max-level-array', 'group': 'default'}, 'data'),
+            Output({'type': 'current-level-array', 'group': 'default'}, 'data'),
+        ],
+        [
+            Input({'type': 'minimal-level-array', 'index': ALL, 'group': 'default'}, 'data'),
+            Input({'type': 'max-level-array', 'index': ALL, 'group': 'default'}, 'data'),
+            Input({'type': 'current-level-array', 'index': ALL, 'group': 'default'}, 'data'),
+            Input({'type': 'panels-store'}, 'data')  # (optional, to decide "active" panel)
+        ]
+    )
+    def aggregate_level_arrays(min_arrays, max_arrays, curr_arrays, panels_data):
+        # Just pick *the first* panel as "active"; change logic to select any/all/aggregate
+        if not min_arrays or not max_arrays or not curr_arrays:
+            return no_update, no_update, no_update
+        active_idx = 0
+        return (
+            min_arrays[active_idx] if min_arrays else None,
+            max_arrays[active_idx] if max_arrays else None,
+            curr_arrays[active_idx] if curr_arrays else None,
+        )

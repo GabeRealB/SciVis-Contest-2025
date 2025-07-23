@@ -6,7 +6,7 @@ import os
 import matplotlib.pyplot as plt
 from utils.cfg import data, original_dataframe
 from dash import html, dcc, callback, Input, Output, State, MATCH, no_update
-from utils.utils import get_categories, get_next_cluster_size
+from utils.utils import get_categories
 from plots.dynamic.framework import Panel
 
 class CorrelationPanel(Panel):
@@ -52,27 +52,27 @@ class CorrelationPanel(Panel):
             )
         ])
 
+def register_callbacks_correlationpanel(app):
+    # Callback: Dynamically set attribute options based on category and DataFrame
+    @app.callback(
+        Output({'type': 'correlation-matrix', 'index': MATCH, 'group': MATCH}, 'figure'),
+        Input({'type': 'correlation-method', 'index': MATCH, 'group': MATCH}, 'value'),
+        Input({'type': 'current-indices', 'group': MATCH}, 'data'),
+        Input({'type': 'current-columns', 'group': MATCH}, 'data'),
+        Input({'type': 'selected-datapoint-indices', 'group': MATCH}, 'data'), 
+    )
+    def update_correlation_matrix(correlation_method, indices, columns, selected_datapoints):    
+        if not indices:
+            return no_update
 
-# Callback: Dynamically set attribute options based on category and DataFrame
-@callback(
-    Output({'type': 'correlation-matrix', 'index': MATCH, 'group': MATCH}, 'figure'),
-    Input({'type': 'correlation-method', 'index': MATCH, 'group': MATCH}, 'value'),
-    Input({'type': 'current-indices', 'group': MATCH}, 'data'),
-    Input({'type': 'current-columns', 'group': MATCH}, 'data'),
-    Input({'type': 'selected-datapoint-indices', 'group': MATCH}, 'data'),  # <---------- NEW!
-)
-def update_correlation_matrix(correlation_method, indices, columns):    
-    if not indices:
-        return no_update
-
-    df = original_dataframe.iloc[indices]
-    
-    if columns == None or len(columns) < 2:
-        selected_columns = list(df.columns)[:10]
-    else:
-        selected_columns = columns[:10]
-    fig = create_correlation_matrix(df, selected_columns, correlation_method)
-    return fig
+        df = original_dataframe.iloc[indices]
+        
+        if columns == None or len(columns) < 2:
+            selected_columns = list(df.columns)[:10]
+        else:
+            selected_columns = columns[:10]
+        fig = create_correlation_matrix(df, selected_columns, correlation_method)
+        return fig
 
 def create_correlation_matrix(df, selected_attributes, correlation_method='pearson'):
     if not selected_attributes or len(selected_attributes) < 2:

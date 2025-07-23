@@ -90,146 +90,152 @@ class TargetMixtureSelectorPanel(Panel):
         return base_layout
 
 
-@callback(
-    [Output({"type": slider_ids[ft], "index": MATCH, "group": MATCH}, "disabled") for ft in fts],
-    Input({"type": "unlocked-element", "index": MATCH, "group": MATCH}, "value")
-)
-@callback(
-    [Output({"type": slider_ids[ft]+"-target", "index": MATCH, "group": MATCH}, "disabled") for ft in fts],
-    Input({"type": "unlocked-element-target", "index": MATCH, "group": MATCH}, "value")
-)
-def update_unlocked_element(selection):
-    return [slider_ids[ft] == selection for ft in fts]
 
 
-@callback(
-    [Output({"type": slider_ids[ft], "index": MATCH, "group": MATCH}, "value") for ft in fts],
-    Input({"type": "unlocked-element", "index": MATCH, "group": MATCH}, "value"),
-    [Input({"type": slider_ids[ft], "index": MATCH, "group": MATCH}, "value") for ft in fts]
-)
-@callback(
-    [Output({"type": slider_ids[ft]+"-target", "index": MATCH, "group": MATCH}, "value") for ft in fts],
-    Input({"type": "unlocked-element-target", "index": MATCH, "group": MATCH}, "value"),
-    [Input({"type": slider_ids[ft]+"-target", "index": MATCH, "group": MATCH}, "value") for ft in fts]
-)
-def update_sliders(unlocked, *values):
-    changed = ctx.triggered_id
-    if changed is not None:
-        changed = changed["type"]
-
-    out_values = list(values)[0:len(slider_ids)]
-    sid2value = dict(zip(slider_ids.values(), out_values))
-    sid2idx = dict(zip(slider_ids.values(), range(0, len(slider_ids))))
-
-    if sum(out_values) - sid2value[unlocked] > 100.0:
-        # invalid input
-        out_values[sid2idx[changed]] = 0.0
-        out_values[sid2idx[changed]] = 100.0 - sum(out_values)
-    else:
-        out_values[sid2idx[unlocked]] = 0.0
-        out_values[sid2idx[unlocked]] = 100.0 - sum(out_values)
-    
-    return tuple(out_values)
 
 
-@callback(
-    Output({"type": "selected-input-mixture", "group": MATCH}, "data"),
-    [Input({"type": slider_ids[ft], "index": ALL, "group": MATCH}, "value") for ft in fts]
-)
-@callback(
-    Output({"type": "selected-target-mixture", "group": MATCH}, "data"),
-    [Input({"type": slider_ids[ft]+"-target", "index": ALL, "group": MATCH}, "value") for ft in fts]
-)
-def update_selected_input_mixture(*values):
-    if len(values[0]) < 1:
-        return None
-
-    mixture_values = [v[0] for v in values]
-
-    sid2idx = dict(zip(slider_ids.values(), range(0, len(slider_ids))))
-
-    return {
-        fts[i]: mixture_values[i]
-        for i in range(len(fts))
-    }
-    
-
-@callback(
-    Output({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
-    Output({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
-    Input({"type": "current-indices", "group": MATCH}, "data"),
-    Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
-    Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
-)
-def update_sampled_datapoints(indices, input_mixture, target_mixture):
-    if indices is None or input_mixture is None or target_mixture is None:
-        return None, None
-
-    df = original_dataframe.iloc[indices]
-    
-    marker_dir = {
-        ft: target_mixture[ft] - input_mixture[ft]
-        for ft in fts
-    }
-
-    origin_vec = np.array([
-        input_mixture[ft] 
-        for ft in fts
-    ])
-    
-    dir_vec = np.array([ 
-        marker_dir[ft]
-        for ft in fts
-    ])
-
-    samples = 1000
-    indices = None
-    datapoints = df[fts].to_numpy()
-
-    ts = np.linspace(0, 1, samples)
-    sample_points = origin_vec + dir_vec[None, :] * ts[:, None]
-
-    tree = cKDTree(datapoints)
-
-    distances, indices = tree.query(sample_points)
-    
-    sample_ids = [0]
-    filtered_indices = [indices[0]]
-    last_index = indices[0]
-    for i in range(1, samples):
-        if indices[i] != indices[i-1]:
-            last_index = indices[i]
-            sample_ids.append(i+1)
-            filtered_indices.append(indices[i])
-    indices = filtered_indices
-
-    return sample_ids, indices
 
 
-@callback(
-    Output({'type': 'panel-state-input_mixture', 'index': MATCH, 'group': MATCH}, 'data'),
-    State({'type': 'panel-state-input_mixture', 'index': MATCH, 'group': MATCH}, 'data'),
-    Input({"type": "unlocked-element", "index": MATCH, "group": MATCH}, "value"),
-    [Input({"type": slider_ids[ft], "index": MATCH, "group": MATCH}, "value") for ft in fts],
-)
-@callback(
-    Output({'type': 'panel-state-target_mixture', 'index': MATCH, 'group': MATCH}, 'data'),
-    State({'type': 'panel-state-target_mixture', 'index': MATCH, 'group': MATCH}, 'data'),
-    Input({"type": "unlocked-element-target", "index": MATCH, "group": MATCH}, "value"),
-    [Input({"type": slider_ids[ft]+"-target", "index": MATCH, "group": MATCH}, "value") for ft in fts],
-)
-def persist_mixture_selector_state(prev_state, unlocked, *values):
-    state = dict(prev_state or {})
-    
-    idx2sid = [slider_ids[fts[i]] for i in range(len(fts))] 
+def register_callbacks_mixture_selector(app):
+    @app.callback(
+        Output({'type': 'panel-state-input_mixture', 'index': MATCH, 'group': MATCH}, 'data'),
+        State({'type': 'panel-state-input_mixture', 'index': MATCH, 'group': MATCH}, 'data'),
+        Input({"type": "unlocked-element", "index": MATCH, "group": MATCH}, "value"),
+        [Input({"type": slider_ids[ft], "index": MATCH, "group": MATCH}, "value") for ft in fts],
+    )
+    @app.callback(
+        Output({'type': 'panel-state-target_mixture', 'index': MATCH, 'group': MATCH}, 'data'),
+        State({'type': 'panel-state-target_mixture', 'index': MATCH, 'group': MATCH}, 'data'),
+        Input({"type": "unlocked-element-target", "index": MATCH, "group": MATCH}, "value"),
+        [Input({"type": slider_ids[ft]+"-target", "index": MATCH, "group": MATCH}, "value") for ft in fts],
+    )
+    def persist_mixture_selector_state(prev_state, unlocked, *values):
+        state = dict(prev_state or {})
+        
+        idx2sid = [slider_ids[fts[i]] for i in range(len(fts))] 
 
-    # Update only if not None
-    if unlocked is not None:
-        state["unlocked-element"] = unlocked
+        # Update only if not None
+        if unlocked is not None:
+            state["unlocked-element"] = unlocked
 
-    if values is not None:
-        for i in range(len(values)):
-            if values[i] is not None:
-                state[idx2sid[i]] = values[i]
-    
-    return state
+        if values is not None:
+            for i in range(len(values)):
+                if values[i] is not None:
+                    state[idx2sid[i]] = values[i]
+        
+        return state
+        
+    @app.callback(
+        [Output({"type": slider_ids[ft], "index": MATCH, "group": MATCH}, "disabled") for ft in fts],
+        Input({"type": "unlocked-element", "index": MATCH, "group": MATCH}, "value")
+    )
+    @app.callback(
+        [Output({"type": slider_ids[ft]+"-target", "index": MATCH, "group": MATCH}, "disabled") for ft in fts],
+        Input({"type": "unlocked-element-target", "index": MATCH, "group": MATCH}, "value")
+    )
+    def update_unlocked_element(selection):
+        return [slider_ids[ft] == selection for ft in fts]
+
+
+    @app.callback(
+        [Output({"type": slider_ids[ft], "index": MATCH, "group": MATCH}, "value") for ft in fts],
+        Input({"type": "unlocked-element", "index": MATCH, "group": MATCH}, "value"),
+        [Input({"type": slider_ids[ft], "index": MATCH, "group": MATCH}, "value") for ft in fts]
+    )
+    @app.callback(
+        [Output({"type": slider_ids[ft]+"-target", "index": MATCH, "group": MATCH}, "value") for ft in fts],
+        Input({"type": "unlocked-element-target", "index": MATCH, "group": MATCH}, "value"),
+        [Input({"type": slider_ids[ft]+"-target", "index": MATCH, "group": MATCH}, "value") for ft in fts]
+    )
+    def update_sliders(unlocked, *values):
+        changed = ctx.triggered_id
+        if changed is not None:
+            changed = changed["type"]
+
+        out_values = list(values)[0:len(slider_ids)]
+        sid2value = dict(zip(slider_ids.values(), out_values))
+        sid2idx = dict(zip(slider_ids.values(), range(0, len(slider_ids))))
+
+        if sum(out_values) - sid2value[unlocked] > 100.0:
+            # invalid input
+            out_values[sid2idx[changed]] = 0.0
+            out_values[sid2idx[changed]] = 100.0 - sum(out_values)
+        else:
+            out_values[sid2idx[unlocked]] = 0.0
+            out_values[sid2idx[unlocked]] = 100.0 - sum(out_values)
+        
+        return tuple(out_values)
+
+
+    @app.callback(
+        Output({"type": "selected-input-mixture", "group": MATCH}, "data"),
+        [Input({"type": slider_ids[ft], "index": ALL, "group": MATCH}, "value") for ft in fts]
+    )
+    @app.callback(
+        Output({"type": "selected-target-mixture", "group": MATCH}, "data"),
+        [Input({"type": slider_ids[ft]+"-target", "index": ALL, "group": MATCH}, "value") for ft in fts]
+    )
+    def update_selected_input_mixture(*values):
+        if len(values[0]) < 1:
+            return None
+
+        mixture_values = [v[0] for v in values]
+
+        sid2idx = dict(zip(slider_ids.values(), range(0, len(slider_ids))))
+
+        return {
+            fts[i]: mixture_values[i]
+            for i in range(len(fts))
+        }
+        
+
+    @app.callback(
+        Output({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
+        Output({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
+        Input({"type": "current-indices", "group": MATCH}, "data"),
+        Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
+        Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
+    )
+    def update_sampled_datapoints(indices, input_mixture, target_mixture):
+        if indices is None or input_mixture is None or target_mixture is None:
+            return None, None
+
+        df = original_dataframe.iloc[indices]
+        
+        marker_dir = {
+            ft: target_mixture[ft] - input_mixture[ft]
+            for ft in fts
+        }
+
+        origin_vec = np.array([
+            input_mixture[ft] 
+            for ft in fts
+        ])
+        
+        dir_vec = np.array([ 
+            marker_dir[ft]
+            for ft in fts
+        ])
+
+        samples = 1000
+        indices = None
+        datapoints = df[fts].to_numpy()
+
+        ts = np.linspace(0, 1, samples)
+        sample_points = origin_vec + dir_vec[None, :] * ts[:, None]
+
+        tree = cKDTree(datapoints)
+
+        distances, indices = tree.query(sample_points)
+        
+        sample_ids = [0]
+        filtered_indices = [indices[0]]
+        last_index = indices[0]
+        for i in range(1, samples):
+            if indices[i] != indices[i-1]:
+                last_index = indices[i]
+                sample_ids.append(i+1)
+                filtered_indices.append(indices[i])
+        indices = filtered_indices
+
+        return sample_ids, indices

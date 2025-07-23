@@ -1,6 +1,7 @@
+#panel selector.py
 from plots.dynamic.framework import Panel
 from plots.dynamic.correlation import CorrelationPanel
-from plots.dynamic.dataset_selector import DatasetSelectorPanel
+from plots.dynamic.dataset_selector import ClusterSelectorPanel
 from plots.dynamic.dataset_filter import DatasetFilterPanel
 from plots.dynamic.dataset_info import DatasetInfoPanel
 from plots.dynamic.visualization import VisualizationPanel
@@ -12,14 +13,16 @@ from plots.dynamic.input_segment_feature_plots import InputSegmentFeaturePlotsPa
 from plots.dynamic.feature_optimizer import FtOptimizeDatapointFilterPanel, FtOptimizeRadVizPanel, FtOptimizeFeaturePlotsPanel, FtOptimizeParallelCoordinatesPanel
 from dash import html, dcc
 from plots.dynamic.point_table import TableViewPanel
-
+from plots.dynamic.embedding_explorer_2d_3d import EmbeddingsPanel
+from plots.dynamic.embedding_metrics import EmbeddingComparisonPanel
+from plots.dynamic.latent_explorer_vae import LatentExplorerPanel
 class PanelSelector(Panel):
     def __init__(self):
         """A panel for selecting and adding other panels."""
         super().__init__(title="Panel Selector")
         self.available_panels = {
             'Input': {
-                'Dataset Selector': DatasetSelectorPanel,
+                'Cluster Selector': ClusterSelectorPanel,
                 'RadViz': RadVizPanel,
                 'Input Mixture Selector': InputMixtureSelectorPanel,
                 'Target Mixture Selector': TargetMixtureSelectorPanel,
@@ -33,7 +36,10 @@ class PanelSelector(Panel):
                 'Dataset Info': DatasetInfoPanel,
                 'Correlation Matrix': CorrelationPanel,
                 'Features on Input Segment': InputSegmentFeaturePlotsPanel,
-                'Metrics & Coverage': MetricsPanel,
+                'Cluster Metrics & Coverage': MetricsPanel,
+                'Embeddings Metrics': EmbeddingComparisonPanel,
+                "Embeddings":EmbeddingsPanel,
+                "Embed ßVAE":LatentExplorerPanel
             },
             'Feature Optimizer': {
                 'Datapoint Filter': FtOptimizeDatapointFilterPanel,

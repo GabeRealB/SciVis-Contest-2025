@@ -5,8 +5,8 @@ from utils.dimension_reduction import get_reduced_dataset_cached
 import os
 import pandas as pd
 from dash import html, dcc, callback, Input, Output, State, MATCH, no_update
-from utils.cfg import original_dataframe, computated_columns, all_clusterdicts
-from utils.utils import get_attribute_options, get_next_cluster_size, get_indices
+from utils.cfg import original_dataframe, computated_columns, all_cluster_data
+from utils.utils import get_attribute_options
 from dash import ALL
 
 
@@ -62,43 +62,43 @@ class VisualizationPanel(Panel):
             ]),
             dcc.Graph(id={"type":'reduced-data-plot', 'group': self.group}, selectedData=state.get('selected_points', {}))
         ])
+def register_callbacks_visualization_panel(app):
+    @app.callback(
+        Output({'type': 'current-indices', 'group': MATCH}, 'data', allow_duplicate=True),
+        Input({'type': 'reduced-data-plot', 'group': MATCH}, 'selectedData'),
+        Input({'type': 'expand-cluster-checkbox', 'group': MATCH}, 'value'),
+        State({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
+        prevent_initial_call=True
+    )
+    def update_selection_filter(selected_points, expand_clusters, algorithm):
+        if algorithm == None:
+            return no_update
+        #TODO this needs to be changed to expand clusters with the new datas structure
+        cluster_size = str(get_next_cluster_size(algorithm, None))
+        dictionary = all_clusterdicts[algorithm][cluster_size]
+        keys = list(dictionary.keys())
+        selected_cluster_indices = [keys[p['pointIndex']] for p in selected_points['points']] if selected_points and 'points' in selected_points else []
+        member_indices = [i for k in selected_cluster_indices if k in dictionary for i in dictionary[k]]
 
-@callback(
-    Output({'type': 'current-indices', 'group': MATCH}, 'data', allow_duplicate=True),
-    Input({'type': 'reduced-data-plot', 'group': MATCH}, 'selectedData'),
-    Input({'type': 'expand-cluster-checkbox', 'group': MATCH}, 'value'),
-    State({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
-    prevent_initial_call=True
-)
-def update_selection_filter(selected_points, expand_clusters, algorithm):
-    if algorithm == None:
-        return no_update
-    
-    cluster_size = str(get_next_cluster_size(algorithm, None))
-    dict = all_clusterdicts[algorithm][cluster_size]
-    keys = list(dict.keys())
-    selected_cluster_indices = [keys[p['pointIndex']] for p in selected_points['points']] if selected_points and 'points' in selected_points else []
-    member_indices = [i for k in selected_cluster_indices if k in dict for i in dict[k]]
+        if len(selected_cluster_indices) == 0:
+            return no_update
 
-    if len(selected_cluster_indices) == 0:
-        return no_update
+        return member_indices if expand_clusters else selected_cluster_indices
 
-    return member_indices if expand_clusters else selected_cluster_indices
+    @app.callback(
+        Output({'type': 'reduced-data-plot', 'group': MATCH}, 'figure'),
+        Input({'type': 'current-indices', 'group': MATCH}, 'data'),
+        Input({'type': 'reduction-method', 'group': MATCH}, 'value'),
+        Input({'type': 'colored-attribute', 'group': MATCH}, 'value'),
+    )
+    def update_reducted_data_plot(indices, reduction_method, colored_attribute):
+        if not indices:
+            return go.Figure()
 
-@callback(
-    Output({'type': 'reduced-data-plot', 'group': MATCH}, 'figure'),
-    Input({'type': 'current-indices', 'group': MATCH}, 'data'),
-    Input({'type': 'reduction-method', 'group': MATCH}, 'value'),
-    Input({'type': 'colored-attribute', 'group': MATCH}, 'value'),
-)
-def update_reducted_data_plot(indices, reduction_method, colored_attribute):
-    if not indices:
-        return go.Figure()
-
-    #cluster_size = str(get_next_cluster_size(algorithm, None))
-    #cluster_indices = get_indices(os.path.join(algorithm, cluster_size))
-    
-    return create_reduced_data_plot(indices, reduction_method, colored_attribute)
+        #cluster_size = str(get_next_cluster_size(algorithm, None))
+        #cluster_indices = get_indices(os.path.join(algorithm, cluster_size))
+        
+        return create_reduced_data_plot(indices, reduction_method, colored_attribute)
 
 
 def create_reduced_data_plot(indices, reduction_method, colored_attribute, selected_points=None):
