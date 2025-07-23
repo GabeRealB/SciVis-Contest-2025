@@ -3,6 +3,7 @@ from dash import html, dcc, callback, Input, Output, State, no_update, ctx, ALL,
 from plots.dynamic.panel_selector import PanelSelector
 from plots.dynamic.dataset_selector import DatasetSelectorPanel
 from plots.dynamic.dataset_info import DatasetInfoPanel
+from plots.dynamic.save_load_panel import SaveLoadPanel
 import pandas as pd
 import os
 from utils.cfg import data,original_dataframe,row_masks
@@ -13,6 +14,8 @@ app = dash.Dash(__name__, prevent_initial_callbacks=True, suppress_callback_exce
 
 # Create panel selector instance
 panel_selector = PanelSelector()
+# Create save/load panel instance
+save_load_panel = SaveLoadPanel()
 
 dataframe_cache = {}
 
@@ -62,13 +65,11 @@ app.layout = html.Div([
         }
     ),
     
-    # Panel selector at the bottom with consistent spacing
-    html.Div(
-        panel_selector.get_layout(),
-        style={
-            'padding': '0 20px 20px 20px'
-        }
-    ),
+    # Panel selector and Save/Load panel at the bottom, side by side
+    html.Div([
+        html.Div(panel_selector.get_layout(), style={'flex': '1', 'marginRight': '20px'}),
+        html.Div(save_load_panel.get_layout(), style={'flex': '1'})
+    ], style={'display': 'flex', 'flexDirection': 'row', 'padding': '0 20px 20px 20px', 'gap': '20px'}),
 ])
 
 
@@ -436,7 +437,7 @@ def persist_column_selector(expand_clusters, selected_points, prev_state):
 
     return state
 
-# --- Save Button Callback (PanelSelector) ---
+# --- Save Button Callback (SaveLoadPanel) ---
 from dash import no_update
 import json
 from utils.cfg import data
@@ -475,7 +476,7 @@ def on_save_button_click(n_clicks, panels_store, registry):
         print(f'[Save] Fehler beim Speichern: {e}')
     return no_update
 
-# --- Load Button Callback (PanelSelector) ---
+# --- Load Button Callback (SaveLoadPanel) ---
 @app.callback(
     [Output({'type': 'panels-store'}, 'data', allow_duplicate=True),
      Output('panel_registry', 'data', allow_duplicate=True)],
