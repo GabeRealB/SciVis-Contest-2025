@@ -63,8 +63,27 @@ class PanelSelector(Panel):
                 ], style={'marginRight': '20px'})
             )
 
-        content_div.children = html.Div(
-            dropdowns,
-            style={'position': 'relative', 'zIndex': '9999', 'display': 'flex', 'gap': '20px'}
-        )
+        # Add Save and Load buttons below dropdowns
+        layout_with_save_load = html.Div([
+            html.Div(
+                dropdowns,
+                style={'position': 'relative', 'zIndex': '9999', 'display': 'flex', 'gap': '20px'}
+            ),
+            html.Div([
+                html.Button(
+                    'Save',
+                    id='panel-selector-save-btn',
+                    n_clicks=0,
+                    className='primary-button',
+                    style={'marginRight': '10px'}
+                ),
+                html.Button(
+                    'Load',
+                    id='panel-selector-load-btn',
+                    n_clicks=0,
+                    className='primary-button'
+                )
+            ], style={'marginTop': '20px', 'display': 'flex', 'flexDirection': 'row'})
+        ])
+        content_div.children = layout_with_save_load
         return base_layout

@@ -72,12 +72,15 @@ app.layout = html.Div([
 ])
 
 
-def filter_mask_for_df(df, filter_dict):
-    if not filter_dict:
+def filter_mask_for_df(df, filters):
+    if not filters:
         return np.ones(len(df), dtype=bool)
+    
     mask = np.ones(len(df), dtype=bool)
-    for attr, (min_val, max_val) in filter_dict.items():
-        if attr in df.columns:
+    for attr, info in filters.items():
+        if attr in df.columns and isinstance(info, dict):
+            min_val = info.get('current_min', info.get('original_min', 0))
+            max_val = info.get('current_max', info.get('original_max', 100))
             mask &= df[attr].between(min_val, max_val)
     return mask.values if hasattr(mask, "values") else mask
 
@@ -89,8 +92,6 @@ def filter_mask_for_df(df, filter_dict):
     Input({'type': 'current-filter', 'group': MATCH}, 'data'),
 ) 
 def update_current_indices(selected_algorithm, cluster_size, filter_dict):
-    print("[DB] update current INDICES",filter_dict)
-    
     if not selected_algorithm or not cluster_size:
         return None
 
@@ -139,7 +140,7 @@ def delete_panel(n_clicks_list, current_panels):
 # Callback to add new panel
 categories = list(panel_selector.available_panels.keys())
 @app.callback(
-    [Output({'type':'panels-store'}, 'data')] +
+    [Output({'type':'panels-store'}, 'data', allow_duplicate=True)] +
     [Output(f'panel-selector-{cat.lower().replace(" ", "-")}', 'value') for cat in categories],
     [Input(f'panel-selector-{cat.lower().replace(" ", "-")}', 'value') for cat in categories],
     State({'type':'panels-store'}, 'data'),
@@ -163,14 +164,13 @@ def add_panel(*args):
     if not current_panels:
         current_panels = []
     panel_class = panel_selector.available_panels[selected_category][selected_panel]
-    new_panel = panel_class(group='default')
+    new_panel = panel_class()
     panel_data = {
-        'type': selected_panel,
         'panel_type': getattr(new_panel, 'panel_type', None),
         'id': new_panel.id,
         'width': new_panel.width,
-        'group': getattr(new_panel, "group", 'default')
     }
+    print(f"[ADD PANEL] {panel_data}")
     panel_objects[new_panel.id] = new_panel
     # Optimize panel placement (wie vorher)
     if new_panel.width == 1 and current_panels:
@@ -215,10 +215,11 @@ def render_panels(panels_data, registry):
     rendered_panels = []
     for panel_data in panels_data:
         panel_id = panel_data['id']
-        panel_group = panel_data['group']
+        panel_group = "default"
+        panel_type = panel_data.get('panel_type')
+
         panel = panel_objects[panel_id]
-        # Use explicit panel_type class var for state/reg lookup/store!
-        panel_type = getattr(panel, 'panel_type', None) or panel_data.get('panel_type') or panel_data.get('type')
+
         state = {}
         if registry:
             key = f"{panel_id}::{panel_group}"
@@ -398,6 +399,7 @@ def persist_filter_state(filters, prev_state):
 
     state['filters'] = filters
     #state['filter-hist'] = hist //TODO: MAKE THIS WORK
+    print(f"[PERSIST FILTER] state={state}")
 
     return state
 
@@ -433,6 +435,91 @@ def persist_column_selector(expand_clusters, selected_points, prev_state):
     state['selected_points'] = selected_points
 
     return state
+
+# --- Save Button Callback (PanelSelector) ---
+from dash import no_update
+import json
+from utils.cfg import data
+
+@app.callback(
+    Output('panel-selector-save-btn', 'n_clicks'),
+    Input('panel-selector-save-btn', 'n_clicks'),
+    State({'type': 'panels-store'}, 'data'),
+    State('panel_registry', 'data'),
+    prevent_initial_call=True
+)
+def on_save_button_click(n_clicks, panels_store, registry):
+    # Speichere für jedes Panel: id, panel_type und state (state aus registry)
+    print(f"[SAVE] registry={registry}")
+    try:
+        file_path = data('states/panels_store.json')
+        panels_to_save = []
+        for panel in panels_store:
+            panel_id = panel['id']
+            panel_type = panel.get('panel_type') or panel.get('type')
+            reg_key = f"{panel_id}::default"
+            state = None
+            if registry and reg_key in registry:
+                state = registry[reg_key].get(panel_type)
+                print(f"Found state for {panel_id}: {state}")
+            panels_to_save.append({
+                'id': panel_id,
+                'panel_type': panel_type,
+                'width': panel.get('width', 1),
+                'state': state
+            })
+        with open(file_path, 'w') as f:
+            json.dump(panels_to_save, f, indent=2)
+        print(f'[Save] {file_path} erfolgreich gespeichert.')
+    except Exception as e:
+        print(f'[Save] Fehler beim Speichern: {e}')
+    return no_update
+
+# --- Load Button Callback (PanelSelector) ---
+@app.callback(
+    [Output({'type': 'panels-store'}, 'data', allow_duplicate=True),
+     Output('panel_registry', 'data', allow_duplicate=True)],
+    Input('panel-selector-load-btn', 'n_clicks'),
+    prevent_initial_call=True
+)
+def on_load_button_click(n_clicks):
+    # Lade panels_store.json aus dem data-Verzeichnis und baue registry
+    try:
+        file_path = data('states/panels_store.json')
+        with open(file_path, 'r') as f:
+            panels_to_load = json.load(f)
+        print(f'[Load] {file_path} erfolgreich geladen.')
+        print(f'[Load] {panels_to_load}')
+        # type_to_class automatisch aus panel_selector.available_panels generieren
+        type_to_class = {}
+        for category, panels in panel_selector.available_panels.items():
+            for name, PanelClass in panels.items():
+                panel_type = getattr(PanelClass, 'panel_type', None)
+                if panel_type is None:
+                    # Fallback: Name der Klasse als panel_type
+                    panel_type = PanelClass.__name__.replace('Panel', '').lower()
+                type_to_class[panel_type] = PanelClass
+        global panel_objects
+        panel_objects.clear()
+        panels_store = []
+        registry = {}
+        for panel in panels_to_load:
+            panel_id = panel['id']
+            panel_type = panel.get('panel_type') or panel.get('type')
+            panel_width = panel.get('width', 1)
+            state = panel.get('state')
+            PanelClass = type_to_class.get(panel_type)
+            if PanelClass is not None:
+                panel_objects[panel_id] = PanelClass(id=panel_id)
+            else:
+                print(f"[Load] Unbekannter panel_type: {panel_type}")
+            panels_store.append({'id': panel_id, 'panel_type': panel_type, 'width': panel_width})
+            reg_key = f"{panel_id}::default"
+            registry[reg_key] = {panel_type: state}
+        return panels_store, registry
+    except Exception as e:
+        print(f'[Load] Fehler beim Laden: {e}')
+        return no_update, no_update
 
 if __name__ == '__main__':
     app.run(debug=True)
