@@ -113,19 +113,36 @@ class ParallelCoordinatesPanel(Panel):
         content_div = base_layout.children[2]
         content_div.children = html.Div([
             dcc.Store(id={'type': 'panel-state-parallel_coordinates', 'index': self.id, 'group': self.group}),
-                    
+            
             html.Label("Colored Feature:"),
             dcc.Dropdown(
                 id={"type": "parallel_coordinates-colored-feature", "index": self.id, "group": self.group},
                 options=state.get("colored-feature-options", []),
                 value=state.get("colored-feature", None),
                 clearable=True
-            ),
+            ),    
+            
+            html.Div([
+                dcc.Graph(
+                    id={"type": "parallel_coordinates-graph", "index": self.id, "group": self.group},
+                    style={"width": "100%", "height": "80vh"}
+                ),
 
-            dcc.Graph(
-                id={"type": "parallel_coordinates-graph", "index": self.id, "group": self.group},
-                style={"width": "100%", "height": "80vh"}
-            ),
+                html.Div(
+                    id={"type": "parallel_coordinates-avoid-interaction", "index": self.id, "group": self.group},
+                    style={
+                        "position": "absolute",
+                        "top": 0,
+                        "left": 0,
+                        "width": "100%",
+                        "height": "100%",
+                        "zIndex": 100,
+                        "backgroundColor": "rgba(0,0,0,0.05)",
+                        "pointerEvents": "all",  # blocks interaction
+                        "display": "none"
+                    }
+                ),
+            ], style = {"position": "relative", "width": "100%", "height": "100%"}),
 
             html.Button(
                 "Reset Selection",
@@ -138,8 +155,10 @@ class ParallelCoordinatesPanel(Panel):
 @callback(
     Output({"type": "parallel_coordinates-graph", "index": ALL, "group": MATCH}, "figure"),
     Output({"type": "selected-datapoint-indices", "group": MATCH}, "data", allow_duplicate=True),
+    Output({"type": "parallel_coordinates-avoid-interaction", "index": ALL, "group": MATCH}, "style"),
     State({"type": "parallel_coordinates-graph", "index": ALL, "group": MATCH}, "id"),
     State({"type": "parallel_coordinates-graph", "index": ALL, "group": MATCH}, "figure"),
+    State({"type": "parallel_coordinates-avoid-interaction", "index": ALL, "group": MATCH}, "style"),
     Input({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
     Input({"type": "parallel_coordinates-graph", "index": ALL, "group": MATCH}, "restyleData"),
     Input({"type": "current-indices", "group": MATCH}, "data"),
@@ -151,6 +170,7 @@ class ParallelCoordinatesPanel(Panel):
 def update_parallel_coordinates(
     all_ids,
     all_figs,
+    all_avoid_interact,
     current_selection,
     all_new_selection,
     df_indices,
@@ -160,6 +180,7 @@ def update_parallel_coordinates(
 ):
     def update_single_pc(idx, sel):
         colored_feature = all_colored_feature[idx]
+        avoid_interact = all_avoid_interact[idx]
 
         if not df_indices:
             return go.Figure()
@@ -173,21 +194,26 @@ def update_parallel_coordinates(
             selected_indices = sel
         )
 
-        return pc.fig
+        if sel is None:
+            avoid_interact["display"] = "none"
+        else:
+            avoid_interact["display"] = "block"
+
+        return pc.fig, avoid_interact
 
     def update_all_pc(sel=current_selection):
         for i in range(len(all_ids)):
-            all_figs[i] = update_single_pc(i, sel)
+            all_figs[i], all_avoid_interact[i] = update_single_pc(i, sel)
 
     print("\n\n\nupdate_parallel_coordinates:")
 
     if ctx.triggered_id is None or "index" not in ctx.triggered_id:
         update_all_pc()
-        return all_figs, current_selection
+        return all_figs, current_selection, all_avoid_interact
 
     if ctx.triggered_id["type"] == "parallel_coordinates-reset-selection":
         update_all_pc(None)
-        return all_figs, None
+        return all_figs, None, all_avoid_interact
 
     group = ctx.triggered_id["group"]
     index = ctx.triggered_id["index"]
@@ -203,11 +229,11 @@ def update_parallel_coordinates(
                 triggered = i
                 break
         if triggered == -1:
-            return all_figs, current_selection
+            return all_figs, current_selection, all_avoid_interact
         current_fig = all_figs[triggered]
 
         if current_fig is None:
-            return all_figs, current_selection 
+            return all_figs, current_selection, all_avoid_interact 
         
         #find dictionary with dimension info in the figure data
         dict_with_dims = -1
@@ -241,16 +267,16 @@ def update_parallel_coordinates(
 
         for i in range(len(all_ids)):
             if i != triggered:
-                all_figs[i] = update_single_pc(i, sel_indices)
+                all_figs[i], all_avoid_interact[i] = update_single_pc(i, sel_indices)
 
-        return all_figs, sel_indices
+        return all_figs, sel_indices, all_avoid_interact
 
     else:
         for i in range(len(all_ids)):
             if all_ids[i]["index"] == ctx.triggered_id["index"] or all_figs[i] is None:
-                all_figs[i] = update_single_pc(i, current_selection)
+                all_figs[i], all_avoid_interact[i] = update_single_pc(i, current_selection)
 
-    return all_figs, current_selection
+    return all_figs, current_selection, all_avoid_interact
 
 
 @callback(
