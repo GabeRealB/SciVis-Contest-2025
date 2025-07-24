@@ -80,7 +80,7 @@ class ParallelCoordinatesPlotly:
             color = list(self.df[color])
         
         color_ids = list(range(len(self.df)))
-        colors = [def_col] * len(self.df) + [unsel_col]
+        colors = [def_col] * len(self.df)
         
         colormin = None
         colormax = None
@@ -105,14 +105,14 @@ class ParallelCoordinatesPlotly:
             df_index = self.df.index.tolist()
             for i in range(len(self.df)):
                 if df_index[i] not in self.selected_indices:
-                    color_ids[i] = len(self.df)
+                    colors[i] = unsel_col
         
         self.fig = go.Figure(data=
             go.Parcoords(
                 line = dict(
                     color = color_ids,
                     cmin = 0,
-                    cmax = len(self.df) + 1,
+                    cmax = len(self.df)-1,
                     colorscale = colors,
                     showscale=False,
                 ),
