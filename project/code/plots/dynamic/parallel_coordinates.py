@@ -79,8 +79,8 @@ class ParallelCoordinatesPlotly:
             color_ft = color
             color = list(self.df[color])
         
-        color_ids = list(range(len(self.df)))
-        colors = [def_col] * len(self.df)
+        color_ids = np.arange(len(self.df))
+        colors = np.full(shape=len(self.df), fill_value=def_col)
         
         colormin = None
         colormax = None
@@ -93,11 +93,10 @@ class ParallelCoordinatesPlotly:
             norm_vals = scaler.fit_transform(values.reshape(-1, 1)).flatten()
 
             if colormin == colormax:
-                norm_vals = [0.5] * len(self.df)
+                norm_vals = np.full(shape=len(self.df), fill_value=0.5)
              
             mapped_cols = sample_colorscale(colorscale, norm_vals)
-            for i in range(len(self.df)):
-                colors[i] = mapped_cols[i]
+            colors = mapped_cols
 
         dimensions = [dict(label=ft, values=self.df[ft]) for ft in self.features]
 
