@@ -73,8 +73,10 @@ class ParallelCoordinatesPlotly:
 
         color = self.color
         colorscale = self.color_scale
+        color_ft = None
 
         if isinstance(color, str):
+            color_ft = color
             color = list(self.df[color])
         
         color_ids = list(range(len(self.df)))
@@ -89,6 +91,9 @@ class ParallelCoordinatesPlotly:
             
             scaler = MinMaxScaler()
             norm_vals = scaler.fit_transform(values.reshape(-1, 1)).flatten()
+
+            if colormin == colormax:
+                norm_vals = [0.5] * len(self.df)
              
             mapped_cols = sample_colorscale(colorscale, norm_vals)
             for i in range(len(self.df)):
@@ -114,6 +119,34 @@ class ParallelCoordinatesPlotly:
                 dimensions=dimensions
             )
         )
+        
+        # make colorbar
+        if color is not None:
+            self.fig.add_trace(go.Scatter(
+                x=[None], y=[None],
+                mode='markers',
+                marker=dict(
+                    colorscale=colorscale,
+                    cmin=colormin,
+                    cmax=colormax,
+                    colorbar=dict(
+                        title=color_ft,
+                        len=0.75,
+                        x=1.05
+                    ),
+                    color=color,
+                    showscale=True
+                ),
+                hoverinfo='none',
+                showlegend=False
+            ))
+
+            self.fig.update_layout(
+                paper_bgcolor='rgba(0,0,0,0)',
+                plot_bgcolor='rgba(0,0,0,0)',
+                xaxis=dict(visible=False),
+                yaxis=dict(visible=False)
+            )
 
 
 class ParallelCoordinatesPanel(Panel):
