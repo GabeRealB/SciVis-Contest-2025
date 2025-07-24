@@ -125,6 +125,11 @@ class ParallelCoordinatesPanel(Panel):
             dcc.Graph(
                 id={"type": "parallel_coordinates-graph", "index": self.id, "group": self.group},
                 style={"width": "100%", "height": "80vh"}
+            ),
+
+            html.Button(
+                "Reset Selection",
+                id={"type": "parallel_coordinates-reset-selection", "index": self.id, "group": self.group}
             )
         ])
         return base_layout
@@ -140,6 +145,7 @@ class ParallelCoordinatesPanel(Panel):
     Input({"type": "current-indices", "group": MATCH}, "data"),
     Input({"type": "current-columns", "group": MATCH}, "data"),
     Input({"type": "parallel_coordinates-colored-feature", "index": ALL, "group": MATCH}, "value"),
+    Input({"type": "parallel_coordinates-reset-selection", "index": ALL, "group": MATCH}, "n_clicks"),
     prevent_initial_call = True
 )
 def update_parallel_coordinates(
@@ -150,6 +156,7 @@ def update_parallel_coordinates(
     df_indices,
     features,
     all_colored_feature,
+    all_reset_selection,
 ):
     def update_single_pc(idx, sel):
         colored_feature = all_colored_feature[idx]
@@ -168,15 +175,19 @@ def update_parallel_coordinates(
 
         return pc.fig
 
-    def update_all_pc():
+    def update_all_pc(sel=current_selection):
         for i in range(len(all_ids)):
-            all_figs[i] = update_single_pc(i, current_selection)
+            all_figs[i] = update_single_pc(i, sel)
 
     print("\n\n\nupdate_parallel_coordinates:")
 
     if ctx.triggered_id is None or "index" not in ctx.triggered_id:
         update_all_pc()
         return all_figs, current_selection
+
+    if ctx.triggered_id["type"] == "parallel_coordinates-reset-selection":
+        update_all_pc(None)
+        return all_figs, None
 
     group = ctx.triggered_id["group"]
     index = ctx.triggered_id["index"]
