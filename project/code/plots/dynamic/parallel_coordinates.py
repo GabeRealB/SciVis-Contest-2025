@@ -64,41 +64,34 @@ class ParallelCoordinatesPlotly:
         """
         Refreshes the fig attribute based on the values of all other attributes.
         """
-        
+
         color = self.color
         color_ft = self.color
-
-        if isinstance(color, str):
+        colorscale = self.color_scale
+        
+        if isinstance(color, list):
+            color_ft = None
+        elif isinstance(color, str):
             color = list(self.df[color])
 
-        dimensions = [dict(label=ft, values=self.df[ft], multiselect=True, constraintrange=None) for ft in self.features]
-        epsilon = 1e-7
+        dimensions = [dict(label=ft, values=self.df[ft]) for ft in self.features]
 
         if self.selected_indices is not None:
-            if len(self.selected_indices) == 0:
-                ft = dimensions[0]["label"]
-                min_val = float(self.df[ft].min())
-                dimensions[0]["constraintrange"] = [min_val+epsilon, min_val+epsilon*2]
-
-            else:
-                sel_df = original_dataframe.iloc[self.selected_indices]
-                for i in range(len(dimensions)):
-                    ft = dimensions[i]["label"]
-                    ranges = set()
-                    for val in sel_df[ft]:
-                        ranges.add(val)
-
-                    if len(ranges) > 0:
-                        dimensions[i]["constraintrange"] = [[v, v] for v in ranges] 
-            for i in range(len(dimensions)):
-                print(f"dimensions[{i}].constraintrange = {dimensions[i]['constraintrange']}")
+            colorscale = ["#000000", "#0000ff"]
+            df_index = self.df.index.tolist()
+            color = [1] * len(self.df)
+            for i in range(len(self.df)):
+                if df_index[i] not in self.selected_indices:
+                    color[i] = 0
         
         self.fig = go.Figure(data=
             go.Parcoords(
                 line = dict(
                     color = color,
-                    colorscale = self.color_scale,
-                    showscale=True,
+                    cmin = None if self.selected_indices is None else 0,
+                    cmax = None if self.selected_indices is None else 1,
+                    colorscale = colorscale,
+                    showscale=self.selected_indices is None,
                     colorbar=dict(title=color_ft)
                 ),
                 dimensions=dimensions
