@@ -1,9 +1,12 @@
 import sys
 from typing import List
 
+import numpy as np
+from sklearn.preprocessing import MinMaxScaler
 import pandas as pd
 import plotly.graph_objects as go
 import plotly.express as px
+from plotly.colors import sample_colorscale
 from dash import html, dcc, callback, ctx, Input, Output, State, MATCH, ALL
 
 from utils.cfg import original_dataframe
@@ -64,35 +67,49 @@ class ParallelCoordinatesPlotly:
         """
         Refreshes the fig attribute based on the values of all other attributes.
         """
+        
+        def_col = "#0000ff"
+        unsel_col = "#000000"
 
         color = self.color
-        color_ft = self.color
         colorscale = self.color_scale
-        
-        if isinstance(color, list):
-            color_ft = None
-        elif isinstance(color, str):
+
+        if isinstance(color, str):
             color = list(self.df[color])
+        
+        color_ids = list(range(len(self.df)))
+        colors = [def_col] * len(self.df) + [unsel_col]
+        
+        colormin = None
+        colormax = None
+        if color is not None:
+            values = np.array(color)
+            colormin = values.min()
+            colormax = values.max()
+            
+            scaler = MinMaxScaler()
+            norm_vals = scaler.fit_transform(values.reshape(-1, 1)).flatten()
+             
+            mapped_cols = sample_colorscale(colorscale, norm_vals)
+            for i in range(len(self.df)):
+                colors[i] = mapped_cols[i]
 
         dimensions = [dict(label=ft, values=self.df[ft]) for ft in self.features]
 
         if self.selected_indices is not None:
-            colorscale = ["#000000", "#0000ff"]
             df_index = self.df.index.tolist()
-            color = [1] * len(self.df)
             for i in range(len(self.df)):
                 if df_index[i] not in self.selected_indices:
-                    color[i] = 0
+                    color_ids[i] = len(self.df)
         
         self.fig = go.Figure(data=
             go.Parcoords(
                 line = dict(
-                    color = color,
-                    cmin = None if self.selected_indices is None else 0,
-                    cmax = None if self.selected_indices is None else 1,
-                    colorscale = colorscale,
-                    showscale=self.selected_indices is None,
-                    colorbar=dict(title=color_ft)
+                    color = color_ids,
+                    cmin = 0,
+                    cmax = len(self.df) + 1,
+                    colorscale = colors,
+                    showscale=False,
                 ),
                 dimensions=dimensions
             )
