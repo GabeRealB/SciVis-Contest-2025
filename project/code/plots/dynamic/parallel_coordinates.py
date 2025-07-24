@@ -68,8 +68,8 @@ class ParallelCoordinatesPlotly:
         Refreshes the fig attribute based on the values of all other attributes.
         """
         
-        def_col = "#0000ff"
-        unsel_col = "#000000"
+        def_col = "#1f77b4"
+        unsel_col = "#808080"
 
         color = self.color
         colorscale = self.color_scale
@@ -115,6 +115,12 @@ class ParallelCoordinatesPlotly:
                     cmax = len(self.df)-1,
                     colorscale = colors,
                     showscale=False,
+                ),
+                unselected = dict(
+                    line = dict(
+                        color = unsel_col,
+                        opacity = 1,
+                    )
                 ),
                 dimensions=dimensions
             )
