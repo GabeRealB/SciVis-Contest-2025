@@ -96,16 +96,30 @@ class ParallelCoordinatesPlotly:
                 norm_vals = np.full(shape=len(self.df), fill_value=0.5)
              
             mapped_cols = sample_colorscale(colorscale, norm_vals)
-            colors = mapped_cols
+            colors = np.array(mapped_cols)
 
         dimensions = [dict(label=ft, values=self.df[ft]) for ft in self.features]
 
         if self.selected_indices is not None:
             df_index = self.df.index.tolist()
-            for i in range(len(self.df)):
-                if df_index[i] not in self.selected_indices:
-                    colors[i] = unsel_col
-        
+            glob2loc_idx = {df_index[i]: i for i in range(len(self.df))}
+            
+            sel_indices = [glob2loc_idx[i] for i in self.selected_indices]
+            unsel_indices = [i for i in range(len(self.df)) if i not in sel_indices]
+
+            df_sel = self.df.iloc[sel_indices]
+            colors_sel = colors[sel_indices]
+
+            df_unsel = self.df.iloc[unsel_indices]
+            colors_unsel = colors[unsel_indices]
+            colors_unsel[:] = unsel_col
+
+            df_combined = pd.concat([df_unsel, df_sel], ignore_index=True)
+            colors_combined = np.append(colors_unsel, colors_sel)
+            
+            dimensions = [dict(label=ft, values=df_combined[ft]) for ft in self.features]
+            colors = colors_combined
+
         self.fig = go.Figure(data=
             go.Parcoords(
                 line = dict(
