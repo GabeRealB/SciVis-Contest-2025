@@ -155,15 +155,18 @@ def update_selected_input_mixture(*values):
     
 
 @callback(
-    Output({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
-    Output({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
+    Output({"type": "selected-datapoint-indices", "group": MATCH}, "data", allow_duplicate = True),
+    #Output({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
+    #Output({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
     Input({"type": "current-indices", "group": MATCH}, "data"),
     Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
     Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
+    prevent_initial_call = True
 )
 def update_sampled_datapoints(indices, input_mixture, target_mixture):
     if indices is None or input_mixture is None or target_mixture is None:
-        return None, None
+        #return None, None
+        return None
 
     df = original_dataframe.iloc[indices]
     
@@ -203,7 +206,8 @@ def update_sampled_datapoints(indices, input_mixture, target_mixture):
             filtered_indices.append(indices[i])
     indices = filtered_indices
 
-    return sample_ids, indices
+    #return sample_ids, indices
+    return indices
 
 
 @callback(
