@@ -194,7 +194,7 @@ def filter_indices_by_current_level(current_level_array, current_indices, filter
     combined_mask = level_mask & filter_mask[current_indices]
     filtered_indices = current_indices[combined_mask]
     return filtered_indices.tolist()
-@app.callback(
+'''@app.callback(
     Output({'type': 'clustersizes', 'group': MATCH}, 'data'),
     [
         Input({'type': 'current-level-array', 'group': MATCH}, 'data'),
@@ -205,123 +205,139 @@ def filter_indices_by_current_level(current_level_array, current_indices, filter
 def update_clustersizes(level_array, current_indices, method):
     if level_array is None or not current_indices or not method:
         return {}
-
+    all_cluster_data
     # Your cluster dict for the current method
-    result = all_data[method]
+    result = all_cluster_data[method]
     # You should get the "current level"
     current_level = get_current_level_somehow()  # Pass this in or infer it; depends on your setup
 
     clustersizes = get_clustersizes_for_indices(result, current_level, current_indices)
     return clustersizes
-
+'''
 #and for traversal
-@callback(
-    Output({'type': 'current-level-array', 'group': MATCH}, 'data'),
-    Output({'type': 'expand-message', 'group': MATCH}, 'children'),
+'''@callback(
     [
-        Input({'type': 'selectpanel-extra-options', 'index': MATCH, 'group': MATCH}, 'value'),
+        Output({'type': 'current-level-array', 'group': MATCH}, 'data', allow_duplicate=True),
+        Output({'type': 'current-indices', 'group': MATCH}, 'data'),
+        Output({'type': 'selected-datapoint-indices', 'group': MATCH}, 'data'),   # For highlight
+        Output({'type': 'expand-message', 'group': MATCH}, 'children'),
+    ],
+    [
+        Input({'type': 'selectpanel-action-modes', 'index': MATCH, 'group': MATCH}, 'value'),  # e.g. Checklist: ['restrict','popout',...]
         Input({'type': 'embedding-plot', 'index': MATCH, 'group': MATCH}, 'selectedData'),
+    ],
+    [
         State({'type': 'current-level-array', 'group': MATCH}, 'data'),
-        State({'type': 'panel-state-embeddings', 'index': MATCH, 'group': MATCH}, 'data'),
-        State({'type':'selected-algorithm', 'group':MATCH}, 'data'),
+        State({'type': 'current-indices', 'group': MATCH}, 'data'),
+        State({'type': 'selected-datapoint-indices', 'group': MATCH}, 'data'),
+        State({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
     ],
     prevent_initial_call=True,
 )
-def expand_collapse_clusters(extra_options, selectedData, current_level_array, panel_state,method):
+def process_select_actions(action_modes, selectedData, current_level_array, current_indices, highlighted_indices, method):
     """
-    Pop out: For each selected (L,R):
-        - If leaf cluster: increment all its member datapoints' levels, up to their max allowed.
-        - If internal cluster: increment the level of its child clusters (by rep), up to max.
-
-    Collapse: set level=-1 for selected reps.
-    """ 
-    if not method:
-        raise dash.exceptions.PreventUpdate
-
-    from utils.cfg import all_cluster_data  # import here for circular safety if needed
-
-    popout_dict = all_cluster_data[method]['full_popout_dict']
-    upper_bound_array = all_cluster_data[method]['depth_array']
+    General callback to process selection on clusters/items with multiple possible actions:
+    - restrict: restrict current_indices to selection
+    - exclude: remove selected from current_indices
+    - highlight: update highlighted_indices
+    - popout: advance levels in hierarchy
+    - popin: collapse levels in hierarchy
+    Actions are processed in order: restrict, exclude, highlight, popout, popin
+    """
+    from dash import no_update
     import numpy as np
-    triggered = dash.callback_context.triggered
-    if not triggered:
-        return no_update, "No action triggered."
-    action = None
-    msg = ""
-    if extra_options:
-        if "expand" in extra_options:
-            action = "expand"
-        elif "collapse" in extra_options:
-            action = "collapse"
-    if not action:
-        return no_update, "Neither expand nor collapse selected."
-    if not selectedData or not selectedData.get('points'):
-        return no_update, "No clusters/points selected."
-    cla = np.array(current_level_array)
-    N = len(cla)
-    changed = set()
 
-    # Parse (level, rep) cluster keys from selectedData
-    selected = []
-    for pt in selectedData["points"]:
-        # Prefer customdata for robustness, else text
-        if "customdata" in pt and pt["customdata"] and len(pt["customdata"]) == 2:
-            L, R = pt["customdata"]
+    out_msg = []
+    # Defensive: handle basics
+    if not action_modes or not selectedData or not selectedData.get('points') or not method:
+        return [no_update]*4
+
+    # Convert selected plot indices to global
+    selected_idxs = [pt['pointIndex'] for pt in selectedData['points']]
+    sel_custom = [pt.get('customdata') for pt in selectedData['points']]
+
+    # Start with current state arrays for mutation
+    cla = np.array(current_level_array) if current_level_array is not None else None
+    current = list(current_indices) if current_indices is not None else None
+    highlights = set(highlighted_indices or [])
+
+    # Use cluster hierarchy if needed
+    from utils.cfg import all_cluster_data
+    cluster_info = all_cluster_data[method]
+    popout_dict = cluster_info['full_popout_dict']
+    upper_bound_array = cluster_info['depth_array']
+
+    # RESTRICT (keep only selected in current_indices)
+    if 'restrict' in action_modes and current is not None:
+        new_current = [idx for idx in current if idx in selected_idxs]
+        out_msg.append(f"Restricted to {len(new_current)} points.")
+        current = new_current
+
+    # EXCLUDE (remove selected from current_indices)
+    if 'exclude' in action_modes and current is not None:
+        new_current = [idx for idx in current if idx not in selected_idxs]
+        out_msg.append(f"Excluded {len(selected_idxs)} points.")
+        current = new_current
+
+    # HIGHLIGHT (set highlighted_indices array)
+    if 'highlight' in action_modes:
+        highlights = set(selected_idxs)
+        out_msg.append(f"Highlighted {len(selected_idxs)} points.")
+
+    # Prepare cluster (L,R) keys for popout/popin; try to fetch from customdata if present
+    selected_clusters = []
+    for cd in sel_custom:
+        if cd and isinstance(cd, (list, tuple)) and len(cd) == 2:
             try:
-                L = int(L)
-                R = int(R)
-                selected.append((L, R))
+                L, R = int(cd[0]), int(cd[1])
+                selected_clusters.append((L, R))
             except Exception:
                 continue
-        elif "text" in pt and pt["text"]:
-            tokens = pt["text"].split(":")
-            if len(tokens) == 2:
-                try:
-                    L = int(tokens[0])
-                    R = int(tokens[1])
-                    selected.append((L, R))
-                except Exception:
-                    continue
 
-    if action == "collapse":
-        for (L, R) in selected:
-            cla[R] = -1
-            changed.add(R)
-        msg = f"Set {len(changed)} reps to -1 (hidden/excluded)."
+    N = len(cla) if cla is not None else 0
 
-    elif action == "expand":
-        all_changed = set()
-        for (L, R) in selected:
+    # POPOUT: for each selected cluster, popout to next level
+    if 'popout' in action_modes and cla is not None:
+        changed = set()
+        for L, R in selected_clusters:
             key = (L, R)
-            if key not in full_popout_dict:
+            if key not in popout_dict:
                 continue
-            children = full_popout_dict[key].get("children", [])
-            leaf_members = full_popout_dict[key].get("leaf_members", [])
-
-            # If this is a leaf: pop out its members to next_level if allowed
-            if not children and leaf_members:
+            children = popout_dict[key].get("children", [])
+            leaf_members = popout_dict[key].get("leaf_members", [])
+            if not children and leaf_members:  # leaf: popout its members
                 for idx in leaf_members:
                     if 0 <= idx < N:
-                        new_level = L + 1
+                        new_level = L+1
                         max_allowed = upper_bound_array[idx]
                         if cla[idx] < new_level and new_level <= max_allowed:
                             cla[idx] = new_level
-                            all_changed.add(idx)
-                msg = f"Popped out {len(all_changed)} leaf members (set level to {L+1})."
-            else:
-                # Internal node: pop its children
+                            changed.add(idx)
+            else:  # internal: pop its children
                 for child_key in children:
-                    child_level, child_rep = child_key
-                    new_level = L + 1
-                    if 0 <= child_rep < N:
-                        max_allowed = upper_bound_array[child_rep]
-                        if cla[child_rep] < new_level and new_level <= max_allowed:
-                            cla[child_rep] = new_level
-                            all_changed.add(child_rep)
-                msg = f"Popped out {len(all_changed)} child subclusters (set level to {L+1})."
-    else:
-        msg = "Unknown action."
-    return cla.tolist(), msg
+                    cl, cr = child_key
+                    new_level = L+1
+                    if 0 <= cr < N:
+                        max_allowed = upper_bound_array[cr]
+                        if cla[cr] < new_level and new_level <= max_allowed:
+                            cla[cr] = new_level
+                            changed.add(cr)
+        if changed: out_msg.append(f"Popped out {len(changed)} cluster members/subclusters.")
+
+    # POPIN: for each selected cluster, collapse (set level = -1)
+    if 'popin' in action_modes and cla is not None:
+        changed = set()
+        for L, R in selected_clusters:
+            cla[R] = -1
+            changed.add(R)
+        if changed: out_msg.append(f"Collapsed {len(changed)} clusters.")
+
+    # Prepare output in expected types
+    out_cla = cla.tolist() if cla is not None else no_update
+    out_current = current if current is not None else no_update
+    out_highlights = list(highlights) if highlights else []
+    msg = " ".join(out_msg) if out_msg else "No action."
+    return out_cla, out_current, out_highlights, msg'''
 """ 
 
 @app.callback(

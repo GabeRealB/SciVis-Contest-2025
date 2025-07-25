@@ -20,6 +20,7 @@ class EmbeddingsPanel(SelectableOptionsPanel):
     panel_type = "embeddings"
     def __init__(self, id=None, group='default'):
         super().__init__(title="Embeddings Explorer", id=id, group=group, width=2)
+        print(f'EMBPANEL: Created dcc.Graph with id={{"type": "embedding-plot", "index": {self.id!r}, "group": {self.group!r}}}')
 
     def get_layout(self, state=None):
         base_layout = super().get_layout()
@@ -101,7 +102,11 @@ class EmbeddingsPanel(SelectableOptionsPanel):
                 id={'type': 'embedding-plot', 'index': self.id, 'group': self.group},
                 style={'height': '90vh', 'width': '100%', 'maxWidth': '100%'}
             ),
-            dcc.Store(id={'type': 'current-indices', 'index': self.id, 'group': self.group}, data=None)
+
+            html.Div(id={'type': 'expand-message', 'index': self.id, 'group': self.group}),
+            dcc.Store(id={'type': 'current-level-array', 'index': self.id, 'group': self.group}),
+            dcc.Store(id={'type': 'selected-datapoint-indices', 'index': self.id, 'group': self.group}),
+            dcc.Store(id={'type': 'current-indices', 'index': self.id, 'group': self.group}),
         ])
 
 def register_callbacks_embeddingspanel(app):
@@ -253,25 +258,6 @@ def register_callbacks_embeddingspanel(app):
         return fig
             
     @callback(
-        Output({'type': 'current-indices', 'index': MATCH, 'group': MATCH}, 'data'),
-        [
-            Input({'type': 'embedding-plot', 'index': MATCH, 'group': MATCH}, 'selectedData'),
-            Input({'type': 'panel-state-embeddings', 'index': MATCH, 'group': MATCH}, 'data'),
-            State({'type': 'current-indices', 'index': MATCH, 'group': MATCH}, 'data'),
-        ]
-    )
-    def restrict_on_selection(selected_data, panel_state, current_indices):
-        if not panel_state or not selected_data or 'points' not in selected_data or not selected_data['points']:
-            return no_update
-        restrict_mode = panel_state.get('restrict_mode')
-        if restrict_mode != 'restrict': return no_update
-        selected_idxs = [pt['pointIndex'] for pt in selected_data['points']]
-        shown_indices = current_indices
-        if shown_indices is None:
-            return no_update
-        real_indices = [shown_indices[i] for i in selected_idxs if i < len(shown_indices)]
-        return real_indices
-    @callback(
         Output({'type': 'current-indices', 'group': MATCH}, 'data'),
         Input({'type': 'current-indices', 'index': ALL, 'group': MATCH}, 'data'),
     )
@@ -311,7 +297,86 @@ def register_callbacks_embeddingspanel(app):
         state['weighted_attrs'] = weighted_attrs
         state['weighted_weights'] = weighted_weights
         return state
-		
+	
+    #selections
+    @app.callback(
+        [
+            Output({'type': 'selected-datapoint-indices', 'index': MATCH, 'group': MATCH}, 'data'),
+            Output({'type': 'current-indices', 'index': MATCH, 'group': MATCH}, 'data'),
+            Output({'type': 'current-level-array', 'index': MATCH, 'group': MATCH}, 'data'),
+            Output({'type': 'expand-message', 'index': MATCH, 'group': MATCH}, 'children'),
+        ],
+        [Input({'type': 'embedding-plot', 'index': MATCH, 'group': MATCH}, 'selectedData')],
+        [
+            State({'type': 'panel-state-embeddings', 'index': MATCH, 'group': MATCH}, 'data'),
+            State({'type': 'current-indices', 'index': MATCH, 'group': MATCH}, 'data'),
+            State({'type': 'current-level-array', 'index': MATCH, 'group': MATCH}, 'data'),
+            State({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
+        ],
+        prevent_initial_call=True,
+    )
+    def handle_embedding_panel_selection_local(
+        selectedData, panel_state, current_indices, current_level_array, selected_algorithm
+    ):
+        print("\n--[handle_embedding_panel_selection]--")
+        print("selectedData['points']:", selectedData.get('points', [])[:10])
+        print("panel_state:", panel_state)
+        print("current_indices:", current_indices)
+        print("current_level_array:", current_level_array)
+        print("selected_algorithm:", selected_algorithm)
+
+        if not selectedData or 'points' not in selectedData or not panel_state:
+            return [no_update]*4
+
+        # Get selection inside overlay
+        selected_point_idxs = [pt['pointIndex'] for pt in selectedData['points']]
+        shown_indices = current_indices or list(range(len(original_dataframe)))
+        selected_dataset_indices = [shown_indices[i] for i in selected_point_idxs if i < len(shown_indices)]
+
+        restrict_mode = panel_state.get('restrict_mode', 'n')
+        msg = []
+
+        # Restrict logic:
+        if restrict_mode == 'restrict':
+            result_current = selected_dataset_indices
+            msg.append(f"Restricted to {len(result_current)} points.")
+        else:
+            result_current = shown_indices
+
+        result_selected = selected_dataset_indices
+        result_level_array = no_update
+        result_msg = " | ".join(msg) if msg else "No change."
+        return (
+            result_selected,
+            result_current,
+            result_level_array,
+            result_msg
+        )
+        @app.callback(
+            [
+                Output({'type': 'current-level-array', 'group': MATCH}, 'data', allow_duplicate=True),
+                Output({'type': 'selected-datapoint-indices', 'group': MATCH}, 'data', allow_duplicate=True),
+                Output({'type': 'current-indices', 'group': MATCH}, 'data', allow_duplicate=True),
+            ],
+            [
+                Input({'type': 'current-level-array', 'index': ALL, 'group': MATCH}, 'data'),
+                Input({'type': 'selected-datapoint-indices', 'index': ALL, 'group': MATCH}, 'data'),
+                Input({'type': 'current-indices', 'index': ALL, 'group': MATCH}, 'data'),
+            ]
+        )
+        def aggregate_panel_data(all_levels, all_selected, all_current):
+            def last_non_empty(seq):
+                for val in reversed(seq):
+                    if val not in (None, [], {}):
+                        return val
+                return no_update
+
+            group_level = last_non_empty(all_levels)
+            group_selected = last_non_empty(all_selected)
+            group_current = last_non_empty(all_current)
+            print("[Aggregator] group_level:", type(group_level), "group_selected:", type(group_selected), "group_current:", type(group_current))
+            return group_level, group_selected, group_current
+
 
 def create_embedding_figure(df, dimension, method, name):
     # Only first 2 or 3 columns considered, sample if large

@@ -98,7 +98,7 @@ def register_callbacks_dataset_select(app):
         [
             Output({'type': 'minimal-level-array', 'index': MATCH, 'group': MATCH}, 'data'),
             Output({'type': 'max-level-array', 'index': MATCH, 'group': MATCH}, 'data'),
-            Output({'type': 'current-level-array', 'index': MATCH, 'group': MATCH}, 'data'),
+            Output({'type': 'current-level-array', 'index': MATCH, 'group': MATCH}, 'data', allow_duplicate=True),
         ],
         [
             Input({'type': 'cluster-method-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
@@ -156,7 +156,7 @@ def register_callbacks_dataset_select(app):
         [
             Output({'type': 'minimal-level-array', 'group': 'default'}, 'data'),
             Output({'type': 'max-level-array', 'group': 'default'}, 'data'),
-            Output({'type': 'current-level-array', 'group': 'default'}, 'data'),
+            Output({'type': 'current-level-array', 'group': 'default'}, 'data', allow_duplicate=True),
         ],
         [
             Input({'type': 'minimal-level-array', 'index': ALL, 'group': 'default'}, 'data'),
@@ -175,3 +175,13 @@ def register_callbacks_dataset_select(app):
             max_arrays[active_idx] if max_arrays else None,
             curr_arrays[active_idx] if curr_arrays else None,
         )
+    @app.callback(
+        Output({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
+        [Input({'type': 'cluster-method-dropdown', 'index': ALL, 'group': MATCH}, 'value')],
+    )
+    def aggregate_selected_algorithm(method_list):
+        # Just use last non-None
+        for method in reversed(method_list):
+            if method not in (None, ''):
+                return method
+        return no_update
