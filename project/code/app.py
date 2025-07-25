@@ -9,6 +9,9 @@ import os
 from utils.cfg import data,original_dataframe,row_masks
 from utils.utils import create_dictionaries,load_computed_columns
 import numpy as np 
+import base64
+import glob
+
 # Initialize the Dash app and load global data
 app = dash.Dash(__name__, prevent_initial_callbacks=True, suppress_callback_exceptions=True)
 
@@ -67,9 +70,22 @@ app.layout = html.Div([
     
     # Panel selector and Save/Load panel at the bottom, side by side
     html.Div([
-        html.Div(panel_selector.get_layout(), style={'flex': '1', 'marginRight': '20px'}),
-        html.Div(save_load_panel.get_layout(), style={'flex': '1'})
-    ], style={'display': 'flex', 'flexDirection': 'row', 'padding': '0 20px 20px 20px', 'gap': '20px'}),
+        html.Div(panel_selector.get_layout(), style={'flex': '1', 'marginRight': '20px', 'marginBottom': '0', 'height': '100%'}),
+        html.Div(save_load_panel.get_layout(), style={'flex': '1', 'marginRight': '0', 'marginBottom': '0', 'height': '100%'})
+    ], style={
+        'display': 'flex',
+        'flexDirection': 'row',
+        'gap': '0px',
+        'paddingLeft': '20px',
+        'paddingRight': '20px',
+        'paddingBottom': '20px',
+        'paddingTop': '0',
+        'boxSizing': 'border-box',
+        'width': '100%',
+        'margin': '0',
+        'alignItems': 'stretch',
+        'height': 'auto',
+    }),
 ])
 
 
@@ -443,17 +459,15 @@ import json
 from utils.cfg import data
 
 @app.callback(
-    Output('panel-selector-save-btn', 'n_clicks'),
+    Output('panel-selector-save-download', 'data'),
     Input('panel-selector-save-btn', 'n_clicks'),
     State({'type': 'panels-store'}, 'data'),
     State('panel_registry', 'data'),
+    State('panel-selector-save-filename', 'value'),
     prevent_initial_call=True
 )
-def on_save_button_click(n_clicks, panels_store, registry):
-    # Speichere für jedes Panel: id, panel_type und state (state aus registry)
-    print(f"[SAVE] registry={registry}")
+def on_save_button_click(n_clicks, panels_store, registry, filename):
     try:
-        file_path = data('states/panels_store.json')
         panels_to_save = []
         for panel in panels_store:
             panel_id = panel['id']
@@ -462,34 +476,42 @@ def on_save_button_click(n_clicks, panels_store, registry):
             state = None
             if registry and reg_key in registry:
                 state = registry[reg_key].get(panel_type)
-                print(f"Found state for {panel_id}: {state}")
             panels_to_save.append({
                 'id': panel_id,
                 'panel_type': panel_type,
                 'width': panel.get('width', 1),
                 'state': state
             })
-        with open(file_path, 'w') as f:
-            json.dump(panels_to_save, f, indent=2)
-        print(f'[Save] {file_path} erfolgreich gespeichert.')
+        # Download als JSON-Datei
+        fname = filename or "panels_store"
+        if fname.lower().endswith('.json'):
+            fname = fname[:-5]
+        fname = fname + '.json'
+        return dict(
+            content=json.dumps(panels_to_save, indent=2),
+            filename=fname
+        )
     except Exception as e:
         print(f'[Save] Fehler beim Speichern: {e}')
-    return no_update
+        return dash.no_update
 
 # --- Load Button Callback (SaveLoadPanel) ---
 @app.callback(
     [Output({'type': 'panels-store'}, 'data', allow_duplicate=True),
      Output('panel_registry', 'data', allow_duplicate=True)],
-    Input('panel-selector-load-btn', 'n_clicks'),
+    Input('panel-selector-load-upload', 'contents'),
+    State('panel-selector-load-upload', 'filename'),
     prevent_initial_call=True
 )
-def on_load_button_click(n_clicks):
-    # Lade panels_store.json aus dem data-Verzeichnis und baue registry
+def on_load_button_upload(contents, filename):
+    # Lade panels_store.json aus hochgeladener Datei und baue registry
+    if contents is None:
+        return dash.no_update, dash.no_update
     try:
-        file_path = data('states/panels_store.json')
-        with open(file_path, 'r') as f:
-            panels_to_load = json.load(f)
-        print(f'[Load] {file_path} erfolgreich geladen.')
+        content_type, content_string = contents.split(',')
+        decoded = base64.b64decode(content_string)
+        panels_to_load = json.loads(decoded.decode('utf-8'))
+        print(f'[Load] Datei {filename} erfolgreich geladen.')
         print(f'[Load] {panels_to_load}')
         # type_to_class automatisch aus panel_selector.available_panels generieren
         type_to_class = {}
@@ -520,7 +542,25 @@ def on_load_button_click(n_clicks):
         return panels_store, registry
     except Exception as e:
         print(f'[Load] Fehler beim Laden: {e}')
-        return no_update, no_update
+        return dash.no_update, dash.no_update
+
+@app.callback(
+    Output('panel-selector-preset-dropdown', 'options'),
+    Input('panel-selector-preset-dropdown', 'id')
+)
+def update_preset_dropdown(_):
+    # Suche nach Preset-Dateien im data/states-Ordner
+    preset_dir = data('states')
+    try:
+        files = glob.glob(os.path.join(preset_dir, '*.json'))
+        options = [
+            {'label': os.path.basename(f), 'value': os.path.basename(f)}
+            for f in files
+        ]
+        return options
+    except Exception as e:
+        print(f'[Preset Dropdown] Fehler beim Lesen der Presets: {e}')
+        return []
 
 if __name__ == '__main__':
     app.run(debug=True)
