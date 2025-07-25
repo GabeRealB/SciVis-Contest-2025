@@ -71,8 +71,10 @@ textarea {
     border: none;
     border-radius: 5px;
     cursor: pointer;
-    text-align: left;
+    text-align: center;
     display: block;
+    width: 100%;
+    font-size: 1.15em;
     transition: color 0.1s, background-color 0.1s;
 }
 

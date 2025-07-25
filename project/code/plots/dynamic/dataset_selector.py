@@ -89,8 +89,8 @@ def update_selected_features(selected_features):
 
 class DatasetSelectorPanel(Panel):
     panel_type = "dataset"
-    def __init__(self, title: str = "Dataset Selector", id: str = None, width: int = 1, group: str = 'default'):
-        super().__init__(title=title, id=id, width=width, group=group)
+    def __init__(self, id: str = None, state=None):
+        super().__init__(title="Dataset Selector", id=id, width=1, state=state)
         
 
     def create_dataset_selector(self, state=None):

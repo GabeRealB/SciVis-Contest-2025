@@ -8,8 +8,8 @@ from plots.dynamic.framework import Panel
 
 class InputSegmentFeaturePlotsPanel(Panel):
     panel_type = "input_segment_feature_plots"
-    def __init__(self, id=None, group="default"):
-        super().__init__(title="Feature Behaviour on Given Input Segment", id=id, group=group, width=1)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Feature Behaviour on Given Input Segment", id=id, state=state, width=1)
 
     
     def get_layout(self, state=None) -> html.Div:
