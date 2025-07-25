@@ -275,6 +275,9 @@ def update_parallel_coordinates(
             all_figs[i], all_avoid_interact[i] = update_single_pc(i, sel)
 
     print("\n\n\nupdate_parallel_coordinates:")
+    
+    if df_indices is None or features is None:
+        return all_figs, current_selection, all_avoid_interact
 
     if ctx.triggered_id is None or "index" not in ctx.triggered_id:
         update_all_pc()
