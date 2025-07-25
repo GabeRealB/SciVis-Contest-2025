@@ -68,104 +68,18 @@ class ParallelCoordinatesPlotly:
         Refreshes the fig attribute based on the values of all other attributes.
         """
         
-        def_col = "#1f77b4"
-        unsel_col = "#808080"
-
-        color = self.color
-        colorscale = self.color_scale
-        color_ft = None
-
-        if isinstance(color, str):
-            color_ft = color
-            color = list(self.df[color])
-        
-        color_ids = np.arange(len(self.df))
-        colors = np.full(shape=len(self.df), fill_value=def_col)
-        
-        colormin = None
-        colormax = None
-        if color is not None:
-            values = np.array(color)
-            colormin = values.min()
-            colormax = values.max()
-            
-            scaler = MinMaxScaler()
-            norm_vals = scaler.fit_transform(values.reshape(-1, 1)).flatten()
-
-            if colormin == colormax:
-                norm_vals = np.full(shape=len(self.df), fill_value=0.5)
-             
-            mapped_cols = sample_colorscale(colorscale, norm_vals)
-            colors = np.array(mapped_cols)
-
-        dimensions = [dict(label=ft, values=self.df[ft]) for ft in self.features]
-
+        df = self.df
         if self.selected_indices is not None:
-            df_index = self.df.index.tolist()
-            glob2loc_idx = {df_index[i]: i for i in range(len(self.df))}
-            
-            sel_indices = [glob2loc_idx[i] for i in self.selected_indices]
-            unsel_indices = [i for i in range(len(self.df)) if i not in sel_indices]
+            df = original_dataframe.iloc[self.selected_indices]
 
-            df_sel = self.df.iloc[sel_indices]
-            colors_sel = colors[sel_indices]
-
-            df_unsel = self.df.iloc[unsel_indices]
-            colors_unsel = colors[unsel_indices]
-            colors_unsel[:] = unsel_col
-
-            df_combined = pd.concat([df_unsel, df_sel], ignore_index=True)
-            colors_combined = np.append(colors_unsel, colors_sel)
-            
-            dimensions = [dict(label=ft, values=df_combined[ft]) for ft in self.features]
-            colors = colors_combined
-
-        self.fig = go.Figure(data=
-            go.Parcoords(
-                line = dict(
-                    color = color_ids,
-                    cmin = 0,
-                    cmax = len(self.df)-1,
-                    colorscale = colors,
-                    showscale=False,
-                ),
-                unselected = dict(
-                    line = dict(
-                        color = unsel_col,
-                        opacity = 1,
-                    )
-                ),
-                dimensions=dimensions
-            )
+        self.fig = px.parallel_coordinates(
+            df,
+            color=self.color,
+            dimensions=self.features,
+            color_continuous_scale=self.color_scale
         )
-        
-        # make colorbar
-        if color is not None:
-            self.fig.add_trace(go.Scatter(
-                x=[None], y=[None],
-                mode='markers',
-                marker=dict(
-                    colorscale=colorscale,
-                    cmin=colormin,
-                    cmax=colormax,
-                    colorbar=dict(
-                        title=color_ft,
-                        len=0.75,
-                        x=1.05
-                    ),
-                    color=color,
-                    showscale=True
-                ),
-                hoverinfo='none',
-                showlegend=False
-            ))
 
-            self.fig.update_layout(
-                paper_bgcolor='rgba(0,0,0,0)',
-                plot_bgcolor='rgba(0,0,0,0)',
-                xaxis=dict(visible=False),
-                yaxis=dict(visible=False)
-            )
+        self.fig.update_coloraxes(showscale=self.show_colormap)
 
 
 class ParallelCoordinatesPanel(Panel):
