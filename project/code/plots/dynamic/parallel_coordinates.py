@@ -206,7 +206,6 @@ def update_parallel_coordinates(
     selected_data_prop = f'{{"group":"{group}","index":"{index}","type":"parallel_coordinates-graph"}}.restyleData'
     if selected_data_prop in ctx.triggered_prop_ids and len(ctx.triggered_prop_ids) == 1:
         #handle new selection
-        print("a new selection was made")
         
         #find the figure in which the new selection was made
         triggered = -1
@@ -217,9 +216,21 @@ def update_parallel_coordinates(
         if triggered == -1:
             return all_figs, current_selection, all_avoid_interact
         current_fig = all_figs[triggered]
+        new_sel_dat = all_new_selection[triggered]
 
         if current_fig is None:
-            return all_figs, current_selection, all_avoid_interact 
+            return all_figs, current_selection, all_avoid_interact
+
+        dim_dat = None
+        for i in range(len(new_sel_dat)):
+            if "dimensions" in new_sel_dat[i]:
+                dim_dat = new_sel_dat[i]
+                break
+        
+        if dim_dat is not None:
+            return all_figs, current_selection, all_avoid_interact
+
+        print("a new selection was made")
         
         #find dictionary with dimension info in the figure data
         dict_with_dims = -1
