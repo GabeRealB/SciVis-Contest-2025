@@ -97,6 +97,8 @@ class ParallelCoordinatesPanel(Panel):
         content_div.children = html.Div([
             dcc.Store(id={'type': 'panel-state-parallel_coordinates', 'index': self.id, 'group': self.group}),
             
+            dcc.Store(id={'type': 'parallel_coordinates-feature-permutation', 'index': self.id, 'group': self.group}),
+            
             html.Label("Colored Feature:"),
             dcc.Dropdown(
                 id={"type": "parallel_coordinates-colored-feature", "index": self.id, "group": self.group},
@@ -139,9 +141,11 @@ class ParallelCoordinatesPanel(Panel):
     Output({"type": "parallel_coordinates-graph", "index": ALL, "group": MATCH}, "figure"),
     Output({"type": "selected-datapoint-indices", "group": MATCH}, "data", allow_duplicate=True),
     Output({"type": "parallel_coordinates-avoid-interaction", "index": ALL, "group": MATCH}, "style"),
+    Output({"type": "parallel_coordinates-feature-permutation", "index": ALL, "group": MATCH}, "data"),
     State({"type": "parallel_coordinates-graph", "index": ALL, "group": MATCH}, "id"),
     State({"type": "parallel_coordinates-graph", "index": ALL, "group": MATCH}, "figure"),
     State({"type": "parallel_coordinates-avoid-interaction", "index": ALL, "group": MATCH}, "style"),
+    State({"type": "parallel_coordinates-feature-permutation", "index": ALL, "group": MATCH}, "data"),
     Input({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
     Input({"type": "parallel_coordinates-graph", "index": ALL, "group": MATCH}, "restyleData"),
     Input({"type": "current-indices", "group": MATCH}, "data"),
@@ -154,6 +158,7 @@ def update_parallel_coordinates(
     all_ids,
     all_figs,
     all_avoid_interact,
+    all_ft_perm,
     current_selection,
     all_new_selection,
     df_indices,
@@ -164,15 +169,19 @@ def update_parallel_coordinates(
     def update_single_pc(idx, sel):
         colored_feature = all_colored_feature[idx]
         avoid_interact = all_avoid_interact[idx]
+        ft_perm = all_ft_perm[idx]
+
+        if (ft_perm is None or set(ft_perm) != set(features)):
+            ft_perm = features
 
         if not df_indices:
-            return go.Figure()
+            return go.Figure(), avoid_interact, ft_perm
         
         df = original_dataframe.iloc[df_indices]
 
         pc = ParallelCoordinatesPlotly(
             df,
-            features,
+            ft_perm,
             color = colored_feature,
             selected_indices = sel
         )
@@ -182,44 +191,44 @@ def update_parallel_coordinates(
         else:
             avoid_interact["display"] = "block"
 
-        return pc.fig, avoid_interact
+        return pc.fig, avoid_interact, ft_perm
 
     def update_all_pc(sel=current_selection):
         for i in range(len(all_ids)):
-            all_figs[i], all_avoid_interact[i] = update_single_pc(i, sel)
+            all_figs[i], all_avoid_interact[i], all_ft_perm[i] = update_single_pc(i, sel)
 
     print("\n\n\nupdate_parallel_coordinates:")
     
     if df_indices is None or features is None:
-        return all_figs, current_selection, all_avoid_interact
+        return all_figs, current_selection, all_avoid_interact, all_ft_perm
 
     if ctx.triggered_id is None or "index" not in ctx.triggered_id:
         update_all_pc()
-        return all_figs, current_selection, all_avoid_interact
+        return all_figs, current_selection, all_avoid_interact, all_ft_perm
 
     if ctx.triggered_id["type"] == "parallel_coordinates-reset-selection":
         update_all_pc(None)
-        return all_figs, None, all_avoid_interact
+        return all_figs, None, all_avoid_interact, all_ft_perm
 
     group = ctx.triggered_id["group"]
     index = ctx.triggered_id["index"]
     selected_data_prop = f'{{"group":"{group}","index":"{index}","type":"parallel_coordinates-graph"}}.restyleData'
     if selected_data_prop in ctx.triggered_prop_ids and len(ctx.triggered_prop_ids) == 1:
-        #handle new selection
+        #handle new selection or feature permutation
         
-        #find the figure in which the new selection was made
+        #find the figure in which the new selection/feature permutation was made
         triggered = -1
         for i in range(len(all_ids)):
             if all_ids[i]["index"] == index:
                 triggered = i
                 break
         if triggered == -1:
-            return all_figs, current_selection, all_avoid_interact
+            return all_figs, current_selection, all_avoid_interact, all_ft_perm
         current_fig = all_figs[triggered]
         new_sel_dat = all_new_selection[triggered]
 
         if current_fig is None:
-            return all_figs, current_selection, all_avoid_interact
+            return all_figs, current_selection, all_avoid_interact, all_ft_perm
 
         dim_dat = None
         for i in range(len(new_sel_dat)):
@@ -228,8 +237,15 @@ def update_parallel_coordinates(
                 break
         
         if dim_dat is not None:
-            return all_figs, current_selection, all_avoid_interact
+            #handle feature permutation
+            print("a feature permutation occured")
+            dims = dim_dat["dimensions"][0]
+            ft_perm = [d["label"] for d in dims]
+            all_ft_perm[triggered] = ft_perm
 
+            return all_figs, current_selection, all_avoid_interact, all_ft_perm
+        
+        #handle new selection
         print("a new selection was made")
         
         #find dictionary with dimension info in the figure data
@@ -264,16 +280,16 @@ def update_parallel_coordinates(
 
         for i in range(len(all_ids)):
             if i != triggered:
-                all_figs[i], all_avoid_interact[i] = update_single_pc(i, sel_indices)
+                all_figs[i], all_avoid_interact[i], all_ft_perm[i] = update_single_pc(i, sel_indices)
 
-        return all_figs, sel_indices, all_avoid_interact
+        return all_figs, sel_indices, all_avoid_interact, all_ft_perm
 
     else:
         for i in range(len(all_ids)):
             if all_ids[i]["index"] == ctx.triggered_id["index"] or all_figs[i] is None:
-                all_figs[i], all_avoid_interact[i] = update_single_pc(i, current_selection)
+                all_figs[i], all_avoid_interact[i], all_ft_perm[i] = update_single_pc(i, current_selection)
 
-    return all_figs, current_selection, all_avoid_interact
+    return all_figs, current_selection, all_avoid_interact, all_ft_perm
 
 
 @callback(
