@@ -384,7 +384,18 @@ class RadVizPlotly:
                 hoverinfo = "skip",
                 showlegend = False,
                 selectedpoints = selected_indices if selected_indices is not None else list(range(len(df))),
-                name="datapoints"
+                name="datapoints",
+                selected = dict(
+                    marker = dict(
+                        color="orange",
+                        size = dot_size + 5 
+                    )
+                ) if selected_indices is not None else None,
+                unselected = dict(
+                    marker = dict(
+                        opacity = 0.1
+                    )
+                ) if selected_indices is not None else None
             ),
         )
 
@@ -674,11 +685,11 @@ class RadVizPanel(Panel):
                         options=[
                             {"label": "Show Correlation/Sensitivity/Volatility of Colored Feature Based on Inputs", "value": "show-sens-vol-corr", "disabled": True},
                             {"label": "Show Selected Input/Target Mixture", "value": "show-mixture"},
-                            {"label": "Show Sampled Datapoints on Selected Input Segment", "value": "show-sampled-datapoints"},
+                            #{"label": "Show Sampled Datapoints on Selected Input Segment", "value": "show-sampled-datapoints"},
                             {"label": "Optimize Anchor Point Order", "value": "optimize-order"},
                             {"label": "Correlation-Based Anchor Point Distances", "value": "corr-dist"}
                         ],
-                        value=state.get("bools", ["show-mixture", "show-sampled-datapoints"])
+                        value=state.get("bools", ["show-mixture"])
                     ),
                 ]
             ), 
@@ -706,8 +717,8 @@ with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     Input({"type": "current-indices", "group": MATCH}, "data"),
     Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
     Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
-    Input({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
-    Input({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
+    #Input({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
+    #Input({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
     Input({"type": "radviz-anchor-points", "index": ALL, "group": MATCH}, "value"),
     Input({"type": "radviz-colored-feature", "index": ALL, "group": MATCH}, "value"),
     Input({"type": "radviz-bools", "index": ALL, "group": MATCH}, "value"),
@@ -726,8 +737,8 @@ def update_radviz(
     df_indices, 
     inpt_mixture, 
     target_mixture, 
-    sample_ids, 
-    sample_indices,
+    #sample_ids, 
+    #sample_indices,
     all_anchor_points,
     all_colored_feature,
     all_bools, 
@@ -786,8 +797,8 @@ def update_radviz(
             selected_indices = sel,
             marker_pos = inpt_mixture if "show-mixture" in bools else None,
             marker_dir = marker_dir if "show-mixture" in bools else None, 
-            marked_points = sample_indices if "show-sampled-datapoints" in bools else None,
-            marked_points_color = sample_ids if "show-sampled-datapoints" in bools else None,
+            #marked_points = sample_indices if "show-sampled-datapoints" in bools else None,
+            #marked_points_color = sample_ids if "show-sampled-datapoints" in bools else None,
             optimize_order = "optimize-order" in bools,
             corr_dist = "corr-dist" in bools,
             dot_size = dotsize,

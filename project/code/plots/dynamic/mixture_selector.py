@@ -79,8 +79,8 @@ class InputMixtureSelectorPanel(Panel):
 
 class TargetMixtureSelectorPanel(Panel):
     panel_type= "target_mixture"
-    def __init__(self, id=None, group="default"):
-        super().__init__(title="Target Mixture Selector", id=id, group=group, width=1)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Target Mixture Selector", id=id, width=1, state=state)
 
 
     def get_layout(self, state=None) -> html.Div:
@@ -156,10 +156,11 @@ def update_selected_input_mixture(*values):
 
 @callback(
     Output({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
-    Output({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
+    Output({"type": "selected-datapoint-indices", "group": MATCH}, "data", allow_duplicate = True),
     Input({"type": "current-indices", "group": MATCH}, "data"),
     Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
     Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
+    prevent_initial_call = True
 )
 def update_sampled_datapoints(indices, input_mixture, target_mixture):
     if indices is None or input_mixture is None or target_mixture is None:

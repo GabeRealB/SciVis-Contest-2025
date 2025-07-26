@@ -11,6 +11,7 @@ from plots.dynamic.parallel_coordinates import ParallelCoordinatesPanel
 from plots.dynamic.mixture_selector import InputMixtureSelectorPanel, TargetMixtureSelectorPanel
 from plots.dynamic.input_segment_feature_plots import InputSegmentFeaturePlotsPanel
 from plots.dynamic.feature_optimizer import FtOptimizeDatapointFilterPanel, FtOptimizeRadVizPanel, FtOptimizeFeaturePlotsPanel, FtOptimizeParallelCoordinatesPanel
+from plots.dynamic.feature_sequence import FeatureSequencePanel
 from dash import html, dcc
 
 class PanelSelector(Panel):
@@ -20,7 +21,6 @@ class PanelSelector(Panel):
         self.available_panels = {
             'Input': {
                 'Dataset Selector': DatasetSelectorPanel,
-                'RadViz': RadVizPanel,
                 'Input Mixture Selector': InputMixtureSelectorPanel,
                 'Target Mixture Selector': TargetMixtureSelectorPanel,
             },
@@ -34,7 +34,9 @@ class PanelSelector(Panel):
                 'Correlation Matrix': CorrelationPanel,
                 'Features on Input Segment': InputSegmentFeaturePlotsPanel,
                 'Metrics & Coverage': MetricsPanel,
+                'RadViz': RadVizPanel,
                 'Parallel Coordinates': ParallelCoordinatesPanel,
+                'Feature Sequence': FeatureSequencePanel
             },
             'Feature Optimizer': {
                 'Datapoint Filter': FtOptimizeDatapointFilterPanel,
