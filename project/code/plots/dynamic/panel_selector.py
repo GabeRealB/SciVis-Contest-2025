@@ -46,7 +46,10 @@ class PanelSelector(Panel):
         
     def get_layout(self):
         base_layout = super().get_layout()
-        content_div = base_layout.children[1]  # Get the content div
+        # Entferne den X-Button (Delete-Button) aus dem Header
+        header = base_layout.children[1]
+        header.children = [header.children[0]]
+        content_div = base_layout.children[2]
 
         dropdowns = []
         for category, panels in self.available_panels.items():
@@ -60,13 +63,23 @@ class PanelSelector(Panel):
                             for name in panels.keys()
                         ],
                         placeholder=f"Choose a {category} Panel",
-                        style={'width': '300px'}
+                        style={'width': '100%', 'minWidth': '180px', 'maxWidth': '320px'}
                     )
-                ], style={'marginRight': '20px'})
+                ], style={'flex': '1 1 220px', 'minWidth': '180px', 'maxWidth': '340px', 'marginRight': '20px', 'marginBottom': '10px'})
             )
 
+        # Responsive flex-wrap Layout für Dropdowns
         content_div.children = html.Div(
             dropdowns,
-            style={'position': 'relative', 'zIndex': '9999', 'display': 'flex', 'gap': '20px'}
+            style={
+                'display': 'flex',
+                'flexWrap': 'wrap',
+                'gap': '20px',
+                'width': '100%',
+                'boxSizing': 'border-box',
+                'alignItems': 'flex-start',
+                'justifyContent': 'flex-start',
+                'minWidth': 0
+            }
         )
         return base_layout

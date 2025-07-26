@@ -15,8 +15,8 @@ current_selected_points = None
 
 class VisualizationPanel(Panel):
     panel_type='visualization'
-    def __init__(self, title: str = "Reduced Data Visualization", id: str = None, width: int = 1, group="default"):
-        super().__init__(title=title, id=id, width=width, group=group)
+    def __init__(self, id: str = None, state=None):
+        super().__init__(title="Reduced Data Visualization", id=id, width=1, state=state)
 
     def get_layout(self,state=None):
         base_layout = super().get_layout()
