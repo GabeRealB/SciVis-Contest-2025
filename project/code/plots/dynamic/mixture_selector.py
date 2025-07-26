@@ -79,8 +79,8 @@ class InputMixtureSelectorPanel(Panel):
 
 class TargetMixtureSelectorPanel(Panel):
     panel_type= "target_mixture"
-    def __init__(self, id=None, group="default"):
-        super().__init__(title="Target Mixture Selector", id=id, group=group, width=1)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Target Mixture Selector", id=id, width=1, state=state)
 
 
     def get_layout(self, state=None) -> html.Div:

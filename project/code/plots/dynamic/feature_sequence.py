@@ -8,8 +8,8 @@ from plots.dynamic.framework import Panel
 
 class FeatureSequencePanel(Panel):
     panel_type = "ft_sequence"
-    def __init__(self, id=None, group="default"):
-        super().__init__(title="Feature Sequence", id=id, group=group, width=1)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Feature Sequence", id=id, width=1, state=state)
 
     
     def get_layout(self, state=None) -> html.Div:
