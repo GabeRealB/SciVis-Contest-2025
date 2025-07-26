@@ -85,8 +85,8 @@ class ParallelCoordinatesPlotly:
 class ParallelCoordinatesPanel(Panel):
     panel_type="parallel_coordinates"
 
-    def __init__(self, id=None, group="default"):
-        super().__init__(title="Parallel Coordinates", id=id, group=group, width=1)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Parallel Coordinates", id=id, width=1, state=state)
 
     
     def get_layout(self, state=None) -> html.Div:
