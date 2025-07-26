@@ -245,6 +245,7 @@ import json
         Input({'type': 'panel-state-visualization', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-radviz', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-parallel_coordinates', 'index': ALL, 'group': ALL}, 'data'),
+        Input({'type': 'panel-state-ft_sequence', 'index': ALL, 'group': ALL}, 'data'),
     ],
     [
         State({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'id'),
@@ -257,6 +258,7 @@ import json
         State({'type': 'panel-state-visualization', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-radviz', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-parallel_coordinates', 'index': ALL, 'group': ALL}, 'id'),
+        State({'type': 'panel-state-ft_sequence', 'index': ALL, 'group': ALL}, 'id'),
     ]
 )
 def update_panel_registry(
@@ -270,6 +272,7 @@ def update_panel_registry(
     states_visualization,
     states_radviz,
     states_pc,
+    states_ft_seq,
     ids_datasets, 
     ids_correlations,
     ids_ftopt_filters,
@@ -280,6 +283,7 @@ def update_panel_registry(
     ids_visualization,
     ids_radviz,
     ids_pc,
+    ids_ft_seq,
 ):
     registry = {}
 
@@ -362,6 +366,14 @@ def update_panel_registry(
             if key not in registry:
                 registry[key] = {}
             registry[key]['parallel_coordinates'] = state  # panel_type "parallel_coordinates"
+
+    # Feature Sequence Panels 
+    for state, idd in zip(states_ft_seq, ids_ft_seq):
+        if state is not None:
+            key = f"{idd['index']}::{idd['group']}"
+            if key not in registry:
+                registry[key] = {}
+            registry[key]['ft_sequence'] = state  # panel_type "ft_sequence"
 
     #print(f"[REGISTRY] {json.dumps(registry, indent=2)}")  # Debug print for registry state
     return registry

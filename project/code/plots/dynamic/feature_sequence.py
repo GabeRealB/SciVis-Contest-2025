@@ -15,28 +15,67 @@ class FeatureSequencePanel(Panel):
     def get_layout(self, state=None) -> html.Div:
         base_layout = super().get_layout()
         content_div = base_layout.children[2]
-        content_div.children = html.Div(
-            id={"type": "ft_sequence-plots", "index": self.id, "group": self.group}, 
-            style={"flex": "1"}
-        )
+        content_div.children = html.Div([
+            dcc.Store(id={'type': 'panel-state-ft_sequence', 'index': self.id, 'group': self.group}),
+
+            html.Label("Sequence Type:"),
+            dcc.Dropdown(
+                id={"type": "ft_sequence-sequence", "index": self.id, "group": self.group},
+                options=["Occurence Order in Dataset", "Occurence Order on Input Segment"],
+                value=state.get("sequence", "Occurence Order in Dataset"),
+                clearable=False
+            ),
+
+            html.Div(
+                id={"type": "ft_sequence-plots", "index": self.id, "group": self.group}, 
+                style={"flex": "1"}
+            ),
+        ])
         return base_layout
 
 
 @callback(
     Output({"type": "ft_sequence-plots", "index": MATCH, "group": MATCH}, "children"),
     State({"type": "ft_sequence-plots", "index": MATCH, "group": MATCH}, "id"),
+    Input({"type": "ft_sequence-sequence", "index": MATCH, "group": MATCH}, "value"),
     Input({"type": "current-indices", "group": MATCH}, "data"),
+    Input({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
     Input({"type": "current-columns", "group": MATCH}, "data"),
+    Input({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
 )
 def update_ft_sequence(
     panel_id,
+    mode_str,
     indices,
-    selected_fts, 
+    sel_indices,
+    selected_fts,
+    sample_ids,
 ):
-    if indices is None or selected_fts is None  or len(selected_fts) < 1:
+    print("\n\n\nupdate ft_sequence:")
+    if indices is None or selected_fts is None  or len(selected_fts) < 1 or len(indices) < 1:
         return []
 
-    df = original_dataframe.iloc[indices]
+    mode = None
+    match mode_str:
+        case "Occurence Order on Input Segment":
+            mode = "inseg"
+        case _:
+            mode = "dataset"
+
+    if mode == "inseg":
+        if sample_ids is None or len(sample_ids) < 1:
+            return []
+    
+    x = None
+    df = None
+    
+    match mode:
+        case "dataset":
+            df = original_dataframe.iloc[indices]
+            x = list(range(len(df)))
+        case "inseg":
+            x = sample_ids
+            df = original_dataframe.iloc[sel_indices]
 
     ft_plots = []
 
@@ -44,7 +83,7 @@ def update_ft_sequence(
         ft_plot = go.Figure()
         ft_plot.add_trace(
             go.Scatter(
-                x = list(range(len(df))),
+                x = x,
                 y = df[selected_fts[i]]
             )
         )
@@ -68,3 +107,19 @@ def update_ft_sequence(
     ]
 
     return ft_plot_graphs
+
+
+@callback(
+    Output({"type": "panel-state-ft_sequence", "index": MATCH, "group": MATCH}, "data"),
+    State({"type": "panel-state-ft_sequence", "index": MATCH, "group": MATCH}, "data"),
+    Input({"type": "ft_sequence-sequence", "index": MATCH, "group": MATCH}, "value"),
+)
+def persist_ft_sequence(
+    prev_state,
+    sequence,
+):
+    state = dict(prev_state or {})
+    
+    state["sequence"] = sequence 
+    
+    return state
