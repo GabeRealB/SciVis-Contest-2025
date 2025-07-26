@@ -90,7 +90,12 @@ def update_ft_sequence(
         ft_plot.add_trace(
             go.Scatter(
                 x = x,
-                y = df[selected_fts[i]]
+                y = df[selected_fts[i]],
+                marker = dict(
+                    color=df[selected_fts[0]],
+                    colorscale="Viridis",
+                    size=10
+                )
             )
         )
         
