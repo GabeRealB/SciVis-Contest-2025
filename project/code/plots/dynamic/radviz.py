@@ -616,8 +616,8 @@ class RadVizViewer:
 class RadVizPanel(Panel):
     panel_type="radviz"
 
-    def __init__(self, id=None, group="default"):
-        super().__init__(title="RadViz", id=id, group=group, width = 1)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="RadViz", id=id, width = 1, state=state)
     
     
     def get_layout(self, state=None) -> html.Div:

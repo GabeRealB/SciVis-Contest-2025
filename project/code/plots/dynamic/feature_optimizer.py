@@ -13,8 +13,8 @@ class FtOptimizeDatapointFilterPanel(Panel):
     panel_type="ftopt_datapoint_filter"
     
     
-    def __init__(self, id=None, group="default"):
-        super().__init__(title="Feature Optimizer: Datapoint Filter", id=id, group=group, width=1)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Feature Optimizer: Datapoint Filter", id=id, width=1, state=state)
 
 
     def get_layout(self, state=None):
@@ -55,8 +55,8 @@ class FtOptimizeRadVizPanel(Panel):
     panel_type="ftopt_radviz"
     
 
-    def __init__(self, id=None, group="default"):
-        super().__init__(title="Feature Optimizer: RadViz", id=id, group=group, width=1)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Feature Optimizer: RadViz", id=id, width=1, state=state)
 
     
     def get_layout(self, state=None):
@@ -78,8 +78,8 @@ class FtOptimizeFeaturePlotsPanel(Panel):
     panel_type="ftopt_ftplots"
 
     
-    def __init__(self, id=None, group="default"):
-        super().__init__(title="Feature Optimizer: Feature Behavior", id=id, group=group, width=1)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Feature Optimizer: Feature Behavior", id=id, width=1, state=state)
 
     
     def get_layout(self, state=None):
@@ -99,8 +99,8 @@ class FtOptimizeParallelCoordinatesPanel(Panel):
     panel_type="ftopt_parallel_coordinates"
 
 
-    def __init__(self, id=None, group="default"):
-        super().__init__(title="Feature Optimizer: Parallel Coordinates", id=id, group=group, width=1)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Feature Optimizer: Parallel Coordinates", id=id, width=1, state=state)
 
 
     def get_layout(self, state=None):

@@ -6,8 +6,9 @@ import os
 from utils.cfg import data,original_dataframe
 
 class DatasetInfoPanel(Panel):
-    def __init__(self, title="Dataset Info", id=None, width=1, group="default"):
-        super().__init__(title=title, id=id, width=width, group=group)
+    panel_type = "dataset_info"
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Dataset Info", id=id, width=1, state=state)
 
     def get_layout(self,state=None):
         base_layout = super().get_layout()

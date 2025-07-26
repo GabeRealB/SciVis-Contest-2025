@@ -150,8 +150,8 @@ def update_metrics(selected_algorithm, selected_cluster_size):
 class MetricsPanel(Panel):
     panel_type = "metrics"
 
-    def __init__(self, title: str = "Metrics & Coverage", id: str = None, width: int = 1, group: str = "default"):
-        super().__init__(title=title, id=id, width=width, group=group)
+    def __init__(self, id: str = None, state=None):
+        super().__init__(title="Metrics & Coverage", id=id, width=width, state=state)
 
     def get_layout(self, state=None):
         base_layout = super().get_layout()
