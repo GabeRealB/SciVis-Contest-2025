@@ -135,11 +135,11 @@ class RadVizPlotly:
 
         # add marker row if needed
         marker_pos2 = None
-        if self.marker_pos:
+        if self.marker_pos is not None:
             df = pd.concat([df, pd.DataFrame([self.marker_pos])], ignore_index=True)
         
             # add marker direction row if needed
-            if self.marker_dir:
+            if self.marker_dir is not None:
                 marker_pos2 = {
                     ft: self.marker_pos[ft] + self.marker_dir[ft]
                     for ft in self.features 
@@ -148,16 +148,19 @@ class RadVizPlotly:
         
         # add dummy rows (with min and max values) if custom feature ranges are given to ensure correct normalization
         if limits:
-            min_row = df.min()
-            max_row = df.max()
-    
-            df.loc[len(df)] = min_row
-            df.loc[len(df)] = max_row
+            min_row = df.min().to_frame().T
+            max_row = df.max().to_frame().T
+
+            min_row.index = ["min"]
+            max_row.index = ["max"]
+            
+            df = pd.concat([df, min_row], ignore_index=False)
+            df = pd.concat([df, max_row], ignore_index=False)
     
             for c in limits:
-                df.loc[len(df)-2, c] = limits[c][0]
-                df.loc[len(df)-1, c] = limits[c][1]
-    
+                df.loc["min", c] = limits[c][0]
+                df.loc["max", c] = limits[c][1]
+        
         # normalize values in the given dataframe for correct projection
         X = pd.DataFrame(minmax_scale(df[features]), columns=features)
     
@@ -204,7 +207,7 @@ class RadVizPlotly:
             projected_datapoints,
             columns=["x", "y"]
         )
-        
+
         # get projected marker and remove temporary marker row if needed
         projected_marker = None
         projected_marker2 = None
@@ -361,7 +364,7 @@ class RadVizPlotly:
                 showlegend = False
             )
         )
-        
+
         # draw datapoints
         fig.add_trace(
             go.Scatter(
