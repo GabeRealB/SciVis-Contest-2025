@@ -9,7 +9,6 @@ from plots.dynamic.column_selector import ColumnSelectorPanel
 from plots.dynamic.radviz import RadVizPanel
 from plots.dynamic.parallel_coordinates import ParallelCoordinatesPanel
 from plots.dynamic.mixture_selector import InputMixtureSelectorPanel, TargetMixtureSelectorPanel
-from plots.dynamic.input_segment_feature_plots import InputSegmentFeaturePlotsPanel
 from plots.dynamic.feature_sequence import FeatureSequencePanel
 from dash import html, dcc
 
@@ -31,7 +30,6 @@ class PanelSelector(Panel):
             'Graphs': {
                 'Dataset Info': DatasetInfoPanel,
                 'Correlation Matrix': CorrelationPanel,
-                'Features on Input Segment': InputSegmentFeaturePlotsPanel,
                 'Metrics & Coverage': MetricsPanel,
                 'RadViz': RadVizPanel,
                 'Parallel Coordinates': ParallelCoordinatesPanel,
