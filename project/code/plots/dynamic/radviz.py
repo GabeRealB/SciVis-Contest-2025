@@ -390,7 +390,7 @@ class RadVizPlotly:
                 name="datapoints",
                 selected = dict(
                     marker = dict(
-                        color="orange",
+                        #color="orange",
                         size = dot_size + 5 
                     )
                 ) if selected_indices is not None else None,
