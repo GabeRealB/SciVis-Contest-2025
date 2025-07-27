@@ -372,8 +372,7 @@ class RadVizPlotly:
         fig.add_trace(
             go.Scatter(
                 x = projected["x"], 
-                y = projected["y"], 
-                text = ["df@" + str(idx) for idx in df.index.tolist()], 
+                y = projected["y"],
                 mode = "markers", 
                 marker = {
                     "color": df[colored_feature] if colored_feature else "blue",
@@ -694,6 +693,9 @@ def update_radviz(
     index = ctx.triggered_id["index"]
     selected_data_prop = f'{{"group":"{group}","index":"{index}","type":"radviz-graph"}}.selectedData'
     if selected_data_prop in ctx.triggered_prop_ids and len(ctx.triggered_prop_ids) == 1:
+        #this code path is entered when a new selection was catched
+
+        #find the figure id in which the new selection was detected
         triggered = -1
         for i in range(len(all_ids)):
             if all_ids[i]["index"] == index:
@@ -705,15 +707,17 @@ def update_radviz(
 
         if current_fig is None:
             return all_figs, current_selection 
-
+        
+        #extract information about selected datapoints
         datapoints = -1
         for i in range(len(current_fig["data"])):
             if "name" in current_fig["data"][i] and current_fig["data"][i]["name"] == "datapoints":
                 datapoints = i
         dp_trace = current_fig["data"][datapoints]
         sel_loc = dp_trace["selectedpoints"] if "selectedpoints" in dp_trace else None
-        point_indices = dp_trace["text"]
-        sel_glob = [int(point_indices[loc_idx][3:]) for loc_idx in sel_loc] if sel_loc is not None else None
+        
+        #convert local to global indices
+        sel_glob = original_dataframe.iloc[df_indices].index[sel_loc]
         
         out_selection = sel_glob
         to_update = [i for i in range(len(all_ids)) if i != triggered]
