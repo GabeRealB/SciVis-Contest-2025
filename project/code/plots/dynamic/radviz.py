@@ -136,7 +136,9 @@ class RadVizPlotly:
         # add marker row if needed
         marker_pos2 = None
         if self.marker_pos is not None:
-            df = pd.concat([df, pd.DataFrame([self.marker_pos])], ignore_index=True)
+            marker1_row = pd.DataFrame([self.marker_pos])
+            marker1_row.index = ["start_marker"]
+            df = pd.concat([df, marker1_row], ignore_index=False)
         
             # add marker direction row if needed
             if self.marker_dir is not None:
@@ -144,7 +146,9 @@ class RadVizPlotly:
                     ft: self.marker_pos[ft] + self.marker_dir[ft]
                     for ft in self.features 
                 }
-                df = pd.concat([df, pd.DataFrame([marker_pos2])], ignore_index=True)
+                marker2_row = pd.DataFrame([marker_pos2])
+                marker2_row.index = ["end_marker"]
+                df = pd.concat([df, marker2_row], ignore_index=False)
         
         # add dummy rows (with min and max values) if custom feature ranges are given to ensure correct normalization
         if limits:
@@ -222,8 +226,7 @@ class RadVizPlotly:
         # translate global selected indices to local indices
         selected_indices = None
         if self.selected_indices is not None:
-            glob_to_loc_idx = {df.index.tolist()[i]: i for i in range(len(df))}
-            selected_indices = [glob_to_loc_idx[i] for i in self.selected_indices]
+            selected_indices = df.index.get_indexer(self.selected_indices)
 
         fig = go.Figure()
         
@@ -386,7 +389,7 @@ class RadVizPlotly:
                 },
                 hoverinfo = "skip",
                 showlegend = False,
-                selectedpoints = selected_indices if selected_indices is not None else list(range(len(df))),
+                selectedpoints = selected_indices if selected_indices is not None else np.arange(len(df)),
                 name="datapoints",
                 selected = dict(
                     marker = dict(
