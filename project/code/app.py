@@ -48,7 +48,6 @@ app.layout = html.Div([
     dcc.Store(id={'type':'selected-datapoint-indices', 'group': 'default'}),# selected datapoint indices (relative to cfg.original_dataframe)
     dcc.Store(id={'type':'sampled-datapoint-indices', 'group': 'default'}),# indices of sampled datapoints for input segment analysis
     dcc.Store(id={'type':'sampled-datapoint-ids', 'group': 'default'}),# ids of the sampled datapoints for input segment analysis
-    dcc.Store(id={'type':'ftopt-interval', 'group': 'default'}),# datapoint interval for feature optimizer 
     dcc.Store(id={'type': 'selected-algorithm', 'group': 'default'}, data=None),# selected clustering_algorithm for filter
     dcc.Store(id={'type': 'selected-cluster-size', 'group': 'default'}, data=None),#selected filter true size
 	dcc.Store(id='panel_registry', data=[]), # panel registry for states 
@@ -255,7 +254,6 @@ import json
     [
         Input({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-correlation', 'index': ALL, 'group': ALL}, 'data'),
-        Input({'type': 'panel-state-ftopt_datapoint_filter', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-input_mixture', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-target_mixture', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-filter', 'index': ALL, 'group': ALL}, 'data'),
@@ -268,7 +266,6 @@ import json
     [
         State({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-correlation', 'index': ALL, 'group': ALL}, 'id'),
-        State({'type': 'panel-state-ftopt_datapoint_filter', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-input_mixture', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-target_mixture', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-filter', 'index': ALL, 'group': ALL}, 'id'),
@@ -282,7 +279,6 @@ import json
 def update_panel_registry(
     states_datasets, 
     states_correlations,
-    states_ftopt_filters,
     states_input_mixture, 
     states_target_mixture, 
     states_filter,
@@ -293,7 +289,6 @@ def update_panel_registry(
     states_ft_seq,
     ids_datasets, 
     ids_correlations,
-    ids_ftopt_filters,
     ids_input_mixture, 
     ids_target_mixture,
     ids_filter,
@@ -320,14 +315,6 @@ def update_panel_registry(
             if key not in registry:
                 registry[key] = {}
             registry[key]['correlation'] = state  # panel_type "correlation"
-
-    # Feature Optimizer Datapoint Filter Panels
-    for state, idd in zip(states_ftopt_filters, ids_ftopt_filters):
-        if state is not None:
-            key = f"{idd['index']}::{idd['group']}"
-            if key not in registry:
-                registry[key] = {}
-            registry[key]['ftopt_datapoint_filter'] = state  # panel_type "ftopt_datapoint_filter"
     
     # Input Mixture Panels
     for state, idd in zip(states_input_mixture, ids_input_mixture):

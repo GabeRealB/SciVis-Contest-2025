@@ -197,7 +197,7 @@ def update_parallel_coordinates(
         for i in range(len(all_ids)):
             all_figs[i], all_avoid_interact[i], all_ft_perm[i] = update_single_pc(i, sel)
 
-    print("\n\n\nupdate_parallel_coordinates:")
+    #print("\n\n\nupdate_parallel_coordinates:")
     
     if df_indices is None or features is None:
         return all_figs, current_selection, all_avoid_interact, all_ft_perm
@@ -238,7 +238,7 @@ def update_parallel_coordinates(
         
         if dim_dat is not None:
             #handle feature permutation
-            print("a feature permutation occured")
+            #print("a feature permutation occured")
             dims = dim_dat["dimensions"][0]
             ft_perm = [d["label"] for d in dims]
             all_ft_perm[triggered] = ft_perm
@@ -246,7 +246,7 @@ def update_parallel_coordinates(
             return all_figs, current_selection, all_avoid_interact, all_ft_perm
         
         #handle new selection
-        print("a new selection was made")
+        #print("a new selection was made")
         
         #find dictionary with dimension info in the figure data
         dict_with_dims = -1
@@ -262,7 +262,7 @@ def update_parallel_coordinates(
         dim_constraints = [(dim_dict["constraintrange"] if "constraintrange" in dim_dict else None) for dim_dict in dimensions]
         dim_constraints = [(ctr if ctr is None or isinstance(ctr[0], list) else [ctr]) for ctr in dim_constraints] #should contain only lists of ranges or None
         dim_lbl2constraint = dict(zip(dim_labels, dim_constraints))
-        print(f"figure selection data: {dim_lbl2constraint}")
+        #print(f"figure selection data: {dim_lbl2constraint}")
 
         #get the rows in the current dataframe that match the above constraint ranges
         df = original_dataframe.iloc[df_indices]

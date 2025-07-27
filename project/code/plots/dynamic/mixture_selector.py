@@ -204,6 +204,9 @@ def update_sampled_datapoints(indices, input_mixture, target_mixture):
             filtered_indices.append(indices[i])
     indices = filtered_indices
 
+    #transform to global indices
+    indices = df.index[indices]
+
     return sample_ids, indices
 
 

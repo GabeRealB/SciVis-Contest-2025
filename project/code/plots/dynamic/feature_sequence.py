@@ -21,7 +21,7 @@ class FeatureSequencePanel(Panel):
             html.Label("Sequence Type:"),
             dcc.Dropdown(
                 id={"type": "ft_sequence-sequence", "index": self.id, "group": self.group},
-                options=["Occurence Order in Dataset", "Occurence Order on Input Segment"],
+                options=["Occurence Order in Dataset", "Feature Order", "Occurence Order on Input Segment"],
                 value=state.get("sequence", "Occurence Order in Dataset"),
                 clearable=False
             ),
@@ -59,6 +59,8 @@ def update_ft_sequence(
     match mode_str:
         case "Occurence Order on Input Segment":
             mode = "inseg"
+        case "Feature Order":
+            mode = "ft"
         case _:
             mode = "dataset"
 
@@ -76,6 +78,10 @@ def update_ft_sequence(
         case "inseg":
             x = sample_ids
             df = original_dataframe.iloc[sel_indices]
+        case "ft":
+            df = original_dataframe.iloc[indices]
+            df = df.sort_values(selected_fts, ignore_index=True)
+            x = list(range(len(df)))
 
     ft_plots = []
 
@@ -84,7 +90,14 @@ def update_ft_sequence(
         ft_plot.add_trace(
             go.Scatter(
                 x = x,
-                y = df[selected_fts[i]]
+                y = df[selected_fts[i]],
+                marker = dict(
+                    color=df[selected_fts[0]],
+                    colorscale="Viridis",
+                    cmin = original_dataframe.iloc[indices][selected_fts[0]].min(),
+                    cmax = original_dataframe.iloc[indices][selected_fts[0]].max(),
+                    size=10
+                )
             )
         )
         
