@@ -717,7 +717,7 @@ def update_radviz(
         sel_loc = dp_trace["selectedpoints"] if "selectedpoints" in dp_trace else None
         
         #convert local to global indices
-        sel_glob = original_dataframe.iloc[df_indices].index[sel_loc]
+        sel_glob = original_dataframe.iloc[df_indices].index[sel_loc] if sel_loc is not None else None
         
         out_selection = sel_glob
         to_update = [i for i in range(len(all_ids)) if i != triggered]
