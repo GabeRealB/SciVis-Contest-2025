@@ -94,6 +94,8 @@ def update_ft_sequence(
                 marker = dict(
                     color=df[selected_fts[0]],
                     colorscale="Viridis",
+                    cmin = original_dataframe.iloc[indices][selected_fts[0]].min(),
+                    cmax = original_dataframe.iloc[indices][selected_fts[0]].max(),
                     size=10
                 )
             )
