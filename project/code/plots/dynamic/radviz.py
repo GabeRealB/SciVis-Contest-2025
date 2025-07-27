@@ -715,6 +715,9 @@ def update_radviz(
                 datapoints = i
         dp_trace = current_fig["data"][datapoints]
         sel_loc = dp_trace["selectedpoints"] if "selectedpoints" in dp_trace else None
+
+        if sel_loc is not None and not isinstance(sel_loc, list):
+            return all_figs, current_selection
         
         #convert local to global indices
         sel_glob = original_dataframe.iloc[df_indices].index[sel_loc] if sel_loc is not None else None
