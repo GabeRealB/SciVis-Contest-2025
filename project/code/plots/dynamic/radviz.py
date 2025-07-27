@@ -370,7 +370,7 @@ class RadVizPlotly:
 
         # draw datapoints
         fig.add_trace(
-            go.Scatter(
+            go.Scattergl(
                 x = projected["x"], 
                 y = projected["y"],
                 mode = "markers", 
