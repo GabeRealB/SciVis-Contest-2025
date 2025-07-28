@@ -48,7 +48,6 @@ app.layout = html.Div([
     dcc.Store(id={'type':'selected-datapoint-indices', 'group': 'default'}),# selected datapoint indices (relative to cfg.original_dataframe)
     dcc.Store(id={'type':'sampled-datapoint-indices', 'group': 'default'}),# indices of sampled datapoints for input segment analysis
     dcc.Store(id={'type':'sampled-datapoint-ids', 'group': 'default'}),# ids of the sampled datapoints for input segment analysis
-    dcc.Store(id={'type':'ftopt-interval', 'group': 'default'}),# datapoint interval for feature optimizer 
     dcc.Store(id={'type': 'selected-algorithm', 'group': 'default'}, data=None),# selected clustering_algorithm for filter
     dcc.Store(id={'type': 'selected-cluster-size', 'group': 'default'}, data=None),#selected filter true size
 	dcc.Store(id='panel_registry', data=[]), # panel registry for states 
@@ -255,45 +254,49 @@ import json
     [
         Input({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-correlation', 'index': ALL, 'group': ALL}, 'data'),
-        Input({'type': 'panel-state-ftopt_datapoint_filter', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-input_mixture', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-target_mixture', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-filter', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-column', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-visualization', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-radviz', 'index': ALL, 'group': ALL}, 'data'),
+        Input({'type': 'panel-state-parallel_coordinates', 'index': ALL, 'group': ALL}, 'data'),
+        Input({'type': 'panel-state-ft_sequence', 'index': ALL, 'group': ALL}, 'data'),
     ],
     [
         State({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-correlation', 'index': ALL, 'group': ALL}, 'id'),
-        State({'type': 'panel-state-ftopt_datapoint_filter', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-input_mixture', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-target_mixture', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-filter', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-column', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-visualization', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-radviz', 'index': ALL, 'group': ALL}, 'id'),
+        State({'type': 'panel-state-parallel_coordinates', 'index': ALL, 'group': ALL}, 'id'),
+        State({'type': 'panel-state-ft_sequence', 'index': ALL, 'group': ALL}, 'id'),
     ]
 )
 def update_panel_registry(
     states_datasets, 
     states_correlations,
-    states_ftopt_filters,
     states_input_mixture, 
     states_target_mixture, 
     states_filter,
     states_column,
     states_visualization,
     states_radviz,
+    states_pc,
+    states_ft_seq,
     ids_datasets, 
     ids_correlations,
-    ids_ftopt_filters,
     ids_input_mixture, 
     ids_target_mixture,
     ids_filter,
     ids_column,
     ids_visualization,
-    ids_radviz
+    ids_radviz,
+    ids_pc,
+    ids_ft_seq,
 ):
     registry = {}
 
@@ -312,14 +315,6 @@ def update_panel_registry(
             if key not in registry:
                 registry[key] = {}
             registry[key]['correlation'] = state  # panel_type "correlation"
-
-    # Feature Optimizer Datapoint Filter Panels
-    for state, idd in zip(states_ftopt_filters, ids_ftopt_filters):
-        if state is not None:
-            key = f"{idd['index']}::{idd['group']}"
-            if key not in registry:
-                registry[key] = {}
-            registry[key]['ftopt_datapoint_filter'] = state  # panel_type "ftopt_datapoint_filter"
     
     # Input Mixture Panels
     for state, idd in zip(states_input_mixture, ids_input_mixture):
@@ -368,6 +363,22 @@ def update_panel_registry(
             if key not in registry:
                 registry[key] = {}
             registry[key]['radviz'] = state  # panel_type "radviz"
+
+    # Parallel Coordinates Panels
+    for state, idd in zip(states_pc, ids_pc):
+        if state is not None:
+            key = f"{idd['index']}::{idd['group']}"
+            if key not in registry:
+                registry[key] = {}
+            registry[key]['parallel_coordinates'] = state  # panel_type "parallel_coordinates"
+
+    # Feature Sequence Panels 
+    for state, idd in zip(states_ft_seq, ids_ft_seq):
+        if state is not None:
+            key = f"{idd['index']}::{idd['group']}"
+            if key not in registry:
+                registry[key] = {}
+            registry[key]['ft_sequence'] = state  # panel_type "ft_sequence"
 
     #print(f"[REGISTRY] {json.dumps(registry, indent=2)}")  # Debug print for registry state
     return registry
