@@ -6,8 +6,8 @@ from utils.utils import get_categories
 
 class ColumnSelectorPanel(Panel):
     panel_type='column'
-    def __init__(self, title: str = "Column Selector", id: str = None, width: int = 1,group="default"):
-        super().__init__(title=title, width=width)
+    def __init__(self, id: str = None, state=None):
+        super().__init__(title="Column Selector", id=id, width=1, state=state)
 
     def get_layout(self,state=None):
         print("DIETER", state)
