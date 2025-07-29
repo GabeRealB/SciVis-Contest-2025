@@ -676,19 +676,19 @@ def register_callbacks_radviz(app):
 
             return radviz.fig
 
-            def update_all_radviz():
-                for i in range(len(all_ids)):
-                    all_figs[i] = update_single_radviz(i, current_selection)
+        def update_all_radviz():
+            for i in range(len(all_ids)):
+                all_figs[i] = update_single_radviz(i, current_selection)
 
         #print("\n\n\nupdate_radviz:")
         #print(f"{ctx.triggered_id}")
 
-            if ctx.triggered_id is None or "index" not in ctx.triggered_id:
-                update_all_radviz()
-                return all_figs, current_selection
+        if ctx.triggered_id is None or "index" not in ctx.triggered_id:
+            update_all_radviz()
+            return all_figs, current_selection
 
-            to_update = []# TODO muss geschoben werden?
-            out_selection = current_selection
+        to_update = []# TODO muss geschoben werden?
+        out_selection = current_selection
 
         group = ctx.triggered_id["group"]
         index = ctx.triggered_id["index"]
