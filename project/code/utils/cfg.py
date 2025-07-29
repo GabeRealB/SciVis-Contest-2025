@@ -26,10 +26,11 @@ import glob
 import pandas as pd
 from collections import defaultdict
 
-def load_all_embeddings_grouped(root_dir):
+def load_all_embeddings_grouped(root_dir, original_dataframe=None):
     """
     Loads all embed_position_*.csv and classical_*.csv files,
-    returns a nested dictionary: embeddings[dimension][method][name] = df
+    returns a nested dictionary: embeddings[dimension][method][name] = df,
+    Each df will also have a column 'orig_idx' corresponding to the row of original_dataframe.
     """
     embeddings = defaultdict(lambda: defaultdict(dict))
 
@@ -63,6 +64,12 @@ def load_all_embeddings_grouped(root_dir):
         # Remove possible unnamed index column
         if df.columns[0].startswith('Unnamed') or df.columns[0] == '':
             df = df.drop(df.columns[0], axis=1)
+        # Add global/original index column
+        if original_dataframe is not None:
+            # If using all rows, use original index in order
+            df['orig_idx'] = original_dataframe.index.values[:len(df)]
+        else: 
+            df['orig_idx'] = range(len(df))
         embeddings[dimension][method][name] = df
 
     # Pattern 2: Classical methods (classical_*.csv)
@@ -73,26 +80,27 @@ def load_all_embeddings_grouped(root_dir):
         # Example: classical_umap_properties_2d.csv
         if not filename.startswith('classical_') or not filename.endswith('.csv'):
             continue
-        # Remove prefix 'classical_' and '.csv'
         short = filename[len('classical_'):-len('.csv')]
         split = short.split('_')
         if len(split) < 3:  # e.g. ['umap', 'properties', '2d']
             continue
         method = "classical_" + split[0]  # e.g. 'classical_umap'
-        # '2d' or '3d' is always the last part
         dimension = split[-1]
-        # Join the rest as name (handles names with underscores)
         name = '_'.join(split[1:-1])
         df = pd.read_csv(file_path)
         if df.columns[0].startswith('Unnamed') or df.columns[0] == '':
             df = df.drop(df.columns[0], axis=1)
+        if original_dataframe is not None:
+            df['orig_idx'] = original_dataframe.index.values[:len(df)]
+        else:
+            df['orig_idx'] = range(len(df))
         embeddings[dimension][method][name] = df
 
     return embeddings
 
 # Usage
 root_dir = DATA_DIR+"/embedding_models"
-embeddings = load_all_embeddings_grouped(root_dir)
+embeddings = load_all_embeddings_grouped(root_dir, original_dataframe=original_dataframe)
 
 # Example listing all
 for dimension in embeddings:
