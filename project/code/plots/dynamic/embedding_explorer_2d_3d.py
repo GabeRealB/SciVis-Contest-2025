@@ -80,7 +80,7 @@ class EmbeddingsPanel(SelectableOptionsPanel):
         attr_dropdown = dcc.Dropdown(
             id={'type': 'embedding-weightedattrs-dropdown', 'index': self.id, 'group': self.group},
             options=[{'label': a, 'value': a} for a in all_attrs],
-            value=state.get("weighted_attrs", all_attrs[:2] if len(all_attrs) >= 2 else all_attrs),
+            value=state.get("weighted_attrs", all_attrs[8:10] if len(all_attrs) >= 10 else []),
             multi=True,
             placeholder="Select attribute(s)...",
             style={"minWidth": "180px", "marginLeft": "16px"}
@@ -127,16 +127,22 @@ class EmbeddingsPanel(SelectableOptionsPanel):
                 ], style={'flex': 1, 'minWidth': '120px', 'marginRight': '10px'}),
             ], style={'display': 'flex', 'width': '100%', 'gap': '0px', 'marginBottom': '24px'}),
             html.Div([
-                html.Label("Multi-Attribute Coloring (optional):"),
-                attr_dropdown,
-                html.Label("Weights:"),
+                html.Label("Multi-Attribute Coloring:", style={'marginRight': '8px', 'whiteSpace': 'nowrap', 'alignSelf': 'center'}),
+                attr_dropdown, # gets its own flex:2 (or 1) so it's wider than the label
+                html.Label("Weights:", style={'margin': '0 8px 0 24px', 'whiteSpace': 'nowrap', 'alignSelf': 'center'}),
                 weight_input
-            ], style={'display': 'flex', "marginBottom":"12px", "marginTop":"0px"}),
-            
+            ], style={
+                'display': 'flex',
+                'alignItems': 'center',
+                "marginBottom": "12px",
+                "marginTop": "0px",
+                "gap": "0px",
+                "width": "100%"
+            }),
             # This is  the plot that is used for selection! 
             dcc.Graph(
                 id={'type': f'{self.base_prefix}-plot', 'index': self.id, 'group': self.group},
-                # Optionally: Figure can be set in a callback, so just 'style' here.
+                 
                 style={'height': '700px', 'width': '100%', 'maxWidth': '100%'}
             ),
             dcc.Store(id={'type': 'panel-state-embeddings', 'index': self.id, 'group': self.group}),
@@ -221,7 +227,7 @@ def register_embeddings_panel_plot_callback(app):
                 )
             else:
                 marker_kwargs["line"] = dict(width=0)
-             # -------- Weighted color as before -----------
+             # -------- Weighted color  -----------
             all_attrs = [c for c in original_dataframe.columns if c not in ["index", "id"]]
             weighted_attrs = weighted_attrs or all_attrs[:2]
             weighted_weights = weighted_weights or ','.join(['1'] * len(weighted_attrs))
@@ -246,15 +252,68 @@ def register_embeddings_panel_plot_callback(app):
             marker_kwargs['colorscale'] = 'Viridis'
             marker_kwargs['colorbar'] = dict(title="Weighted Mean")
 
+            highlight_color = 'red'
+            nonhigh_color = 'rgba(0,0,0,0)'
+
+            # -------- marker line/color - workaround for 3D --------
+            if highlight_indices:
+                highlight_mask = np.isin(shown_indices_actual, highlight_indices)
+                if dim == "3d":
+                    marker_kwargs["line"] = dict(
+                        width=2 if highlight_mask.any() else 0,
+                        color=highlight_color if highlight_mask.any() else nonhigh_color
+                    )
+                else:
+                    marker_kwargs["line"] = dict(
+                        width=np.where(highlight_mask, 1.5, 0),
+                        color=np.where(highlight_mask, highlight_color, nonhigh_color)
+                    )
+            else:
+                marker_kwargs["line"] = dict(width=0)
+
             # ----------- Figure building -----------
             if dim == "3d" and filtered_embed.shape[1] >= 3:
                 cols = filtered_embed.columns[:3]
-                fig = go.Figure(go.Scatter3d(
-                    x=filtered_embed[cols[0]], y=filtered_embed[cols[1]], z=filtered_embed[cols[2]],
-                    mode='markers',
-                    marker=marker_kwargs,
-                    hoverinfo='all'
-                ))
+                highlight_mask = np.isin(shown_indices_actual, highlight_indices) if highlight_indices else np.zeros(len(shown_indices_actual), dtype=bool)
+
+                data = []
+                # Non-highlighted points
+                if (~highlight_mask).any():
+                    group = filtered_embed.loc[~highlight_mask]
+                    data.append(go.Scatter3d(
+                        x=group[cols[0]],
+                        y=group[cols[1]],
+                        z=group[cols[2]],
+                        mode='markers',
+                        marker=dict(
+                            size=marker_kwargs.get('size', 8),
+                            color=color_vals[~highlight_mask],
+                            colorscale='Viridis',
+                            colorbar=dict(title="Weighted Mean"),
+                            line=dict(width=0)
+                        ),
+                        name="Other"
+                    ))
+
+                # Highlighted points
+                if highlight_mask.any():
+                    group = filtered_embed.loc[highlight_mask]
+                    data.append(go.Scatter3d(
+                        x=group[cols[0]],
+                        y=group[cols[1]],
+                        z=group[cols[2]],
+                        mode='markers',
+                        marker=dict(
+                            size=marker_kwargs.get('size', 8),
+                            color=color_vals[highlight_mask],
+                            colorscale='Viridis',
+                            # Don't repeat colorbar for highlight
+                            line=dict(width=4, color='red')
+                        ),
+                        name="Highlighted"
+                    ))
+
+                fig = go.Figure(data)
                 fig.update_layout(
                     scene=dict(
                         xaxis_title=cols[0], yaxis_title=cols[1], zaxis_title=cols[2]
@@ -269,7 +328,7 @@ def register_embeddings_panel_plot_callback(app):
                     x=filtered_embed[cols[0]], y=filtered_embed[cols[1]],
                     mode='markers',
                     marker=marker_kwargs,
-                    # Implement highlight here if you want
+                    # TODO other highlighting here if needed
                     unselected=dict(marker=dict(opacity=0.6))
                 ))
                 fig.update_layout(
@@ -279,7 +338,7 @@ def register_embeddings_panel_plot_callback(app):
                     showlegend=False
                 )
 
-            # (the second return value is for updating your shown-indices store)
+            # (the second return value is for updating our shown-indices store)
             return fig, shown_indices_actual
     # Dimension dropdown: update options and value
     @app.callback(
