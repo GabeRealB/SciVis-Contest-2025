@@ -16,6 +16,7 @@ from plots.dynamic.point_table import TableViewPanel
 from plots.dynamic.embedding_explorer_2d_3d import EmbeddingsPanel
 from plots.dynamic.embedding_metrics import EmbeddingComparisonPanel
 from plots.dynamic.latent_explorer_vae import LatentExplorerPanel
+from plots.dynamic.optimize_score_selector import IntervalScorePanel
 class PanelSelector(Panel):
     def __init__(self):
         """A panel for selecting and adding other panels."""
@@ -39,7 +40,8 @@ class PanelSelector(Panel):
                 'Cluster Metrics & Coverage': MetricsPanel,
                 'Embeddings Metrics': EmbeddingComparisonPanel,
                 "Embeddings":EmbeddingsPanel,
-                "Embed ßVAE":LatentExplorerPanel
+                "Embed ßVAE":LatentExplorerPanel,
+                "Score Optimizer":IntervalScorePanel,
             },
             'Feature Optimizer': {
                 'Datapoint Filter': FtOptimizeDatapointFilterPanel,
