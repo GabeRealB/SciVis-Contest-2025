@@ -724,7 +724,8 @@ def register_callbacks_radviz(app):
             sel_glob = original_dataframe.iloc[df_indices].index[sel_loc] if sel_loc is not None else None
             
             out_selection = sel_glob
-            to_update = [i for i in range(len(all_ids)) if i != triggered]
+            update_all_radviz()
+            return all_figs, out_selection
         
         else:
             for i in range(len(all_ids)):
