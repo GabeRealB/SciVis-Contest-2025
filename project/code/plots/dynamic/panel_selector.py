@@ -1,6 +1,7 @@
+#panel selector.py
 from plots.dynamic.framework import Panel
 from plots.dynamic.correlation import CorrelationPanel
-from plots.dynamic.dataset_selector import DatasetSelectorPanel
+from plots.dynamic.dataset_selector import ClusterSelectorPanel
 from plots.dynamic.dataset_filter import DatasetFilterPanel
 from plots.dynamic.dataset_info import DatasetInfoPanel
 from plots.dynamic.visualization import VisualizationPanel
@@ -11,14 +12,19 @@ from plots.dynamic.parallel_coordinates import ParallelCoordinatesPanel
 from plots.dynamic.mixture_selector import InputMixtureSelectorPanel, TargetMixtureSelectorPanel
 from plots.dynamic.feature_sequence import FeatureSequencePanel
 from dash import html, dcc
-
+from plots.dynamic.point_table import TableViewPanel
+from plots.dynamic.embedding_explorer_2d_3d import EmbeddingsPanel
+from plots.dynamic.embedding_metrics import EmbeddingComparisonPanel
+from plots.dynamic.latent_explorer_vae import LatentExplorerPanel
+from plots.dynamic.optimize_score_selector import IntervalScorePanel
 class PanelSelector(Panel):
     def __init__(self):
         """A panel for selecting and adding other panels."""
         super().__init__(title="Panel Selector")
         self.available_panels = {
             'Input': {
-                'Dataset Selector': DatasetSelectorPanel,
+                'Cluster Selector': ClusterSelectorPanel,
+                'RadViz': RadVizPanel,
                 'Input Mixture Selector': InputMixtureSelectorPanel,
                 'Target Mixture Selector': TargetMixtureSelectorPanel,
             },
@@ -30,7 +36,11 @@ class PanelSelector(Panel):
             'Graphs': {
                 'Dataset Info': DatasetInfoPanel,
                 'Correlation Matrix': CorrelationPanel,
-                'Metrics & Coverage': MetricsPanel,
+                'Cluster Metrics & Coverage': MetricsPanel,
+                'Embeddings Metrics': EmbeddingComparisonPanel,
+                "Embeddings":EmbeddingsPanel,
+                "Embed ßVAE":LatentExplorerPanel,
+                "Score Optimizer":IntervalScorePanel,
                 'RadViz': RadVizPanel,
                 'Parallel Coordinates': ParallelCoordinatesPanel,
                 'Feature Sequence': FeatureSequencePanel

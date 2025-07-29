@@ -7,6 +7,8 @@ import os
 import joblib 
 import csv
 import matplotlib.pyplot as plt
+import pandas as pd 
+
 #this line is used to have the device set automatically upon import!
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -379,3 +381,19 @@ def get_category_scalers_models(category_dict,df,save_folder):
                 latent_models[cname] = None
                 scalers[cname] = None
     return latent_models, scalers
+
+
+def save_latent_embeddings(model, scaler, data, index, out_path, prefix="AE"):
+    """
+    Saves latent embedding positions for the given data using the provided model.
+    """
+    data_scaled = scaler.transform(data).astype(np.float32)
+    input_tensor = torch.from_numpy(data_scaled).to(model.encoder[0].weight.device)
+    with torch.no_grad():
+        latent = model.encoder(input_tensor).cpu().numpy()
+    columns = [f"{prefix}_latent_{i+1}" for i in range(latent.shape[1])]
+    df_latent = pd.DataFrame(latent, columns=columns, index=index)
+    df_latent.to_csv(out_path, index_label="index")
+    print(f"Saved latent embeddings to: {out_path}")
+    return df_latent
+		
