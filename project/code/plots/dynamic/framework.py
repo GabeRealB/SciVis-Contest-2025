@@ -1,6 +1,8 @@
 #framework.py holds the panel blueprints for the app
-from dash import html, dcc
+from dash import html, dcc, Output, Input, State, MATCH, ALL
 import uuid 
+from utils.cfg import original_dataframe,all_cluster_data
+import numpy as np
 class Panel:
     def __init__(self, title: str = "Panel", id: str = None, width: int = 1, group: str = 'default'):
         """
@@ -79,157 +81,318 @@ class Panel:
                 'minWidth': '0'
             }
         ) 
+class SelectableOptionsPanel:
+    base_prefix = "selectable-options-panel" 
+    def __init__(self, title="Selectable Panel", id=None, group="default", width=1):
+        self.id = id or str(uuid.uuid4())
+        self.group = group
+        self.width = width
+        self.title = title
 
-
-class SelectableOptionsPanel(Panel):
-    def __init__(
-        self, 
-        title="Selectable Options Panel",
-        id=None, 
-        width=1, 
-        group="default",
-        highlight_default=True,
-        restrict_mode_default="n",  #"restrict", "n", or "exclude"
-        expand_default=True,  # default checked
-        collapse_default=False,
-        show_clustersize_default=False,
-    ):
-        super().__init__(title=title, id=id, width=width, group=group)
-        self.state.update({
-            'highlight_selected': highlight_default,
-            'restrict_mode': restrict_mode_default,
-            'expand': expand_default,
-            'collapse': collapse_default,
-            'show_clustersize': show_clustersize_default,
-        })
-
-    def get_selection_controls(self):
-        # IDs
-        checklist_id = {'type': 'selectpanel-checklist', 'index': self.id, 'group': self.group}
-        radio_id = {'type': 'selectpanel-radio', 'index': self.id, 'group': self.group}
-        extra_options_id = {'type': 'selectpanel-extra-options', 'index': self.id, 'group': self.group}
-        # Compose controls as a horizontal/vertical group
-        controls = html.Div([
-            html.Div([
-                html.Span('Selections:', style={'fontWeight': 'bold', 'marginRight': '4px'}),
-                dcc.Checklist(
-                    options=[{'label': 'Highlight', 'value': 'highlight'}],
-                    value=['highlight'] if self.state.get('highlight_selected') else [],
-                    id=checklist_id,
-                    inline=True,
-                    style={'display': 'inline-block', 'marginRight': '8px'}
-                ),
-                # Mutually exclusive radio for restrict/exclude/n
-                dcc.RadioItems(
-                    options=[
-                        {'label': 'Restrict', 'value': 'restrict'},
-                        {'label': 'N', 'value': 'n'},
-                        {'label': 'Exclude', 'value': 'exclude'}
-                    ],
-                    value=self.state.get('restrict_mode', 'restrict'),
-                    id=radio_id,
-                    inline=True,
-                    style={'display': 'inline-block', 'marginRight': '8px'}
-                ),
-            ], style={'marginRight': '20px', 'display': 'inline-block'}),
-            # Extra options
+    def get_selection_controls(self, state=None):
+        # Default control states or from provided state 
+        selection = (state or {})
+        if "selection" in selection and isinstance(selection["selection"], dict):
+            selection = selection["selection"]
+        highlight = ['highlight'] if selection.get('highlight_selected', False) else []
+        restrict_radio = selection.get('restrict_mode', 'n')
+        expand_radio = selection.get('expand_collapse', 'n')
+        show_clustersize = ['show_clustersize'] if selection.get('show_clustersize', False) else []
+        
+        return html.Div([
+            html.Span('Selections:', style={'fontWeight': 'bold', 'marginRight': '8px'}),
             dcc.Checklist(
+                options=[{'label': 'Highlight', 'value': 'highlight'}],
+                value=highlight,
+                id={'type': f'{self.base_prefix}-checklist', 'index': self.id, 'group': self.group},
+                inline=True,
+                style={'display': 'inline-block', 'marginRight': '16px'}
+            ),
+            dcc.RadioItems(
+                options=[
+                    {'label': 'Restrict', 'value': 'restrict'},
+                    {'label': 'N', 'value': 'n'},
+                    {'label': 'Exclude', 'value': 'exclude'}
+                ],
+                value=restrict_radio,
+                id={'type': f'{self.base_prefix}-restrict', 'index': self.id, 'group': self.group},
+                inline=True,
+                style={'display': 'inline-block', 'marginRight': '16px'}
+            ),
+            dcc.RadioItems(
                 options=[
                     {'label': 'Expand', 'value': 'expand'},
-                    {'label': 'Collapse', 'value': 'collapse'},
-                    {'label': 'Show Clustersize', 'value': 'show_clustersize'}
+                    {'label': 'N', 'value': 'n'},
+                    {'label': 'Collapse', 'value': 'collapse'}
                 ],
-                value=[
-                    v for v, flag in [
-                        ('expand', self.state.get('expand', True)),
-                        ('collapse', self.state.get('collapse', False)),
-                        ('show_clustersize', self.state.get('show_clustersize', False))
-                    ] if flag
-                ],
-                id=extra_options_id,
+                value=expand_radio,
+                id={'type': f'{self.base_prefix}-expandcollapse', 'index': self.id, 'group': self.group},
                 inline=True,
-                style={'display': 'inline-block'}
-            )
-        ],
-        style={
-            'position': 'absolute',
-            'right': '12px',
-            'top': '12px',
-            'zIndex': 10,
-            'fontSize': '0.9em'
-        })
-        return controls
-
-    def get_layout(self, state=None):
-        if state:
-            self.state.update(state)
-        outer = super().get_layout(state=self.state)
-        children = list(outer.children)
-        # Insert controls top right
-        children.insert(1, self.get_selection_controls())
-        outer.children = children
-        outer.style['position'] = 'relative'
-        return outer
-class SelectablePanel(Panel):
-    def __init__(
-        self, 
-        title="Selectable Panel",
-        id=None, 
-        width=1, 
-        group="default",
-        highlight_default=True,  # default checked
-        restrict_default=False,  # default unchecked
-    ):
-        super().__init__(title=title, id=id, width=width, group=group)
-        self.state['highlight_selected'] = highlight_default
-        self.state['restrict_to_selected'] = restrict_default
-
-    def get_selection_controls(self):
-        """
-        Returns a Dash html.Div with the two checkboxes and their ids.
-        """
-        highlight_id = {'type': 'selectpanel-highlight', 'index': self.id, 'group': self.group}
-        restrict_id = {'type': 'selectpanel-restrict', 'index': self.id, 'group': self.group}
-        controls = html.Div([
+                style={'display': 'inline-block', 'marginRight':'16px'}
+            ),
             dcc.Checklist(
                 options=[
-                    {'label': 'Highlight selected', 'value': 'highlight'},
-                    {'label': 'Restrict to selection', 'value': 'restrict'}
+                    {'label': 'Show Clustersize', 'value': 'show_clustersize'}
                 ],
-                value=[
-                    v for v in ['highlight', 'restrict']
-                    if (
-                        (v == 'highlight' and self.state.get('highlight_selected')) or
-                        (v == 'restrict' and self.state.get('restrict_to_selected'))
-                    )
-                ],
-                id={'type': 'selectpanel-checklist', 'index': self.id, 'group': self.group},
-                inline=True
+                value=show_clustersize,
+                id={'type': f'{self.base_prefix}-clustersize', 'index': self.id, 'group': self.group},
+                inline=True,
+                style={'display': 'inline-block', 'marginRight': '16px'}
             )
-        ],
-        style={
+        ], style={
             'position': 'absolute',
             'right': '12px',
-            'top': '12px',
+            'top': '-24px',
             'zIndex': 10,
-            'fontSize': '0.9em'
+            'fontSize': '0.95em',
+            'background': 'rgba(255,255,255,0.92)'
         })
-        return controls
+
+    def get_content(self, state=None):
+        # Override in subclass to return the main plot/figure/anything for this panel
+        # Should use the up-to-date state if needed for selection controls
+        return html.Div("Override get_content in subclass", style={'minHeight':'220px'})
 
     def get_layout(self, state=None):
+        # Compose main panel layout with header, controls, panel store, and content
+        controls = self.get_selection_controls(state)
+        store = dcc.Store(id={'type': f'{self.base_prefix}-state', 'index': self.id, 'group': self.group}, data=state or {})
+        return html.Div([
+            html.Div([
+                html.H3(self.title, style={'margin': '0', 'fontSize': '1.15em', 'fontWeight':'bold', 'flex':'1'}),
+                html.Button('×', id={'type':'delete-panel','index':self.id,'group':self.group},
+                            style={
+                                'margin': '0',
+                                'fontSize': '1.5em',
+                                'backgroundColor': 'transparent',
+                                'border': 'none',
+                                'color': '#666',
+                                'cursor': 'pointer',
+                                'padding': '0'
+                            })
+            ], style={'display': 'flex','justifyContent':'space-between','alignItems':'center','minWidth':'0','marginBottom':'8px'}),
+            html.Div([
+                controls,
+                self.get_content(state),
+                store,
+                html.Pre(id={'type': f'{self.base_prefix}-debug', 'index': self.id, 'group': self.group},
+                         style={'marginTop':'16px','fontSize':'0.93em', 'color':'#4B5F9A'})
+            ], style={'position':'relative'}),
+            dcc.Store(
+                id={'type': 'selectable-options-panel-selection', 'index': self.id, 'group': self.group},
+                data={'restrict_mode': 'n', 'current_indices': list(range(len(original_dataframe)))}
+            ),
+            dcc.Store(id={'type': 'restrict-panel', 'index': self.id, 'group': self.group}, data=[]),
+            dcc.Store(id={'type': 'expand-panel', 'index': self.id, 'group': self.group}, data=[]),
+            dcc.Store(id={'type': 'collapse-panel', 'index': self.id, 'group': self.group}, data=[]),
+            dcc.Store(id={'type': 'selection-panel', 'index': self.id, 'group': self.group}, data=[]),
+        ],
+        style={
+            'backgroundColor': 'white',
+            'borderRadius': '10px',
+            'border': '1px solid #ddd',
+            'padding': '20px',
+            'boxSizing': 'border-box',
+            'gridColumn': f'span {self.width}',
+            'minWidth': '0',
+            'margin':'18px'
+        })
+    def shown_indices_store(self, shown_indices):
+        return dcc.Store(
+            id={'type': f'{self.base_prefix}-shown-indices', 'index': self.id, 'group': self.group},
+            data=shown_indices
+        )
+    @classmethod
+    def register_selection_callback(cls, app, original_dataframe):
+        # This is for ALL inheriting panels, thus as classmethod run once!
         """
-        Typical panel layout with the checkboxes on the side (top-right).
+        This is for ALL inheriting panels.
+        Handles conversion from plot-local selected indices to global/original indices using shown_indices.
         """
-        # Merge state if supplied
-        if state:
-            self.state.update(state)
-        outer = super().get_layout(state=self.state)
-        # Insert the controls
-        # Trick: shallow copy and add controls at desired location
-        children = list(outer.children)
-        # Place the checkboxes at the top right "absolute", relative to panel
-        children.insert(1, self.get_selection_controls())
-        outer.children = children
-        # Style: parent div needs 'position:relative' for absolute child to work
-        outer.style['position'] = 'relative'
-        return outer
+         
+        
+        from dash import no_update 
+
+        @app.callback(
+            Output({'type': 'restrict-panel', 'index': MATCH, 'group': MATCH}, 'data'),
+            Input({'type': f'{cls.base_prefix}-plot', 'index': MATCH, 'group': MATCH}, 'selectedData'),
+            Input({'type': f'{cls.base_prefix}-restrict', 'index': MATCH, 'group': MATCH}, 'value'),
+            State({'type': f'{cls.base_prefix}-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
+            State({'type': 'current-level-array', 'group': MATCH}, 'data'),   
+            State({'type': 'selected-algorithm', 'group': MATCH}, 'data'),    
+        )
+        def handle_panel_restrict(selectedData, restrict_mode, shown_indices, level_array, method):
+            if restrict_mode == "n":
+                return []
+            selected = set()
+            if not (selectedData and shown_indices and selectedData.get("points") and method and level_array):
+                return []
+            level_array = np.asarray(level_array)
+            cluster_reps_by_level = {
+                lvl: set(all_cluster_data[method]['level_reps'].get(lvl, []))
+                for lvl in all_cluster_data[method]['level_reps']
+            }
+            for pt in selectedData["points"]:
+                idx = shown_indices[pt["pointIndex"]]
+                level = int(level_array[idx])
+                if (level in cluster_reps_by_level) and (idx in cluster_reps_by_level[level]):
+                    descendants = all_cluster_data[method]['full_popout_dict'][(level, idx)]['all_descendant_members']
+                    selected.update(descendants)
+                else:
+                    selected.add(idx)
+            selected = sorted(selected)
+            if restrict_mode == "restrict":
+                return selected
+            elif restrict_mode == "exclude":
+                retain = [i for i in shown_indices if i not in selected]
+                return sorted(retain)
+            return []
+                
+
+
+        @app.callback(
+            Output({'type': 'selection-panel', 'index': MATCH, 'group': MATCH}, 'data'),
+            Input({'type': f'{cls.base_prefix}-plot', 'index': MATCH, 'group': MATCH}, 'selectedData'),
+            State({'type': f'{cls.base_prefix}-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
+        )
+        def store_panel_raw_selection(selectedData, shown_indices):
+            # Always store the selected global indices from the plot
+            if not (selectedData and "points" in selectedData and shown_indices):
+                return []
+            sel = [shown_indices[pt["pointIndex"]] for pt in selectedData["points"]]
+            return sel
+        @app.callback(
+            Output({'type': 'selected-datapoint-indices', 'group': MATCH}, 'data', allow_duplicate=True),
+            [
+                Input({'type': 'selection-panel', 'index': ALL, 'group': MATCH}, 'data'), 
+                Input({'type': 'selectable-options-panel-state', 'index': ALL, 'group': MATCH}, 'data'),
+            ],
+            prevent_initial_call=True,
+        )
+        def update_group_selected_indices(selection_lists, state_lists):
+            # Only highlight if the panel's highlight_checkbox is ON
+            for sel, panelstate in zip(reversed(selection_lists), reversed(state_lists)):
+                if panelstate and panelstate.get('highlight_selected'):
+                    if sel and len(sel) > 0:
+                        return sel
+            return no_update
+        @app.callback(
+            Output({'type': 'collapse-panel', 'index': MATCH, 'group': MATCH}, 'data'),
+            Input({'type': f'{cls.base_prefix}-plot', 'index': MATCH, 'group': MATCH}, 'selectedData'),
+            Input({'type': f'{cls.base_prefix}-expandcollapse', 'index': MATCH, 'group': MATCH}, 'value'),
+            State({'type': f'{cls.base_prefix}-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
+            State({'type': 'current-level-array', 'group': MATCH}, 'data'),
+            State({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
+        )
+        def handle_collapse(selectedData, expand_mode, shown_indices, level_array, method):
+            if expand_mode != "collapse" or not (selectedData and shown_indices and selectedData.get("points") and method and level_array):
+                return []
+            level_array = np.asarray(level_array)
+            collapse_indices = set()
+            cluster_reps_by_level = {
+                lvl: set(all_cluster_data[method]['level_reps'].get(lvl, []))
+                for lvl in all_cluster_data[method]['level_reps']
+            }
+            for pt in selectedData["points"]:
+                idx = shown_indices[pt["pointIndex"]]
+                level = int(level_array[idx])
+                if (level in cluster_reps_by_level) and (idx in cluster_reps_by_level[level]):
+                    collapse_indices.add(idx)
+                else:
+                    collapse_indices.add(idx)
+            return sorted(collapse_indices)
+
+        @app.callback(
+            Output({'type': 'expand-panel', 'index': MATCH, 'group': MATCH}, 'data'),
+            Input({'type': f'{cls.base_prefix}-plot', 'index': MATCH, 'group': MATCH}, 'selectedData'),
+            Input({'type': f'{cls.base_prefix}-expandcollapse', 'index': MATCH, 'group': MATCH}, 'value'),
+            State({'type': f'{cls.base_prefix}-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
+            State({'type': 'current-level-array', 'group': MATCH}, 'data'),   
+            State({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
+        )
+        def handle_expand(selectedData, expand_mode, shown_indices, level_array, method):
+            if expand_mode != "expand" or not (selectedData and shown_indices and selectedData.get("points") and method and level_array):
+                return []
+            level_array = np.asarray(level_array)
+            expand_indices = set()
+            cluster_reps_by_level = {
+                lvl: set(all_cluster_data[method]['level_reps'].get(lvl, []))
+                for lvl in all_cluster_data[method]['level_reps']
+            }
+            for pt in selectedData["points"]:
+                idx = shown_indices[pt["pointIndex"]]
+                level = int(level_array[idx])
+                if (level in cluster_reps_by_level) and (idx in cluster_reps_by_level[level]):
+                    # It's a cluster rep at this level.
+                    # Option 1: Add just the rep (and parent will handle children via popout in the central expand logic)
+                    expand_indices.add(idx)
+                else:
+                    # for points, just increase their own level
+                    expand_indices.add(idx)
+            return sorted(expand_indices)
+
+
+        @app.callback(
+            Output({'type': 'group-restricted', 'group': MATCH}, 'data'),
+            Input({'type': 'restrict-panel', 'index': ALL, 'group': MATCH}, 'data'),
+            State({'type': 'group-restricted', 'group': MATCH}, 'data'),
+        )
+        def aggregate_restrict(all_panel_restricts, prev_group_restricted):
+            import dash
+            # New: Only consider inputs that are a real, non-empty list
+            valid = [
+                restrict for restrict in all_panel_restricts
+                if isinstance(restrict, (list, np.ndarray)) and len(restrict) > 0 and restrict is not dash.no_update
+            ]
+            if valid:
+                # Use the last valid restrict store (most recent panel)
+                restrict = valid[-1]
+                print("restrict to", len(restrict))
+                return restrict
+            # Otherwise, keep sticky if previous restriction exists
+            if prev_group_restricted is not None and len(prev_group_restricted) > 0:
+                print("aggregate: all panels empty, staying STICKY.")
+                return no_update
+            print("aggregate: all panels empty and no previous restriction; show ALL.")
+            return []
+
+            
+        @app.callback(
+            Output({'type': 'group-expanded', 'group': MATCH}, 'data'),
+            Input({'type': 'expand-panel', 'index': ALL, 'group': MATCH}, 'data'),
+        )
+        def aggregate_expand(all_panel_expands):
+            for expand in reversed(all_panel_expands):
+                if expand:
+                    return expand
+            return []
+        @app.callback(
+            Output({'type': 'group-collapsed', 'group': MATCH}, 'data'),
+            Input({'type': 'collapse-panel', 'index': ALL, 'group': MATCH}, 'data'),
+        )
+        def aggregate_collapse(all_panel_collapses):
+            for collapse in reversed(all_panel_collapses):
+                if collapse:
+                    return collapse
+            return []
+                
+    @classmethod
+    def register_selection_persistence_callback(cls, app):
+        @app.callback( 
+            Output({'type': f'{cls.base_prefix}-state', 'index': MATCH, 'group': MATCH}, 'data'),
+            [
+                Input({'type': f'{cls.base_prefix}-checklist', 'index': MATCH, 'group': MATCH}, 'value'),
+                Input({'type': f'{cls.base_prefix}-restrict', 'index': MATCH, 'group': MATCH}, 'value'),
+                Input({'type': f'{cls.base_prefix}-expandcollapse', 'index': MATCH, 'group': MATCH}, 'value'),
+                Input({'type': f'{cls.base_prefix}-clustersize', 'index': MATCH, 'group': MATCH}, 'value'),
+            ],
+            State({'type': f'{cls.base_prefix}-state', 'index': MATCH, 'group': MATCH}, 'data'),
+        )
+        def persist_selection_state(checklist, restrict, expandcollapse, clustersize, prev_state):
+            print("Preserve selection in selectorpanel base class")
+            state = dict(prev_state or {})
+            state['highlight_selected'] = 'highlight' in (checklist or [])
+            state['restrict_mode'] = restrict
+            state['expand_collapse'] = expandcollapse
+            state['show_clustersize'] = 'show_clustersize' in (clustersize or [])
+            return state
