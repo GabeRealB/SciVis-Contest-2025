@@ -166,6 +166,8 @@ def update_parallel_coordinates(
     all_colored_feature,
     all_reset_selection,
 ):
+    print("update_parallel_coordinates PARACOORDS")
+
     def update_single_pc(idx, sel):
         colored_feature = all_colored_feature[idx]
         avoid_interact = all_avoid_interact[idx]

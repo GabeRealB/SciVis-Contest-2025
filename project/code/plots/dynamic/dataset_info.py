@@ -1,3 +1,4 @@
+#dataset info.py
 from plots.dynamic.framework import Panel
 from dash import html, dcc, callback, Input, Output, State, MATCH, no_update
 import pandas as pd
@@ -37,19 +38,20 @@ class DatasetInfoPanel(Panel):
             'minHeight': '200px',
         })
         return base_layout
-
-# Callback to dynamically display row/column count
-@callback(
-    Output({'type': 'n-rows', 'index': MATCH, 'group': MATCH}, 'children'),
-    Output({'type': 'n-cols', 'index': MATCH, 'group': MATCH}, 'children'),
-    Input({'type': 'current-indices', 'group': MATCH}, 'data'),
-    Input({'type': 'current-columns', 'group': MATCH}, 'data')
-)
-def update_info_panel(indices, selected_columns):
-    if not indices:
-        return "-", "-"
-    else:
-        df = original_dataframe.iloc[indices]
-    if selected_columns:
-        df = df[[col for col in selected_columns if col in df.columns]]
-    return str(df.shape[0]), str(df.shape[1])
+def register_callbacks_dataset_info(app):
+    # Callback to dynamically display row/column count
+    @app.callback(
+        Output({'type': 'n-rows', 'index': MATCH, 'group': MATCH}, 'children'),
+        Output({'type': 'n-cols', 'index': MATCH, 'group': MATCH}, 'children'),
+        Input({'type': 'current-indices', 'group': MATCH}, 'data'),
+        Input({'type': 'current-columns', 'group': MATCH}, 'data')
+    )
+    def update_info_panel(indices, selected_columns):
+        print("dsinfo called with ", repr(indices))
+        if not indices:
+            return "-", "-"
+        else:
+            df = original_dataframe.iloc[indices]
+        if selected_columns:
+            df = df[[col for col in selected_columns if col in df.columns]]
+        return str(df.shape[0]), str(df.shape[1])

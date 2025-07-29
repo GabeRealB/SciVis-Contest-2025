@@ -1,7 +1,10 @@
+#utils.py
 import pandas as pd
 import numpy as np
 from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
+from collections import defaultdict
+
 import umap
 import glob
 import os
@@ -335,70 +338,138 @@ def generate_dim_reduced_files(input_path, output_pca_path=None, output_umap_pat
 
     print(f"PCA und UMAP Dateien wurden erstellt: {output_pca_path}, {output_umap_path}")
 
-def get_cluster_indices(base_name):
+
+def convert_clustering_folder_structure(data_dir):
+    ...
+
+def get_available_clusterdata(data_dir):
+    ...
+    #scans the data dir for available folders (with subfolders) that contain files that have cluster_ in the name and gives them back ordered in a list depending on the int that are int he string!
+
+def load_all_cluster_pyramids(base_path):
+    all_data = {}
+    method_names = [d for d in os.listdir(base_path) if os.path.isdir(os.path.join(base_path, d))]
+    for method in method_names:
+        print(f"Loading method: {method}")
+        folder = os.path.join(base_path, method)
+        result = {}
+        popout_path = os.path.join(folder, "popout_dict.parquet")
+        parent_path = os.path.join(folder, "parent_dict.parquet")
+        depth_path = os.path.join(folder, "depth_array.parquet")
+        result['popout_df'] = pd.read_parquet(popout_path)
+        result['parent_df'] = pd.read_parquet(parent_path)
+        result['depth_array'] = pd.read_parquet(depth_path)['depth'].to_numpy()
+ 
+        all_cluster_members = {}  # (level, rep_idx) -> list of indices
+        level_reps = defaultdict(list)  # level -> list of rep indices
+
+        for subfolder in os.listdir(folder):
+            if subfolder.startswith("level_"):
+                try:
+                    parts = subfolder.split("_")
+                    level = int(parts[1])
+                except Exception:
+                    continue
+                dict_path = os.path.join(folder, subfolder, "dict.txt")
+                if not os.path.exists(dict_path):
+                    continue
+                with open(dict_path, "r") as f:
+                    for line in f:
+                        rep_str, members_str = line.strip().split('\t')
+                        rep = int(rep_str)
+                        indices = [int(idx) for idx in members_str.split(',') if idx]
+                        all_cluster_members[(level, rep)] = indices
+                        level_reps[level].append(rep)
+
+        # Prepare dicts 
+        level_reps = {lvl: sorted(reps) for lvl, reps in level_reps.items()}
+        result['all_cluster_members'] = all_cluster_members
+        result['level_reps'] = level_reps
+
+        # Here's the new bit:
+        popout_df = result['popout_df']
+        parent_df = result['parent_df']
+        full_popout_dict = build_full_popout_dict(popout_df, parent_df, all_cluster_members)
+        # Now decorate it:
+        full_popout_dict = compute_all_descendant_members(full_popout_dict, all_cluster_members)
+        result['full_popout_dict'] = full_popout_dict
+
+        all_data[method] = result
+    print("[INFO] Loaded", ', '.join(all_data.keys()))
+    return all_data
+
+
+def build_full_popout_dict(popout_df, parent_df, all_cluster_members):
     """
-    Liest die Cluster-Indizes aus einer Dictionary-Datei aus.
-    
-    Args:
-        base_name (str): Der Basisname des Datensatzes (z.B. 'random_2d-500')
-        
-    Returns:
-        numpy.ndarray: Array mit den Cluster-Indizes
+    Build the full_popout_dict for a method, then returns it.
     """
-    from utils.cfg import data
-    
-    # Konstruiere den Dateinamen
-    dict_filename = data(f"Dataset-{base_name}-dict.txt")
-    
-    # Lese die Datei und extrahiere die Indizes
-    indices = []
-    with open(dict_filename, 'r') as f:
-        for line in f:
-            # Teile die Zeile am Tab und nehme nur den ersten Teil (den Index)
-            index = int(line.split('\t')[0])
-            indices.append(index)
-    
-    return np.array(indices)
-
-def get_available_cluster_sizes(algorithm):
-    """Get list of available cluster sizes for the selected algorithm."""
-    if not algorithm:
-        return []
-    
-    algorithm_path = os.path.join(data(""), algorithm)
-    if not os.path.exists(algorithm_path):
-        return []
-    
-    cluster_sizes = []
-    for size in os.listdir(algorithm_path):
-        size_path = os.path.join(algorithm_path, size)
-        if os.path.isdir(size_path) and os.path.exists(os.path.join(size_path, 'data.txt')):
-            try:
-                cluster_sizes.append(int(size))
-            except ValueError:
-                continue
-    
-    return sorted(cluster_sizes)
-
-def get_next_cluster_size(algorithm, current_size):
-
-    if current_size is None:
-        return get_available_cluster_sizes(algorithm)[0]
-
-    cluster_sizes = get_available_cluster_sizes(algorithm)
-
-    for cluster_size in cluster_sizes:
-        if cluster_size > current_size:
-            return cluster_size
-        
-    return current_size
-
-def get_indices(full_filename):
-    dict_file = os.path.join(data(full_filename), 'dict.txt')
-
-    with open(dict_file, 'r') as f:
-        indices = []
-        for line in f:
-            indices.append(int(line.strip().split('\t')[0]))
-
-    return indices
+    # Build children/parent dicts
+    children_per_node = {}
+    for row in popout_df.itertuples(index=False):
+        parent_key = (row.parent_level, row.parent_rep_idx)
+        child_key = (row.child_level, row.child_rep_idx)
+        children_per_node.setdefault(parent_key, []).append(child_key)
+    parent_per_node = {}
+    for row in parent_df.itertuples(index=False):
+        child_key = (row.child_level, row.child_rep_idx)
+        parent_key = (row.parent_level, row.parent_rep_idx)
+        parent_per_node[child_key] = parent_key
+    # Find roots (never appear as child)
+    all_parents = set(children_per_node.keys())
+    all_children = set(parent_per_node.keys())
+    root_keys = list(all_parents - all_children)
+    # Recursively fill
+    full_popout_dict = {}
+    def fill_node(level, rep_idx):
+        key = (level, rep_idx)
+        parent = parent_per_node.get(key, None)
+        children = children_per_node.get(key, [])
+        if not children:
+            leaf_members = all_cluster_members.get(key, [])
+            total_members = len(leaf_members)
+        else:
+            leaf_members = None
+            total_members = 0
+            for cl, cr in children:
+                if (cl, cr) not in full_popout_dict:
+                    fill_node(cl, cr)
+                total_members += full_popout_dict[(cl, cr)]["total_members"]
+        full_popout_dict[key] = {
+            "parent": parent,
+            "children": children,
+            "leaf_members": leaf_members,
+            "total_members": total_members
+        }
+    for (rl, rr) in root_keys:
+        fill_node(rl, rr)
+    return full_popout_dict
+def compute_all_descendant_members(full_popout_dict, all_cluster_members):
+    """
+    For each (level, rep) key, compute the list of *all* descendant leaf member indices,
+    including its own direct leaf_members if it is a leaf.
+    Writes them into full_popout_dict[key]['all_descendant_members'].
+    """
+    memo = {}
+    def get_descendants(key):
+        if key in memo:
+            return memo[key]
+        children = full_popout_dict[key]["children"]
+        result = set()
+        if not children:
+            # It's a leaf: leaf_members
+            leafs = full_popout_dict[key]["leaf_members"]
+            if leafs is None:
+                # Defensive, fallback to all_cluster_members if missing
+                leafs = all_cluster_members.get(key, [])
+            result |= set(leafs)
+        else:
+            # Internal node: recursively gather all descendants
+            for child_key in children:
+                result |= set(get_descendants(child_key))
+        memo[key] = result
+        return result
+    # Now, fill full_popout_dict for all nodes
+    for key in full_popout_dict:
+        leaves = get_descendants(key)
+        full_popout_dict[key]['all_descendant_members'] = sorted(leaves)
+    return full_popout_dict 

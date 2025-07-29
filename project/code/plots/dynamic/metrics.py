@@ -3,9 +3,14 @@ import json
 import os
 import plotly.graph_objects as go
 from dash import html, dcc, callback, Input, Output, MATCH, State, ALL
-from utils.cfg import data
+from utils.cfg import data,DATA_DIR
 from plots.dynamic.framework import Panel
-
+def get_metrics_folders(base_path):
+    """Return a list of all subfolders in base_path."""
+    return sorted([
+        name for name in os.listdir(base_path)
+        if os.path.isdir(os.path.join(base_path, name))
+    ])
 def load_metrics(metrics_path):
     """
     Load metrics from a JSON file.
@@ -108,9 +113,23 @@ def create_coverage_fig(metrics_data):
     
     return fig 
 
-def create_metrics_component():
-    """Create the metrics and coverage component."""
+METRICS_BASE_PATH = os.path.join(DATA_DIR, "clusters", "pyramid")
+
+def create_metrics_component(state=None):
+    """Create the metrics dropdown, display, and coverage component."""
+    state = state or {}
+    folders = get_metrics_folders(METRICS_BASE_PATH)
+    value = state.get('metrics_folder', folders[0] if folders else None)
     return html.Div([
+        html.Div([
+            html.Label('Metrics Dataset:'),
+            dcc.Dropdown(
+                id={'type': 'metrics-folder-dropdown', 'group': 'default'},
+                options=[{'label': name, 'value': name} for name in folders],
+                value=value,
+                clearable=False,
+            )
+        ], style={'paddingBottom': '16px', 'width': '300px'}),
         html.Div([
             html.Div(id={'type': 'metrics-display', 'group': 'default'})
         ]),
@@ -119,34 +138,31 @@ def create_metrics_component():
             dcc.Graph(id={'type': 'coverage-plot', 'group': 'default'})
         ])
     ], style={'display': 'flex', 'flexDirection': 'column'})
-
-@callback(
-    [Output({'type': 'metrics-display', 'group': MATCH}, 'children'),
-     Output({'type': 'coverage-plot', 'group': MATCH}, 'figure')],
-    [Input({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
-     Input({'type': 'selected-cluster-size', 'group': MATCH}, 'data')]
-)
-def update_metrics(selected_algorithm, selected_cluster_size):
-    """Update metrics display and coverage plot when dataset changes."""
-    if not selected_algorithm or not selected_cluster_size:
-        return html.Div('Please select a dataset'), go.Figure()
-    
-    try:
-        # Load metrics from the JSON file
-        metrics_path = os.path.join(data(selected_algorithm), str(selected_cluster_size), 'metrics.json')
+def register_callbacks_metrics(app):
+    @app.callback(
+        [
+            Output({'type': 'metrics-display', 'group': MATCH}, 'children'),
+            Output({'type': 'coverage-plot', 'group': MATCH}, 'figure'),
+        ],
+        [
+            Input({'type': 'metrics-folder-dropdown', 'group': MATCH}, 'value'),
+        ]
+    )
+    def update_metrics(selected_folder):
+        if not selected_folder:
+            return html.Div('Please select a metrics set'), go.Figure()
+        # Construct the path to the metrics.json
+        metrics_path = os.path.join(METRICS_BASE_PATH, selected_folder, 'metrics_leaf_clusters.json')
         if not os.path.exists(metrics_path):
             return html.Div('No metrics found for this dataset'), go.Figure()
-        
-        metrics_data = load_metrics(metrics_path)
-        metrics_display = create_metrics_display(metrics_data)
-        coverage_fig = create_coverage_fig(metrics_data)
-        print(f"[Timing] Metrics: loaded from {metrics_path}")
-        
-        return metrics_display, coverage_fig
-    except Exception as e:
-        print(f"Error loading metrics: {e}")
-        return html.Div('Error loading metrics'), go.Figure() 
-
+        try:
+            metrics_data = load_metrics(metrics_path)
+            metrics_display = create_metrics_display(metrics_data)
+            coverage_fig = create_coverage_fig(metrics_data)
+            return metrics_display, coverage_fig
+        except Exception as e:
+            print(f"Error loading metrics: {e}")
+            return html.Div('Error loading metrics'), go.Figure()
 class MetricsPanel(Panel):
     panel_type = "metrics"
 

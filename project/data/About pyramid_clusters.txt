@@ -1,0 +1,30 @@
+About the hierarchical clusterings:
+Processing leaf metrics for method: closeness
+   -> Saved metrics for 10745 leaf clusters to F:\repos\group-01\project\data\clusters\pyramid\closeness\metrics_leaf_clusters.json
+Processing leaf metrics for method: furthest
+   -> Saved metrics for 11482 leaf clusters to F:\repos\group-01\project\data\clusters\pyramid\furthest\metrics_leaf_clusters.json
+Processing leaf metrics for method: kmeans
+   -> Saved metrics for 9665 leaf clusters to F:\repos\group-01\project\data\clusters\pyramid\kmeans\metrics_leaf_clusters.json
+Processing leaf metrics for method: kmedoids
+   -> Saved metrics for 10154 leaf clusters to  
+Processing leaf metrics for method: random
+   -> Saved metrics for 9504 leaf clusters to
+
+
+leaf clusters: approx 10k for all methods
+
+kmeans selects k random centrois and assigns points to the nearest cnetroids until cluster assignment are stable or max iterations reached. We use MiniBatchKMeans for speed.
+-> fast, convex clusters, sensitive to init
+
+kmedoids, uses data points and not centroids for the clustering.
+fallback to kmeans if too much points (manual threshold)
+
+furthest: farhtest first traversal: greedy heuristic for covering problem:
+pick random first center, for every next center choose furthest from already chosen centers
+
+-> good for cluster separation maximisation. fast initialization
+
+closeness: randomly pick points, assign each to their closest picked point to form a cluster
+-> fast, random baseline, rough partitions
+
+random: baseline for benchmarking

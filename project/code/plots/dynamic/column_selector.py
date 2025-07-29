@@ -42,24 +42,24 @@ class ColumnSelectorPanel(Panel):
             ], style={'display': 'flex', 'alignItems': 'center', 'gap': '20px', 'width': '100%'}),
         ])
         return base_layout
+def register_callbacks_columselector(app):
+    @app.callback(
+        Output({'type': 'column-selector-dropdown', 'group': MATCH}, 'value'),
+        Input({'type': 'column-category-dropdown', 'group': MATCH}, 'value'),
+        prevent_initial_call=True
+    )
+    def set_columns_by_category(selected_category):
+        if not selected_category:
+            return no_update
+        if selected_category == 'All':
+            return list(original_dataframe.columns)
+        categories = get_categories(original_dataframe)
+        return categories[selected_category]
 
-@callback(
-    Output({'type': 'column-selector-dropdown', 'group': MATCH}, 'value'),
-    Input({'type': 'column-category-dropdown', 'group': MATCH}, 'value'),
-    prevent_initial_call=True
-)
-def set_columns_by_category(selected_category):
-    if not selected_category:
-        return no_update
-    if selected_category == 'All':
-        return list(original_dataframe.columns)
-    categories = get_categories(original_dataframe)
-    return categories[selected_category]
-
-@callback(
-    Output({'type': 'current-columns', 'group': MATCH}, 'data'),
-    Input({'type': 'column-selector-dropdown', 'group': MATCH}, 'value'),
-    prevent_initial_call=True
-)
-def update_current_collumns(columns):
-    return columns
+    @app.callback(
+        Output({'type': 'current-columns', 'group': MATCH}, 'data'),
+        Input({'type': 'column-selector-dropdown', 'group': MATCH}, 'value'),
+        prevent_initial_call=True
+    )
+    def update_current_collumns(columns):
+        return columns

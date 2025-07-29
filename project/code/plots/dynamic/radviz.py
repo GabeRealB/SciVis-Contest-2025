@@ -572,269 +572,270 @@ inpt_fts = utils.get_categories(original_dataframe)["Inputs"]
 inpt_sens_vol_corr = None
 with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     inpt_sens_vol_corr = json.load(json_file)
-@callback(
-    Output({"type": "radviz-graph", "index": ALL, "group": MATCH}, "figure"),
-    Output({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
-    State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "id"),
-    State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "figure"),
-    Input({"type": "current-columns", "group": MATCH}, "data"),
-    Input({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
-    Input({"type": "radviz-graph", "index": ALL, "group": MATCH}, "selectedData"),
-    Input({"type": "current-indices", "group": MATCH}, "data"),
-    Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
-    Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
-    #Input({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
-    #Input({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
-    Input({"type": "radviz-anchor-points", "index": ALL, "group": MATCH}, "value"),
-    Input({"type": "radviz-colored-feature", "index": ALL, "group": MATCH}, "value"),
-    Input({"type": "radviz-bools", "index": ALL, "group": MATCH}, "value"),
-    Input({"type": "radviz-dotsize", "index": ALL, "group": MATCH}, "value"),
-    Input({"type": "radviz-dotopacity", "index": ALL, "group": MATCH}, "value"),
-    State({"type": "radviz-title", "index": ALL, "group": MATCH}, "value"),
-    Input({"type": "radviz-title", "index": ALL, "group": MATCH}, "n_submit"),
-    Input({"type": "radviz-title", "index": ALL, "group": MATCH}, "n_blur"),
-)
-def update_radviz(
-    all_ids,
-    all_figs,
-    selected_features,
-    current_selection,
-    new_selection,
-    df_indices, 
-    inpt_mixture, 
-    target_mixture, 
-    #sample_ids, 
-    #sample_indices,
-    all_anchor_points,
-    all_colored_feature,
-    all_bools, 
-    all_dotsize, 
-    all_dotopacity,
-    all_title,
-    all_title_submit,
-    all_title_unfocus
-):
-    def update_single_radviz(idx, sel):
-        current_fig = all_figs[idx]
-        anchor_points = all_anchor_points[idx]
-        colored_feature = all_colored_feature[idx]
-        bools = all_bools[idx]
-        dotsize = all_dotsize[idx]
-        dotopacity = all_dotopacity[idx]
-        title = all_title[idx]
-        title_submit = all_title_submit[idx]
-        title_unfocus = all_title_unfocus[idx]
+def register_callbacks_radviz(app):
+    @app.callback(
+        Output({"type": "radviz-graph", "index": ALL, "group": MATCH}, "figure"),
+        Output({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
+        State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "id"),
+        State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "figure"),
+        Input({"type": "current-columns", "group": MATCH}, "data"),
+        Input({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
+        Input({"type": "radviz-graph", "index": ALL, "group": MATCH}, "selectedData"),
+        Input({"type": "current-indices", "group": MATCH}, "data"),
+        Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
+        Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
+        #Input({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
+        #Input({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
+        Input({"type": "radviz-anchor-points", "index": ALL, "group": MATCH}, "value"),
+        Input({"type": "radviz-colored-feature", "index": ALL, "group": MATCH}, "value"),
+        Input({"type": "radviz-bools", "index": ALL, "group": MATCH}, "value"),
+        Input({"type": "radviz-dotsize", "index": ALL, "group": MATCH}, "value"),
+        Input({"type": "radviz-dotopacity", "index": ALL, "group": MATCH}, "value"),
+        State({"type": "radviz-title", "index": ALL, "group": MATCH}, "value"),
+        Input({"type": "radviz-title", "index": ALL, "group": MATCH}, "n_submit"),
+        Input({"type": "radviz-title", "index": ALL, "group": MATCH}, "n_blur"),
+    )
+    def update_radviz(
+        all_ids,
+        all_figs,
+        selected_features,
+        current_selection,
+        new_selection,
+        df_indices, 
+        inpt_mixture, 
+        target_mixture, 
+        #sample_ids, 
+        #sample_indices,
+        all_anchor_points,
+        all_colored_feature,
+        all_bools, 
+        all_dotsize, 
+        all_dotopacity,
+        all_title,
+        all_title_submit,
+        all_title_unfocus
+    ):
+        def update_single_radviz(idx, sel):
+            current_fig = all_figs[idx]
+            anchor_points = all_anchor_points[idx]
+            colored_feature = all_colored_feature[idx]
+            bools = all_bools[idx]
+            dotsize = all_dotsize[idx]
+            dotopacity = all_dotopacity[idx]
+            title = all_title[idx]
+            title_submit = all_title_submit[idx]
+            title_unfocus = all_title_unfocus[idx]
 
-        if not df_indices:
-            return go.Figure()
+            if not df_indices:
+                return go.Figure()
 
-        if anchor_points == "Selected Features" and (selected_features is None or len(selected_features) == 0):
-            return go.Figure()
+            if anchor_points == "Selected Features" and (selected_features is None or len(selected_features) == 0):
+                return go.Figure()
 
+            if ctx.triggered_id["type"] == "radviz_title" and title_submit < 1 and title_unfocus < 1:
+                return current_fig 
+            
+            df = original_dataframe.iloc[df_indices]
+
+            marker_dir = None
+
+            ft_arrows = None
+
+            if "show-sens-vol-corr" in bools:
+                isvc_entry = inpt_sens_vol_corr[colored_feature]
+
+                ft_arrows = {
+                    ft: (isvc_entry[ft]["correlation"], isvc_entry[ft]["volatility"], isvc_entry[ft]["sensitivity"])
+                    for ft in inpt_fts
+                }
+
+            if inpt_mixture is not None and target_mixture is not None:
+                marker_dir = {
+                    ft: target_mixture[ft] - inpt_mixture[ft]
+                    for ft in inpt_fts
+                }
+
+            radviz = RadVizPlotly(
+                df, 
+                inpt_fts if anchor_points == "Input Space" else selected_features,
+                colored_feature = colored_feature,
+                feature_arrows = ft_arrows,
+                feature_arrows_color = "Sensitivity of Inputs on " + colored_feature if ft_arrows is not None else None,
+                selected_indices = sel,
+                marker_pos = inpt_mixture if "show-mixture" in bools else None,
+                marker_dir = marker_dir if "show-mixture" in bools else None, 
+                #marked_points = sample_indices if "show-sampled-datapoints" in bools else None,
+                #marked_points_color = sample_ids if "show-sampled-datapoints" in bools else None,
+                optimize_order = "optimize-order" in bools,
+                corr_dist = "corr-dist" in bools,
+                dot_size = dotsize,
+                dot_opacity = dotopacity,
+                title = title,
+                limits = "percentage"
+            )
+
+            return radviz.fig
+
+            def update_all_radviz():
+                for i in range(len(all_ids)):
+                    all_figs[i] = update_single_radviz(i, current_selection)
+
+        #print("\n\n\nupdate_radviz:")
+        #print(f"{ctx.triggered_id}")
+
+            if ctx.triggered_id is None or "index" not in ctx.triggered_id:
+                update_all_radviz()
+                return all_figs, current_selection
+
+            to_update = []# TODO muss geschoben werden?
+            out_selection = current_selection
+
+        group = ctx.triggered_id["group"]
+        index = ctx.triggered_id["index"]
+        selected_data_prop = f'{{"group":"{group}","index":"{index}","type":"radviz-graph"}}.selectedData'
+        if selected_data_prop in ctx.triggered_prop_ids and len(ctx.triggered_prop_ids) == 1:
+            #this code path is entered when a new selection was catched
+
+            #find the figure id in which the new selection was detected
+            triggered = -1
+            for i in range(len(all_ids)):
+                if all_ids[i]["index"] == index:
+                    triggered = i
+                    break
+            if triggered == -1:
+                return all_figs, current_selection
+            current_fig = all_figs[triggered]
+
+            if current_fig is None:
+                return all_figs, current_selection 
+            
+            #extract information about selected datapoints
+            datapoints = -1
+            for i in range(len(current_fig["data"])):
+                if "name" in current_fig["data"][i] and current_fig["data"][i]["name"] == "datapoints":
+                    datapoints = i
+            dp_trace = current_fig["data"][datapoints]
+            sel_loc = dp_trace["selectedpoints"] if "selectedpoints" in dp_trace else None
+
+            if sel_loc is not None and not isinstance(sel_loc, list):
+                return all_figs, current_selection
+            
+            #convert local to global indices
+            sel_glob = original_dataframe.iloc[df_indices].index[sel_loc] if sel_loc is not None else None
+            
+            out_selection = sel_glob
+            to_update = [i for i in range(len(all_ids)) if i != triggered]
+        
+        else:
+            for i in range(len(all_ids)):
+                if all_ids[i]["index"] == ctx.triggered_id["index"] or all_figs[i] is None:
+                    to_update.append(i)
+
+            for i in to_update:
+                all_figs[i] = update_single_radviz(i, out_selection)
+
+            return all_figs, out_selection
+
+
+    @app.callback(
+        Output({"type": "radviz-config", "index": MATCH, "group": MATCH}, "style"),
+        Input({"type": "radviz-show-config", "index": MATCH, "group": MATCH}, "value")
+    )
+    def update_radviz_config_visibility(show_config):
+        if len(show_config) > 0:
+            return {"display": "block"}
+        else:
+            return {"display": "none"}
+
+
+    @app.callback(
+        Output({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "options"),
+        Input({"type": "current-columns", "group": MATCH}, "data"),
+    )
+    def update_radviz_colored_feature_options(selected_features):
+        return [
+            {"label": ft, "value": ft}
+            for ft in (selected_features or [])
+        ]
+
+
+    @app.callback(
+        Output({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "options"),
+        State({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "options"),
+        Input({"type": "radviz-anchor-points", "index": MATCH, "group": MATCH}, "value"),
+        Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "value"),
+    )
+    def update_radviz_available_bools(bools, anchor_points, colored_feature):
+        show_sens_vol_corr_idx = -1
+        show_mixture_idx = -1
+        for i in range(len(bools)):
+            if bools[i]["value"] == "show-sens-vol-corr":
+                show_sens_vol_corr_idx = i
+            elif bools[i]["value"] == "show-mixture":
+                show_mixture_idx = i
+
+        bools[show_sens_vol_corr_idx]["disabled"] = colored_feature is None or anchor_points != "Input Space" or colored_feature in inpt_fts
+        bools[show_mixture_idx]["disabled"] = anchor_points != "Input Space"
+
+        return bools
+
+
+    @app.callback(
+        Output({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
+        State({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
+        Input({"type": "radviz-anchor-points", "index": MATCH, "group": MATCH}, "value"),
+        Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "value"),
+    )
+    def enforce_radviz_bools_legality(bools, anchor_points, colored_feature):
+
+        if (colored_feature is None or anchor_points != "Input Space" or colored_feature in inpt_fts) and "show-sens-vol-corr" in bools:
+            bools.remove("show-sens-vol-corr")
+
+        if (anchor_points != "Input Space" and "show-mixture" in bools):
+            bools.remove("show-mixture")
+
+        return bools
+
+
+    @app.callback(
+        Output({"type": "panel-state-radviz", "index": MATCH, "group": MATCH}, "data"),
+        State({"type": "panel-state-radviz", "index": MATCH, "group": MATCH}, "data"),
+        Input({"type": "radviz-show-config", "index": MATCH, "group": MATCH}, "value"),
+        Input({"type": "radviz-anchor-points", "index": MATCH, "group": MATCH}, "value"),
+        Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "options"),
+        Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "value"),
+        Input({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
+        Input({"type": "radviz-dotsize", "index": MATCH, "group": MATCH}, "value"),
+        Input({"type": "radviz-dotopacity", "index": MATCH, "group": MATCH}, "value"),
+        State({"type": "radviz-title", "index": MATCH, "group": MATCH}, "value"),
+        Input({"type": "radviz-title", "index": MATCH, "group": MATCH}, "n_submit"),
+        Input({"type": "radviz-title", "index": MATCH, "group": MATCH}, "n_blur"),
+    )
+    def persist_radviz(
+        prev_state, 
+        show_config,
+        anchor_points,
+        colored_feature_opt,
+        colored_feature,
+        bools, 
+        dotsize, 
+        dotopacity,
+        title,
+        title_submit,
+        title_unfocus
+    ):
         if ctx.triggered_id["type"] == "radviz_title" and title_submit < 1 and title_unfocus < 1:
-            return current_fig 
+            return prev_state
         
-        df = original_dataframe.iloc[df_indices]
-
-        marker_dir = None
-
-        ft_arrows = None
-
-        if "show-sens-vol-corr" in bools:
-            isvc_entry = inpt_sens_vol_corr[colored_feature]
-
-            ft_arrows = {
-                ft: (isvc_entry[ft]["correlation"], isvc_entry[ft]["volatility"], isvc_entry[ft]["sensitivity"])
-                for ft in inpt_fts
-            }
-
-        if inpt_mixture is not None and target_mixture is not None:
-            marker_dir = {
-                ft: target_mixture[ft] - inpt_mixture[ft]
-                for ft in inpt_fts
-            }
-
-        radviz = RadVizPlotly(
-            df, 
-            inpt_fts if anchor_points == "Input Space" else selected_features,
-            colored_feature = colored_feature,
-            feature_arrows = ft_arrows,
-            feature_arrows_color = "Sensitivity of Inputs on " + colored_feature if ft_arrows is not None else None,
-            selected_indices = sel,
-            marker_pos = inpt_mixture if "show-mixture" in bools else None,
-            marker_dir = marker_dir if "show-mixture" in bools else None, 
-            #marked_points = sample_indices if "show-sampled-datapoints" in bools else None,
-            #marked_points_color = sample_ids if "show-sampled-datapoints" in bools else None,
-            optimize_order = "optimize-order" in bools,
-            corr_dist = "corr-dist" in bools,
-            dot_size = dotsize,
-            dot_opacity = dotopacity,
-            title = title,
-            limits = "percentage"
-        )
-
-        return radviz.fig
-
-    def update_all_radviz():
-        for i in range(len(all_ids)):
-            all_figs[i] = update_single_radviz(i, current_selection)
-
-    #print("\n\n\nupdate_radviz:")
-    #print(f"{ctx.triggered_id}")
-
-    if ctx.triggered_id is None or "index" not in ctx.triggered_id:
-        update_all_radviz()
-        return all_figs, current_selection
-
-    to_update = []
-    out_selection = current_selection
-
-    group = ctx.triggered_id["group"]
-    index = ctx.triggered_id["index"]
-    selected_data_prop = f'{{"group":"{group}","index":"{index}","type":"radviz-graph"}}.selectedData'
-    if selected_data_prop in ctx.triggered_prop_ids and len(ctx.triggered_prop_ids) == 1:
-        #this code path is entered when a new selection was catched
-
-        #find the figure id in which the new selection was detected
-        triggered = -1
-        for i in range(len(all_ids)):
-            if all_ids[i]["index"] == index:
-                triggered = i
-                break
-        if triggered == -1:
-            return all_figs, current_selection
-        current_fig = all_figs[triggered]
-
-        if current_fig is None:
-            return all_figs, current_selection 
+        state = dict(prev_state or {})
         
-        #extract information about selected datapoints
-        datapoints = -1
-        for i in range(len(current_fig["data"])):
-            if "name" in current_fig["data"][i] and current_fig["data"][i]["name"] == "datapoints":
-                datapoints = i
-        dp_trace = current_fig["data"][datapoints]
-        sel_loc = dp_trace["selectedpoints"] if "selectedpoints" in dp_trace else None
-
-        if sel_loc is not None and not isinstance(sel_loc, list):
-            return all_figs, current_selection
+        state["show-config"] = show_config 
+        state["anchor-points"] = anchor_points 
+        state["colored-feature-options"] = colored_feature_opt
+        state["colored-feature"] = colored_feature
+        state["bools"] = bools 
+        state["dotsize"] = dotsize
+        state["dotopacity"] = dotopacity
+        state["title"] = title
         
-        #convert local to global indices
-        sel_glob = original_dataframe.iloc[df_indices].index[sel_loc] if sel_loc is not None else None
-        
-        out_selection = sel_glob
-        to_update = [i for i in range(len(all_ids)) if i != triggered]
-    
-    else:
-        for i in range(len(all_ids)):
-            if all_ids[i]["index"] == ctx.triggered_id["index"] or all_figs[i] is None:
-                to_update.append(i)
-
-    for i in to_update:
-        all_figs[i] = update_single_radviz(i, out_selection)
-
-    return all_figs, out_selection
-
-
-@callback(
-    Output({"type": "radviz-config", "index": MATCH, "group": MATCH}, "style"),
-    Input({"type": "radviz-show-config", "index": MATCH, "group": MATCH}, "value")
-)
-def update_radviz_config_visibility(show_config):
-    if len(show_config) > 0:
-        return {"display": "block"}
-    else:
-        return {"display": "none"}
-
-
-@callback(
-    Output({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "options"),
-    Input({"type": "current-columns", "group": MATCH}, "data"),
-)
-def update_radviz_colored_feature_options(selected_features):
-    return [
-        {"label": ft, "value": ft}
-        for ft in (selected_features or [])
-    ]
-
-
-@callback(
-    Output({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "options"),
-    State({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "options"),
-    Input({"type": "radviz-anchor-points", "index": MATCH, "group": MATCH}, "value"),
-    Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "value"),
-)
-def update_radviz_available_bools(bools, anchor_points, colored_feature):
-    show_sens_vol_corr_idx = -1
-    show_mixture_idx = -1
-    for i in range(len(bools)):
-        if bools[i]["value"] == "show-sens-vol-corr":
-            show_sens_vol_corr_idx = i
-        elif bools[i]["value"] == "show-mixture":
-            show_mixture_idx = i
-
-    bools[show_sens_vol_corr_idx]["disabled"] = colored_feature is None or anchor_points != "Input Space" or colored_feature in inpt_fts
-    bools[show_mixture_idx]["disabled"] = anchor_points != "Input Space"
-
-    return bools
-
-
-@callback(
-    Output({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
-    State({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
-    Input({"type": "radviz-anchor-points", "index": MATCH, "group": MATCH}, "value"),
-    Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "value"),
-)
-def enforce_radviz_bools_legality(bools, anchor_points, colored_feature):
-
-    if (colored_feature is None or anchor_points != "Input Space" or colored_feature in inpt_fts) and "show-sens-vol-corr" in bools:
-        bools.remove("show-sens-vol-corr")
-
-    if (anchor_points != "Input Space" and "show-mixture" in bools):
-        bools.remove("show-mixture")
-
-    return bools
-
-
-@callback(
-    Output({"type": "panel-state-radviz", "index": MATCH, "group": MATCH}, "data"),
-    State({"type": "panel-state-radviz", "index": MATCH, "group": MATCH}, "data"),
-    Input({"type": "radviz-show-config", "index": MATCH, "group": MATCH}, "value"),
-    Input({"type": "radviz-anchor-points", "index": MATCH, "group": MATCH}, "value"),
-    Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "options"),
-    Input({"type": "radviz-colored-feature", "index": MATCH, "group": MATCH}, "value"),
-    Input({"type": "radviz-bools", "index": MATCH, "group": MATCH}, "value"),
-    Input({"type": "radviz-dotsize", "index": MATCH, "group": MATCH}, "value"),
-    Input({"type": "radviz-dotopacity", "index": MATCH, "group": MATCH}, "value"),
-    State({"type": "radviz-title", "index": MATCH, "group": MATCH}, "value"),
-    Input({"type": "radviz-title", "index": MATCH, "group": MATCH}, "n_submit"),
-    Input({"type": "radviz-title", "index": MATCH, "group": MATCH}, "n_blur"),
-)
-def persist_radviz(
-    prev_state, 
-    show_config,
-    anchor_points,
-    colored_feature_opt,
-    colored_feature,
-    bools, 
-    dotsize, 
-    dotopacity,
-    title,
-    title_submit,
-    title_unfocus
-):
-    if ctx.triggered_id["type"] == "radviz_title" and title_submit < 1 and title_unfocus < 1:
-        return prev_state
-    
-    state = dict(prev_state or {})
-    
-    state["show-config"] = show_config 
-    state["anchor-points"] = anchor_points 
-    state["colored-feature-options"] = colored_feature_opt
-    state["colored-feature"] = colored_feature
-    state["bools"] = bools 
-    state["dotsize"] = dotsize
-    state["dotopacity"] = dotopacity
-    state["title"] = title
-    
-    return state
+        return state
