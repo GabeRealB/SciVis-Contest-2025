@@ -8,9 +8,9 @@ from plots.dynamic.visualization import VisualizationPanel
 from plots.dynamic.metrics import MetricsPanel
 from plots.dynamic.column_selector import ColumnSelectorPanel
 from plots.dynamic.radviz import RadVizPanel
+from plots.dynamic.parallel_coordinates import ParallelCoordinatesPanel
 from plots.dynamic.mixture_selector import InputMixtureSelectorPanel, TargetMixtureSelectorPanel
-from plots.dynamic.input_segment_feature_plots import InputSegmentFeaturePlotsPanel
-from plots.dynamic.feature_optimizer import FtOptimizeDatapointFilterPanel, FtOptimizeRadVizPanel, FtOptimizeFeaturePlotsPanel, FtOptimizeParallelCoordinatesPanel
+from plots.dynamic.feature_sequence import FeatureSequencePanel
 from dash import html, dcc
 from plots.dynamic.point_table import TableViewPanel
 from plots.dynamic.embedding_explorer_2d_3d import EmbeddingsPanel
@@ -36,24 +36,23 @@ class PanelSelector(Panel):
             'Graphs': {
                 'Dataset Info': DatasetInfoPanel,
                 'Correlation Matrix': CorrelationPanel,
-                'Features on Input Segment': InputSegmentFeaturePlotsPanel,
                 'Cluster Metrics & Coverage': MetricsPanel,
                 'Embeddings Metrics': EmbeddingComparisonPanel,
                 "Embeddings":EmbeddingsPanel,
                 "Embed ßVAE":LatentExplorerPanel,
                 "Score Optimizer":IntervalScorePanel,
-            },
-            'Feature Optimizer': {
-                'Datapoint Filter': FtOptimizeDatapointFilterPanel,
-                'RadViz': FtOptimizeRadVizPanel,
-                'Feature Behavior': FtOptimizeFeaturePlotsPanel,
-                'Parallel Coordinates': FtOptimizeParallelCoordinatesPanel
+                'RadViz': RadVizPanel,
+                'Parallel Coordinates': ParallelCoordinatesPanel,
+                'Feature Sequence': FeatureSequencePanel
             }
         }
         
     def get_layout(self):
         base_layout = super().get_layout()
-        content_div = base_layout.children[1]  # Get the content div
+        # Entferne den X-Button (Delete-Button) aus dem Header
+        header = base_layout.children[1]
+        header.children = [header.children[0]]
+        content_div = base_layout.children[2]
 
         dropdowns = []
         for category, panels in self.available_panels.items():
@@ -67,13 +66,23 @@ class PanelSelector(Panel):
                             for name in panels.keys()
                         ],
                         placeholder=f"Choose a {category} Panel",
-                        style={'width': '300px'}
+                        style={'width': '100%', 'minWidth': '180px', 'maxWidth': '320px'}
                     )
-                ], style={'marginRight': '20px'})
+                ], style={'flex': '1 1 220px', 'minWidth': '180px', 'maxWidth': '340px', 'marginRight': '20px', 'marginBottom': '10px'})
             )
 
+        # Responsive flex-wrap Layout für Dropdowns
         content_div.children = html.Div(
             dropdowns,
-            style={'position': 'relative', 'zIndex': '9999', 'display': 'flex', 'gap': '20px'}
+            style={
+                'display': 'flex',
+                'flexWrap': 'wrap',
+                'gap': '20px',
+                'width': '100%',
+                'boxSizing': 'border-box',
+                'alignItems': 'flex-start',
+                'justifyContent': 'flex-start',
+                'minWidth': 0
+            }
         )
         return base_layout

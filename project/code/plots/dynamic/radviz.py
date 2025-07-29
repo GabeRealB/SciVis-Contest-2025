@@ -135,29 +135,36 @@ class RadVizPlotly:
 
         # add marker row if needed
         marker_pos2 = None
-        if self.marker_pos:
-            df = pd.concat([df, pd.DataFrame([self.marker_pos])], ignore_index=True)
+        if self.marker_pos is not None:
+            marker1_row = pd.DataFrame([self.marker_pos])
+            marker1_row.index = ["start_marker"]
+            df = pd.concat([df, marker1_row], ignore_index=False)
         
             # add marker direction row if needed
-            if self.marker_dir:
+            if self.marker_dir is not None:
                 marker_pos2 = {
                     ft: self.marker_pos[ft] + self.marker_dir[ft]
                     for ft in self.features 
                 }
-                df = pd.concat([df, pd.DataFrame([marker_pos2])], ignore_index=True)
+                marker2_row = pd.DataFrame([marker_pos2])
+                marker2_row.index = ["end_marker"]
+                df = pd.concat([df, marker2_row], ignore_index=False)
         
         # add dummy rows (with min and max values) if custom feature ranges are given to ensure correct normalization
         if limits:
-            min_row = df.min()
-            max_row = df.max()
-    
-            df.loc[len(df)] = min_row
-            df.loc[len(df)] = max_row
+            min_row = df.min().to_frame().T
+            max_row = df.max().to_frame().T
+
+            min_row.index = ["min"]
+            max_row.index = ["max"]
+            
+            df = pd.concat([df, min_row], ignore_index=False)
+            df = pd.concat([df, max_row], ignore_index=False)
     
             for c in limits:
-                df.loc[len(df)-2, c] = limits[c][0]
-                df.loc[len(df)-1, c] = limits[c][1]
-    
+                df.loc["min", c] = limits[c][0]
+                df.loc["max", c] = limits[c][1]
+        
         # normalize values in the given dataframe for correct projection
         X = pd.DataFrame(minmax_scale(df[features]), columns=features)
     
@@ -204,7 +211,7 @@ class RadVizPlotly:
             projected_datapoints,
             columns=["x", "y"]
         )
-        
+
         # get projected marker and remove temporary marker row if needed
         projected_marker = None
         projected_marker2 = None
@@ -219,8 +226,7 @@ class RadVizPlotly:
         # translate global selected indices to local indices
         selected_indices = None
         if self.selected_indices is not None:
-            glob_to_loc_idx = {df.index.tolist()[i]: i for i in range(len(df))}
-            selected_indices = [glob_to_loc_idx[i] for i in self.selected_indices]
+            selected_indices = df.index.get_indexer(self.selected_indices)
 
         fig = go.Figure()
         
@@ -361,13 +367,12 @@ class RadVizPlotly:
                 showlegend = False
             )
         )
-        
+
         # draw datapoints
         fig.add_trace(
-            go.Scatter(
+            go.Scattergl(
                 x = projected["x"], 
-                y = projected["y"], 
-                text = ["df@" + str(idx) for idx in df.index.tolist()], 
+                y = projected["y"],
                 mode = "markers", 
                 marker = {
                     "color": df[colored_feature] if colored_feature else "blue",
@@ -383,8 +388,19 @@ class RadVizPlotly:
                 },
                 hoverinfo = "skip",
                 showlegend = False,
-                selectedpoints = selected_indices if selected_indices is not None else list(range(len(df))),
-                name="datapoints"
+                selectedpoints = selected_indices if selected_indices is not None else np.arange(len(df)),
+                name="datapoints",
+                selected = dict(
+                    marker = dict(
+                        #color="orange",
+                        size = dot_size + 5 
+                    )
+                ) if selected_indices is not None else None,
+                unselected = dict(
+                    marker = dict(
+                        opacity = 0.1
+                    )
+                ) if selected_indices is not None else None
             ),
         )
 
@@ -463,150 +479,11 @@ class RadVizPlotly:
         self.fig = fig
 
 
-class RadVizViewer:
-    """
-    This class is just for testing purposes as of now.
-    It is a proposal draft for how preconfigured dash views/elements could be encapsulated in a class.
-    """
-
-    def __init__(
-        self, 
-        app: dash.Dash,
-        dataframes: dict[str, pd.DataFrame],
-        feature_categories: dict[str, list[str]],
-        name: str
-    ):
-        self.name = name
-        self._register_callbacks(app)
-       
-        if len(dataframes) == 0:
-            raise ValueError("dataframes dictionary for RadViz may not be empty")
-        self.dataframes = dataframes
-
-        self.ft_categories = feature_categories
-        
-        self.first_df = next(iter(self.dataframes.values()))
-
-
-    def layout(self) -> html.Div:
-        return html.Div([
-            html.Label("Dataset:"),
-            dcc.Dropdown(
-                id=f"{self.name}-radviz-in-dataframe",
-                options=[
-                    {"label": ds, "value": ds} for ds in self.dataframes.keys()
-                ],
-                value=next(iter(self.dataframes)),
-                clearable = False,
-                disabled = len(self.dataframes) == 1
-            ),
-            html.Label("Feature Category:"),
-            dcc.Dropdown(
-                id=f"{self.name}-radviz-in-feature-category",
-                options=[
-                    {"label": cat, "value": cat}
-                    for cat in self.ft_categories.keys()
-                ],
-                value=next(iter(self.ft_categories)),
-                clearable=False,
-                disabled = len(self.ft_categories) < 2
-            ),
-            html.Label("Colored Feature:"),
-            dcc.Dropdown(
-                id=f"{self.name}-radviz-in-colored-feature",
-                options=[
-                    {"label": ft, "value": ft}
-                    for ft in list(self.first_df.columns)
-                ],
-                value=None,
-                clearable=True
-            ),
-            html.Label("Dot Size:"),
-            dcc.Slider(
-                id=f"{self.name}-radviz-in-dotsize",
-                min = 1,
-                max = 10,
-                step = 1,
-                value = 2,
-            ),
-            html.Label("Dot Opacity:"),
-            dcc.Slider(
-                id=f"{self.name}-radviz-in-dot-opacity",
-                min = 0.01,
-                max = 1.0,
-                step = 0.01,
-                value = 1.0,
-                marks = {i / 100.0: (str(i) + "%" if i % 5 == 0 else "") for i in range(1, 101, 1)}
-            ),
-            dcc.Checklist(
-                id=f"{self.name}-radviz-in-bools",
-                options=[
-                    {"label": "Optimize Feature Order with TSP heuristics", "value": "optimize"},
-                    {"label": "Use correlation-based distances", "value": "corr_dist"}
-                ],
-                value=[]
-            ),
-            dcc.Graph(
-                id=f"{self.name}-radviz-out-graph",
-                style={"width": "100%", "height": "80vh"}
-            )
-        ])
-
-
-    def _register_callbacks(self, app: dash.Dash) -> None:
-        @app.callback(
-            Output(f"{self.name}-radviz-out-graph", "figure"),
-            Input(f"{self.name}-radviz-in-dataframe", "value"),
-            Input(f"{self.name}-radviz-in-feature-category", "value"),
-            Input(f"{self.name}-radviz-in-colored-feature", "value"),
-            Input(f"{self.name}-radviz-in-dotsize", "value"),
-            Input(f"{self.name}-radviz-in-dot-opacity", "value"),
-            Input(f"{self.name}-radviz-in-bools", "value")
-        )
-        def update_radviz(dataset, feature_category, colored_feature, dot_size, dot_opacity, bools):
-            fts = self.ft_categories[feature_category]
-            all_fts = copy.deepcopy(fts)
-            ft_arrows = None
-        
-            if colored_feature:
-                all_fts.append(colored_feature)
-                corr_matrix = self.dataframes[dataset][all_fts].corr()
-                ft_arrows = {
-                    ft: (corr_matrix.loc[ft, colored_feature], 1.0, "green") 
-                    for ft in all_fts
-                }
-        
-            limits = None
-        
-            if feature_category in [
-                "Inputs", 
-                "Chemistry", 
-                "Chemistry (without Al)",
-                "Chemistry (without Al, order manually optimized)",
-                "Microstructure (Volume Fractions)"
-            ]:
-                limits = "percentage"
-
-            radviz = RadVizPlotly(
-                self.dataframes[dataset][all_fts],
-                fts,
-                feature_arrows = ft_arrows,
-                colored_feature = colored_feature,
-                optimize_order = "optimize" in bools,
-                corr_dist = "corr_dist" in bools, 
-                dot_size = dot_size,
-                dot_opacity = dot_opacity,
-                limits = limits
-            )
-        
-            return radviz.fig 
-
-
 class RadVizPanel(Panel):
     panel_type="radviz"
 
-    def __init__(self, id=None, group="default"):
-        super().__init__(title="RadViz", id=id, group=group, width = 1)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="RadViz", id=id, width = 1, state=state)
     
     
     def get_layout(self, state=None) -> html.Div:
@@ -674,11 +551,11 @@ class RadVizPanel(Panel):
                         options=[
                             {"label": "Show Correlation/Sensitivity/Volatility of Colored Feature Based on Inputs", "value": "show-sens-vol-corr", "disabled": True},
                             {"label": "Show Selected Input/Target Mixture", "value": "show-mixture"},
-                            {"label": "Show Sampled Datapoints on Selected Input Segment", "value": "show-sampled-datapoints"},
+                            #{"label": "Show Sampled Datapoints on Selected Input Segment", "value": "show-sampled-datapoints"},
                             {"label": "Optimize Anchor Point Order", "value": "optimize-order"},
                             {"label": "Correlation-Based Anchor Point Distances", "value": "corr-dist"}
                         ],
-                        value=state.get("bools", ["show-mixture", "show-sampled-datapoints"])
+                        value=state.get("bools", ["show-mixture"])
                     ),
                 ]
             ), 
@@ -695,61 +572,58 @@ inpt_fts = utils.get_categories(original_dataframe)["Inputs"]
 inpt_sens_vol_corr = None
 with open("../data/inpt_sens-vol-corr_dict.json") as json_file:
     inpt_sens_vol_corr = json.load(json_file)
-
-
-def register_callbacks_radviz(app):
-    @app.callback(
-        Output({"type": "radviz-graph", "index": ALL, "group": MATCH}, "figure"),
-        Output({"type": "selected-datapoint-indices", "group": MATCH}, "data",allow_duplicate=True),
-        State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "id"),
-        State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "figure"),
-        Input({"type": "current-columns", "group": MATCH}, "data"),
-        Input({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
-        Input({"type": "radviz-graph", "index": ALL, "group": MATCH}, "selectedData"),
-        Input({"type": "current-indices", "group": MATCH}, "data"),
-        Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
-        Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
-        Input({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
-        Input({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
-        Input({"type": "radviz-anchor-points", "index": ALL, "group": MATCH}, "value"),
-        Input({"type": "radviz-colored-feature", "index": ALL, "group": MATCH}, "value"),
-        Input({"type": "radviz-bools", "index": ALL, "group": MATCH}, "value"),
-        Input({"type": "radviz-dotsize", "index": ALL, "group": MATCH}, "value"),
-        Input({"type": "radviz-dotopacity", "index": ALL, "group": MATCH}, "value"),
-        State({"type": "radviz-title", "index": ALL, "group": MATCH}, "value"),
-        Input({"type": "radviz-title", "index": ALL, "group": MATCH}, "n_submit"),
-        Input({"type": "radviz-title", "index": ALL, "group": MATCH}, "n_blur"),
-    )
-    def update_radviz(
-        all_ids,
-        all_figs,
-        selected_features,
-        current_selection,
-        new_selection,
-        df_indices, 
-        inpt_mixture, 
-        target_mixture, 
-        sample_ids, 
-        sample_indices,
-        all_anchor_points,
-        all_colored_feature,
-        all_bools, 
-        all_dotsize, 
-        all_dotopacity,
-        all_title,
-        all_title_submit,
-        all_title_unfocus
-    ):
-        def update_single_radviz(idx, sel):
-            current_fig = all_figs[idx]
-            anchor_points = all_anchor_points[idx]
-            colored_feature = all_colored_feature[idx]
-            bools = all_bools[idx]
-            dotsize = all_dotsize[idx]
-            dotopacity = all_dotopacity[idx]
-            title = all_title[idx]
-            title_submit = all_title_submit[idx]
-            title_unfocus = all_title_unfocus[idx]
+@callback(
+    Output({"type": "radviz-graph", "index": ALL, "group": MATCH}, "figure"),
+    Output({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
+    State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "id"),
+    State({"type": "radviz-graph", "index": ALL, "group": MATCH}, "figure"),
+    Input({"type": "current-columns", "group": MATCH}, "data"),
+    Input({"type": "selected-datapoint-indices", "group": MATCH}, "data"),
+    Input({"type": "radviz-graph", "index": ALL, "group": MATCH}, "selectedData"),
+    Input({"type": "current-indices", "group": MATCH}, "data"),
+    Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
+    Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
+    #Input({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
+    #Input({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
+    Input({"type": "radviz-anchor-points", "index": ALL, "group": MATCH}, "value"),
+    Input({"type": "radviz-colored-feature", "index": ALL, "group": MATCH}, "value"),
+    Input({"type": "radviz-bools", "index": ALL, "group": MATCH}, "value"),
+    Input({"type": "radviz-dotsize", "index": ALL, "group": MATCH}, "value"),
+    Input({"type": "radviz-dotopacity", "index": ALL, "group": MATCH}, "value"),
+    State({"type": "radviz-title", "index": ALL, "group": MATCH}, "value"),
+    Input({"type": "radviz-title", "index": ALL, "group": MATCH}, "n_submit"),
+    Input({"type": "radviz-title", "index": ALL, "group": MATCH}, "n_blur"),
+)
+def update_radviz(
+    all_ids,
+    all_figs,
+    selected_features,
+    current_selection,
+    new_selection,
+    df_indices, 
+    inpt_mixture, 
+    target_mixture, 
+    #sample_ids, 
+    #sample_indices,
+    all_anchor_points,
+    all_colored_feature,
+    all_bools, 
+    all_dotsize, 
+    all_dotopacity,
+    all_title,
+    all_title_submit,
+    all_title_unfocus
+):
+    def update_single_radviz(idx, sel):
+        current_fig = all_figs[idx]
+        anchor_points = all_anchor_points[idx]
+        colored_feature = all_colored_feature[idx]
+        bools = all_bools[idx]
+        dotsize = all_dotsize[idx]
+        dotopacity = all_dotopacity[idx]
+        title = all_title[idx]
+        title_submit = all_title_submit[idx]
+        title_unfocus = all_title_unfocus[idx]
 
             if not df_indices:
                 return go.Figure()
@@ -780,24 +654,24 @@ def register_callbacks_radviz(app):
                     for ft in inpt_fts
                 }
 
-            radviz = RadVizPlotly(
-                df, 
-                inpt_fts if anchor_points == "Input Space" else selected_features,
-                colored_feature = colored_feature,
-                feature_arrows = ft_arrows,
-                feature_arrows_color = "Sensitivity of Inputs on " + colored_feature if ft_arrows is not None else None,
-                selected_indices = sel,
-                marker_pos = inpt_mixture if "show-mixture" in bools else None,
-                marker_dir = marker_dir if "show-mixture" in bools else None, 
-                marked_points = sample_indices if "show-sampled-datapoints" in bools else None,
-                marked_points_color = sample_ids if "show-sampled-datapoints" in bools else None,
-                optimize_order = "optimize-order" in bools,
-                corr_dist = "corr-dist" in bools,
-                dot_size = dotsize,
-                dot_opacity = dotopacity,
-                title = title,
-                limits = "percentage"
-            )
+        radviz = RadVizPlotly(
+            df, 
+            inpt_fts if anchor_points == "Input Space" else selected_features,
+            colored_feature = colored_feature,
+            feature_arrows = ft_arrows,
+            feature_arrows_color = "Sensitivity of Inputs on " + colored_feature if ft_arrows is not None else None,
+            selected_indices = sel,
+            marker_pos = inpt_mixture if "show-mixture" in bools else None,
+            marker_dir = marker_dir if "show-mixture" in bools else None, 
+            #marked_points = sample_indices if "show-sampled-datapoints" in bools else None,
+            #marked_points_color = sample_ids if "show-sampled-datapoints" in bools else None,
+            optimize_order = "optimize-order" in bools,
+            corr_dist = "corr-dist" in bools,
+            dot_size = dotsize,
+            dot_opacity = dotopacity,
+            title = title,
+            limits = "percentage"
+        )
 
             return radviz.fig
 
@@ -805,8 +679,8 @@ def register_callbacks_radviz(app):
             for i in range(len(all_ids)):
                 all_figs[i] = update_single_radviz(i, current_selection)
 
-        print("\n\n\nupdate_radviz:")
-        print(f"{ctx.triggered_id}")
+    #print("\n\n\nupdate_radviz:")
+    #print(f"{ctx.triggered_id}")
 
         if ctx.triggered_id is None or "index" not in ctx.triggered_id:
             update_all_radviz()
@@ -815,38 +689,46 @@ def register_callbacks_radviz(app):
         to_update = []
         out_selection = current_selection
 
-        group = ctx.triggered_id["group"]
-        index = ctx.triggered_id["index"]
-        selected_data_prop = f'{{"group":"{group}","index":"{index}","type":"radviz-graph"}}.selectedData'
-        if selected_data_prop in ctx.triggered_prop_ids and len(ctx.triggered_prop_ids) == 1:
-            triggered = -1
-            for i in range(len(all_ids)):
-                if all_ids[i]["index"] == index:
-                    triggered = i
-                    break
-            if triggered == -1:
-                return all_figs, current_selection
-            current_fig = all_figs[triggered]
+    group = ctx.triggered_id["group"]
+    index = ctx.triggered_id["index"]
+    selected_data_prop = f'{{"group":"{group}","index":"{index}","type":"radviz-graph"}}.selectedData'
+    if selected_data_prop in ctx.triggered_prop_ids and len(ctx.triggered_prop_ids) == 1:
+        #this code path is entered when a new selection was catched
 
-            if current_fig is None:
-                return all_figs, current_selection 
+        #find the figure id in which the new selection was detected
+        triggered = -1
+        for i in range(len(all_ids)):
+            if all_ids[i]["index"] == index:
+                triggered = i
+                break
+        if triggered == -1:
+            return all_figs, current_selection
+        current_fig = all_figs[triggered]
 
-            datapoints = -1
-            for i in range(len(current_fig["data"])):
-                if "name" in current_fig["data"][i] and current_fig["data"][i]["name"] == "datapoints":
-                    datapoints = i
-            dp_trace = current_fig["data"][datapoints]
-            sel_loc = dp_trace["selectedpoints"] if "selectedpoints" in dp_trace else None
-            point_indices = dp_trace["text"]
-            sel_glob = [int(point_indices[loc_idx][3:]) for loc_idx in sel_loc] if sel_loc is not None else None
-            
-            out_selection = sel_glob
-            to_update = [i for i in range(len(all_ids)) if i != triggered]
+        if current_fig is None:
+            return all_figs, current_selection 
         
-        else:
-            for i in range(len(all_ids)):
-                if all_ids[i]["index"] == ctx.triggered_id["index"] or all_figs[i] is None:
-                    to_update.append(i)
+        #extract information about selected datapoints
+        datapoints = -1
+        for i in range(len(current_fig["data"])):
+            if "name" in current_fig["data"][i] and current_fig["data"][i]["name"] == "datapoints":
+                datapoints = i
+        dp_trace = current_fig["data"][datapoints]
+        sel_loc = dp_trace["selectedpoints"] if "selectedpoints" in dp_trace else None
+
+        if sel_loc is not None and not isinstance(sel_loc, list):
+            return all_figs, current_selection
+        
+        #convert local to global indices
+        sel_glob = original_dataframe.iloc[df_indices].index[sel_loc] if sel_loc is not None else None
+        
+        out_selection = sel_glob
+        to_update = [i for i in range(len(all_ids)) if i != triggered]
+    
+    else:
+        for i in range(len(all_ids)):
+            if all_ids[i]["index"] == ctx.triggered_id["index"] or all_figs[i] is None:
+                to_update.append(i)
 
         for i in to_update:
             all_figs[i] = update_single_radviz(i, out_selection)

@@ -4,7 +4,7 @@ import uuid
 from utils.cfg import original_dataframe,all_cluster_data
 import numpy as np
 class Panel:
-    def __init__(self, title: str = "Panel", id: str = None, width: int = 1, group: str = 'default'):
+    def __init__(self, title: str = "Panel", id: str = None, width: int = 1, state: dict = None):
         """
         Base class for all graph panels in the project.
         Args:
@@ -15,9 +15,9 @@ class Panel:
         """
         self.title = title
         self.id = id if id is not None else str(uuid.uuid4())
-        self.group = group  # <=== New group field!
+        self.group = "default"
         self.width = min(max(width, 1), 2)
-        self.state = dict()  # hold this panel's state variables
+        self.state = state or {}  # hold this panel's state variables
 
     def get_layout(self, state=None):
         """

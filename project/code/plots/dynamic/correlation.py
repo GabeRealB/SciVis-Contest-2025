@@ -11,8 +11,8 @@ from plots.dynamic.framework import Panel
 
 class CorrelationPanel(Panel):
     panel_type = "correlation"
-    def __init__(self, id=None, group='default'):
-        super().__init__(title="Correlation Matrix", id=id, group=group, width=2)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Correlation Matrix", id=id, width=2, state=state)
         
     def get_layout(self, state=None):
         base_layout = super().get_layout()

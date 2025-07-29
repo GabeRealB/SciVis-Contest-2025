@@ -66,8 +66,8 @@ def mixture_selector_layout(ptype="", state=None, id=None, group=None, suffix: s
 
 class InputMixtureSelectorPanel(Panel):
     panel_type= "input_mixture"
-    def __init__(self, id=None, group="default"):
-        super().__init__(title="Input Mixture Selector", id=id, group=group, width=1)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Input Mixture Selector", id=id, width=1, state=state)
 
 
     def get_layout(self, state=None) -> html.Div:
@@ -79,8 +79,8 @@ class InputMixtureSelectorPanel(Panel):
 
 class TargetMixtureSelectorPanel(Panel):
     panel_type= "target_mixture"
-    def __init__(self, id=None, group="default"):
-        super().__init__(title="Target Mixture Selector", id=id, group=group, width=1)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Target Mixture Selector", id=id, width=1, state=state)
 
 
     def get_layout(self, state=None) -> html.Div:
@@ -189,16 +189,17 @@ def register_callbacks_mixture_selector(app):
         }
         
 
-    @app.callback(
-        Output({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
-        Output({"type": "sampled-datapoint-indices", "group": MATCH}, "data"),
-        Input({"type": "current-indices", "group": MATCH}, "data"),
-        Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
-        Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
-    )
-    def update_sampled_datapoints(indices, input_mixture, target_mixture):
-        if indices is None or input_mixture is None or target_mixture is None:
-            return None, None
+@callback(
+    Output({"type": "sampled-datapoint-ids", "group": MATCH}, "data"),
+    Output({"type": "selected-datapoint-indices", "group": MATCH}, "data", allow_duplicate = True),
+    Input({"type": "current-indices", "group": MATCH}, "data"),
+    Input({"type": "selected-input-mixture", "group": MATCH}, "data"),
+    Input({"type": "selected-target-mixture", "group": MATCH}, "data"),
+    prevent_initial_call = True
+)
+def update_sampled_datapoints(indices, input_mixture, target_mixture):
+    if indices is None or input_mixture is None or target_mixture is None:
+        return None, None
 
         df = original_dataframe.iloc[indices]
         
@@ -226,16 +227,19 @@ def register_callbacks_mixture_selector(app):
 
         tree = cKDTree(datapoints)
 
-        distances, indices = tree.query(sample_points)
-        
-        sample_ids = [0]
-        filtered_indices = [indices[0]]
-        last_index = indices[0]
-        for i in range(1, samples):
-            if indices[i] != indices[i-1]:
-                last_index = indices[i]
-                sample_ids.append(i+1)
-                filtered_indices.append(indices[i])
-        indices = filtered_indices
+    distances, indices = tree.query(sample_points)
+    
+    sample_ids = [0]
+    filtered_indices = [indices[0]]
+    last_index = indices[0]
+    for i in range(1, samples):
+        if indices[i] != indices[i-1]:
+            last_index = indices[i]
+            sample_ids.append(i+1)
+            filtered_indices.append(indices[i])
+    indices = filtered_indices
+
+    #transform to global indices
+    indices = df.index[indices]
 
         return sample_ids, indices
