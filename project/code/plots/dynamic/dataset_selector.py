@@ -25,6 +25,8 @@ class ClusterSelectorPanel(Panel):
         min_level = min(levels) if levels else 0
         max_level = max(levels) if levels else 1
         initial_level = state.get('level', min_level)
+        if initial_level is None:
+            initial_level = min_level
         slider_marks = {lvl: str(lvl) for lvl in levels}
         return html.Div([ 
             html.Label('Clustering Method:', style={'margin': '0.5em 0 0 0'}),
@@ -52,6 +54,12 @@ class ClusterSelectorPanel(Panel):
                 tooltip={'always_visible': True},
                 included=False,
             ),
+            html.Button(
+                "Reset Selectionrestictions",
+                id={'type': 'cluster-selector-reset-selection-btn', 'index': self.id, 'group': self.group},
+                n_clicks=0,
+                style={'marginTop': '1em'}
+            ),
             dcc.Store(id={'type': 'panel-state-cluster-selector', 'index': self.id, 'group': self.group}),
             dcc.Store(id={'type': 'minimal-level-array', 'index': self.id, 'group': self.group}),
             dcc.Store(id={'type': 'max-level-array', 'index': self.id, 'group': self.group}),
@@ -67,6 +75,18 @@ class ClusterSelectorPanel(Panel):
 
 # --- REGISTER CALLBACKS FUNCTION ---
 def register_callbacks_dataset_select(app):
+    @app.callback(
+        Output({'type': 'group-restricted', 'group': MATCH}, 'data', allow_duplicate=True),
+        Input({'type': 'cluster-selector-reset-selection-btn', 'index': ALL, 'group': MATCH}, 'n_clicks'),
+        prevent_initial_call=True,
+    )
+    def reset_group_restricted(n_clicks_list):
+        # Only trigger if *any* button was pressed (i.e. n_clicks > 0)
+        triggered = dash.callback_context.triggered
+        if not triggered or all(nc == 0 or nc is None for nc in n_clicks_list):
+            raise dash.exceptions.PreventUpdate
+        # "Reset" means clear restriction = empty list
+        return []
     # Slider update callback (update slider UI based on dropdown)
     @app.callback(
         [
