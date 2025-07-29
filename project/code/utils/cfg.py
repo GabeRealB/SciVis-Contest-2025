@@ -1,5 +1,6 @@
 import os
 from utils.utils import load_data_to_dataframe,load_computed_columns,create_dictionaries , load_all_cluster_pyramids,build_full_popout_dict,compute_all_descendant_members
+from sklearn.preprocessing import StandardScaler, MinMaxScaler
 
 ROOT_DIR     = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DATA_DIR     = os.path.join(ROOT_DIR, "data")
@@ -107,3 +108,18 @@ for dimension in embeddings:
     for method in embeddings[dimension]:
         for name in embeddings[dimension][method]:
             print(f"{dimension} | {method} | {name} | shape: {embeddings[dimension][method][name].shape}")
+
+
+#create normalized dataframes for multi attr coloring etc 
+# Identify numeric columns (for safety/ completeness. we already have only numeric ones but whatever)
+numeric_cols = original_dataframe.select_dtypes(include=['number']).columns
+
+# StandardScaler
+zscored_arr = StandardScaler().fit_transform(original_dataframe[numeric_cols])
+zscored_dataframe = original_dataframe.copy()
+zscored_dataframe[numeric_cols] = zscored_arr
+
+# MinMaxScaler
+minmax_arr = MinMaxScaler().fit_transform(original_dataframe[numeric_cols])
+minmax_dataframe = original_dataframe.copy()
+minmax_dataframe[numeric_cols] = minmax_arr

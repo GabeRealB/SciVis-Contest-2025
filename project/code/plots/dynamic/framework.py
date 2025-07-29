@@ -1,10 +1,11 @@
 #framework.py holds the panel blueprints for the app
-from dash import html, dcc, Output, Input, State, MATCH, ALL
+from dash import html, dcc, Output, Input, State, MATCH, ALL,no_update
 import uuid 
 from utils.cfg import original_dataframe,all_cluster_data
 import numpy as np
+import dash
 class Panel:
-    def __init__(self, title: str = "Panel", id: str = None, width: int = 1, state: dict = None):
+    def __init__(self, title: str = "Panel", id: str = None, width: int = 1, state: dict = None,group=None):
         """
         Base class for all graph panels in the project.
         Args:
@@ -15,7 +16,7 @@ class Panel:
         """
         self.title = title
         self.id = id if id is not None else str(uuid.uuid4())
-        self.group = "default"
+        self.group = "default" if group is None else str(group)
         self.width = min(max(width, 1), 2)
         self.state = state or {}  # hold this panel's state variables
 
@@ -106,7 +107,7 @@ class SelectableOptionsPanel:
                 value=highlight,
                 id={'type': f'{self.base_prefix}-checklist', 'index': self.id, 'group': self.group},
                 inline=True,
-                style={'display': 'inline-block', 'marginRight': '16px'}
+                style={'display': 'inline-block'}
             ),
             dcc.RadioItems(
                 options=[
@@ -117,7 +118,7 @@ class SelectableOptionsPanel:
                 value=restrict_radio,
                 id={'type': f'{self.base_prefix}-restrict', 'index': self.id, 'group': self.group},
                 inline=True,
-                style={'display': 'inline-block', 'marginRight': '16px'}
+                style={'display': 'inline-block'}
             ),
             dcc.RadioItems(
                 options=[
@@ -128,7 +129,7 @@ class SelectableOptionsPanel:
                 value=expand_radio,
                 id={'type': f'{self.base_prefix}-expandcollapse', 'index': self.id, 'group': self.group},
                 inline=True,
-                style={'display': 'inline-block', 'marginRight':'16px'}
+                style={'display': 'inline-block'}
             ),
             dcc.Checklist(
                 options=[
@@ -137,16 +138,18 @@ class SelectableOptionsPanel:
                 value=show_clustersize,
                 id={'type': f'{self.base_prefix}-clustersize', 'index': self.id, 'group': self.group},
                 inline=True,
-                style={'display': 'inline-block', 'marginRight': '16px'}
+                style={'display': 'inline-block'}
             )
         ], style={
-            'position': 'absolute',
-            'right': '12px',
-            'top': '-24px',
-            'zIndex': 10,
-            'fontSize': '0.95em',
-            'background': 'rgba(255,255,255,0.92)'
-        })
+                'width': '100%',
+                'backgroundColor': 'white',
+                'borderRadius': '10px',
+                'border': '1px solid #ddd',
+                'padding': '20px',
+                'boxSizing': 'border-box',
+                'gridColumn': f'span {self.width}',
+                'minWidth': '0'
+            })
 
     def get_content(self, state=None):
         # Override in subclass to return the main plot/figure/anything for this panel
@@ -195,7 +198,7 @@ class SelectableOptionsPanel:
             'boxSizing': 'border-box',
             'gridColumn': f'span {self.width}',
             'minWidth': '0',
-            'margin':'18px'
+            'margin':'0px'
         })
     def shown_indices_store(self, shown_indices):
         return dcc.Store(
@@ -211,7 +214,6 @@ class SelectableOptionsPanel:
         """
          
         
-        from dash import no_update 
 
         @app.callback(
             Output({'type': 'restrict-panel', 'index': MATCH, 'group': MATCH}, 'data'),
@@ -249,18 +251,25 @@ class SelectableOptionsPanel:
             return []
                 
 
-
+ 
         @app.callback(
             Output({'type': 'selection-panel', 'index': MATCH, 'group': MATCH}, 'data'),
             Input({'type': f'{cls.base_prefix}-plot', 'index': MATCH, 'group': MATCH}, 'selectedData'),
             State({'type': f'{cls.base_prefix}-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
         )
         def store_panel_raw_selection(selectedData, shown_indices):
-            # Always store the selected global indices from the plot
-            if not (selectedData and "points" in selectedData and shown_indices):
-                return []
-            sel = [shown_indices[pt["pointIndex"]] for pt in selectedData["points"]]
-            return sel
+            print("selectedData callback: selectedData =", selectedData)
+            if selectedData is None or shown_indices is None:
+                print("return dash.no_update")
+                return no_update
+            if "points" in selectedData and len(selectedData["points"]) > 0:
+                sel = [shown_indices[pt["pointIndex"]] for pt in selectedData["points"]]
+                print("return sel", sel)
+                return sel
+            print("return dash.no_update")
+            # For all other cases (including {points: []})—do nothing
+            return no_update
+
         @app.callback(
             Output({'type': 'selected-datapoint-indices', 'group': MATCH}, 'data', allow_duplicate=True),
             [
@@ -270,11 +279,17 @@ class SelectableOptionsPanel:
             prevent_initial_call=True,
         )
         def update_group_selected_indices(selection_lists, state_lists):
-            # Only highlight if the panel's highlight_checkbox is ON
+            # Always re-scan all panels for most recent active highlight
             for sel, panelstate in zip(reversed(selection_lists), reversed(state_lists)):
-                if panelstate and panelstate.get('highlight_selected'):
-                    if sel and len(sel) > 0:
-                        return sel
+                if panelstate and panelstate.get('highlight_selected') and sel is not None and len(sel) > 0:
+                    print("send to highlighting store:", len(sel))
+                    return sel
+            # If nobody has highlight_selected ON, clear
+            if not any(ps and ps.get('highlight_selected', False) for ps in state_lists):
+                print("RESET group select, no one has it ON")
+                return []
+            # Else: return [], sticky if needed
+            print("empty list to highlight indices (nothing to show)")
             return no_update
         @app.callback(
             Output({'type': 'collapse-panel', 'index': MATCH, 'group': MATCH}, 'data'),

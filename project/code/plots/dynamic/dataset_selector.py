@@ -24,9 +24,9 @@ class ClusterSelectorPanel(Panel):
         levels = sorted(self.all_clusterdicts[initial_method]['level_reps']) if initial_method else [0]
         min_level = min(levels) if levels else 0
         max_level = max(levels) if levels else 1
-        initial_level = state.get('level', min_level)
+        initial_level = state.get('level', None)
         if initial_level is None:
-            initial_level = min_level
+            initial_level = min_level 
         slider_marks = {lvl: str(lvl) for lvl in levels}
         return html.Div([ 
             html.Label('Clustering Method:', style={'margin': '0.5em 0 0 0'}),
@@ -145,9 +145,8 @@ def register_callbacks_dataset_select(app):
         current_level_array = np.full(N, -1, dtype=int)
         reps_at_sel_level = info["level_reps"].get(selected_level, [])
         for rep in reps_at_sel_level:
-            current_level_array[rep] = selected_level  # <--- ONLY the rep idx
-        print(f"Assigned selected_level to {len(reps_at_sel_level)} indices.") # should be 100 if 100 reps
-        # (you can keep the rest, for deeper/lower level assignments if desired)
+            current_level_array[rep] = selected_level 
+        print(f"Assigned selected_level to {len(reps_at_sel_level)} indices.") 
         lower_level_count = 0
         for level in sorted(info["level_reps"]):
             if level >= selected_level:
@@ -156,13 +155,13 @@ def register_callbacks_dataset_select(app):
                 if current_level_array[rep] == -1:
                     current_level_array[rep] = level
                     lower_level_count += 1
-        print(f"Assigned lower (<selected) levels to {lower_level_count} more indices.")
+        """ print(f"Assigned lower (<selected) levels to {lower_level_count} more indices.")
         print(f"Unique values in minimal_level_array: {np.unique(minimal_level_array)}")
         print(f"Unique values in max_level_array: {np.unique(max_level_array)}")
         print(f"Unique values in current_level_array: {np.unique(current_level_array)}")
         print(f"Sample minimal (non-neg): {np.where(minimal_level_array>=0) [0][:10]}")
         print(f"Sample current (non-neg): {np.where(current_level_array>=0) [0][:10]}")
-        print(f"=== [end level_arrays] ===\n")
+        print(f"=== [end level_arrays] ===\n") """
         print("BIG0",np.sum(current_level_array >= 0) )
 
         return (

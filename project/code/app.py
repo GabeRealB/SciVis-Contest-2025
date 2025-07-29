@@ -15,10 +15,8 @@ from plots.dynamic.mixture_selector import register_callbacks_mixture_selector
 from plots.dynamic.dataset_filter import register_df_filter_callbacks
 from plots.dynamic.column_selector import register_callbacks_columselector
 from plots.dynamic.visualization import register_callbacks_visualization_panel
-from plots.dynamic.correlation import register_callbacks_correlationpanel
-from plots.dynamic.input_segment_feature_plots import register_callbacks_feature_plots
-from plots.dynamic.metrics import register_callbacks_metrics
-from plots.dynamic.feature_optimizer import register_callbacks_feature_optimizer
+from plots.dynamic.correlation import register_callbacks_correlationpanel 
+from plots.dynamic.metrics import register_callbacks_metrics 
 from plots.dynamic.embedding_explorer_2d_3d import SelectableOptionsPanel,register_embeddings_panel_plot_callback
 from plots.dynamic.embedding_metrics import register_callbacks_embedding_compare_panel
 from plots.dynamic.latent_explorer_vae import register_callbacks_latentexplorerpanel 
@@ -40,10 +38,8 @@ register_callbacks_mixture_selector(app)
 register_df_filter_callbacks(app)
 register_callbacks_columselector(app)
 register_callbacks_visualization_panel(app)
-register_callbacks_correlationpanel(app)
-register_callbacks_feature_plots(app)
-register_callbacks_metrics(app)
-register_callbacks_feature_optimizer(app)
+register_callbacks_correlationpanel(app) 
+register_callbacks_metrics(app) 
 register_embeddings_panel_plot_callback(app)
 SelectableOptionsPanel.register_selection_callback(app, original_dataframe)
 SelectableOptionsPanel.register_selection_persistence_callback(app)
@@ -138,7 +134,7 @@ def dbg(indices): print("CB received indices:", repr(indices) if indices ==None 
 def dbg(indices):
     print("CB received indices:", repr(indices) if indices ==None else len(indices))
     return no_update """
-
+""" 
 @app.callback(
     Output({'type': 'selected-datapoint-indices', 'group': MATCH}, 'data', allow_duplicate=True),
     [
@@ -175,7 +171,7 @@ def update_group_selected_indices(
             indices = [pt['pointIndex'] for pt in sel_data['points']]
             print(f"SELECTED {len(indices)} points in plot {sel_id}")
             return indices
-    return no_update
+    return no_update """
 def filter_mask_for_df(df, filter_dict):
     if not filter_dict:
         return np.ones(len(df), dtype=bool)
@@ -315,229 +311,7 @@ def update_current_level_array(expand_indices, collapse_indices, curr_level_arra
         return levels.tolist()
     else:
         return dash.no_update
-""" @app.callback(
-    Output({'type': 'current-indices', 'group': MATCH}, 'data'),
-    [
-        Input({'type': 'group-restricted',  'group': MATCH}, 'data'), # indices to restrict to either from prior exclusion or restriction
-        Input({'type': 'group-expanded',  'group': MATCH}, 'data'), # indices to do expand action on
-        Input({'type': 'group-collapsed',  'group': MATCH}, 'data'), # indices to do collapse action on 
-        Input({'type': 'current-level-array', 'group': MATCH}, 'data'),
-        Input({'type': 'current-filter', 'group': MATCH}, 'data'), 
-    ]
-)
-def compute_final_indices(group_restricted, group_expanded, group_collapsed, level_array, filter_dict):
-    # Start with restriction, if present
-    if group_restricted and len(group_restricted) > 0:
-        # --> Use restrict indices as our "base"
-        print("group restrict callback in app")
-        indices = np.array(group_restricted, dtype=int)
-    else:
-        indices = np.arange(len(original_dataframe))
-    
-    # Apply expansion if present
-    if group_expanded and len(group_expanded) > 0:
-        # --- TODO: Expand indices logic ---
-        # For example, you might add in children/descendents/cluster members
-        # indices = expand_indices(indices, group_expanded, ...)
-        pass
-
-    # Apply collapse if present
-    if group_collapsed and len(group_collapsed) > 0:
-        # --- TODO: Collapse indices logic ---
-        # For example, you might remove certain clusters/members
-        # indices = collapse_indices(indices, group_collapsed, ...)
-        pass
-
-    # Apply level logic (if any)
-    if level_array is not None:
-        level_array = np.array(level_array)
-        indices = indices[level_array[indices] >= 0]
-
-    # Apply filter logic
-    if filter_dict:
-        filter_mask = filter_mask_for_df(original_dataframe, filter_dict or {})
-        indices = indices[filter_mask[indices]]
-
-    print("final indices num", len(indices))
-    return indices.tolist() """
-'''@app.callback(
-    Output({'type': 'clustersizes', 'group': MATCH}, 'data'),
-    [
-        Input({'type': 'current-level-array', 'group': MATCH}, 'data'),
-        Input({'type': 'current-indices', 'group': MATCH}, 'data'),
-        Input({'type': 'selected-algorithm', 'group': MATCH}, 'data')
-    ]
-)
-def update_clustersizes(level_array, current_indices, method):
-    if level_array is None or not current_indices or not method:
-        return {}
-    all_cluster_data
-    # Your cluster dict for the current method
-    result = all_cluster_data[method]
-    # You should get the "current level"
-    current_level = get_current_level_somehow()  # Pass this in or infer it; depends on your setup
-
-    clustersizes = get_clustersizes_for_indices(result, current_level, current_indices)
-    return clustersizes
-'''
-#and for traversal
-'''@callback(
-    [
-        Output({'type': 'current-level-array', 'group': MATCH}, 'data', allow_duplicate=True),
-        Output({'type': 'current-indices', 'group': MATCH}, 'data'),
-        Output({'type': 'selected-datapoint-indices', 'group': MATCH}, 'data'),   # For highlight
-        Output({'type': 'expand-message', 'group': MATCH}, 'children'),
-    ],
-    [
-        Input({'type': 'selectpanel-action-modes', 'index': MATCH, 'group': MATCH}, 'value'),  # e.g. Checklist: ['restrict','popout',...]
-        Input({'type': 'embedding-plot', 'index': MATCH, 'group': MATCH}, 'selectedData'),
-    ],
-    [
-        State({'type': 'current-level-array', 'group': MATCH}, 'data'),
-        State({'type': 'current-indices', 'group': MATCH}, 'data'),
-        State({'type': 'selected-datapoint-indices', 'group': MATCH}, 'data'),
-        State({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
-    ],
-    prevent_initial_call=True,
-)
-def process_select_actions(action_modes, selectedData, current_level_array, current_indices, highlighted_indices, method):
-    """
-    General callback to process selection on clusters/items with multiple possible actions:
-    - restrict: restrict current_indices to selection
-    - exclude: remove selected from current_indices
-    - highlight: update highlighted_indices
-    - popout: advance levels in hierarchy
-    - popin: collapse levels in hierarchy
-    Actions are processed in order: restrict, exclude, highlight, popout, popin
-    """
-    from dash import no_update
-    import numpy as np
-
-    out_msg = []
-    # Defensive: handle basics
-    if not action_modes or not selectedData or not selectedData.get('points') or not method:
-        return [no_update]*4
-
-    # Convert selected plot indices to global
-    selected_idxs = [pt['pointIndex'] for pt in selectedData['points']]
-    sel_custom = [pt.get('customdata') for pt in selectedData['points']]
-
-    # Start with current state arrays for mutation
-    cla = np.array(current_level_array) if current_level_array is not None else None
-    current = list(current_indices) if current_indices is not None else None
-    highlights = set(highlighted_indices or [])
-
-    # Use cluster hierarchy if needed
-    from utils.cfg import all_cluster_data
-    cluster_info = all_cluster_data[method]
-    popout_dict = cluster_info['full_popout_dict']
-    upper_bound_array = cluster_info['depth_array']
-
-    # RESTRICT (keep only selected in current_indices)
-    if 'restrict' in action_modes and current is not None:
-        new_current = [idx for idx in current if idx in selected_idxs]
-        out_msg.append(f"Restricted to {len(new_current)} points.")
-        current = new_current
-
-    # EXCLUDE (remove selected from current_indices)
-    if 'exclude' in action_modes and current is not None:
-        new_current = [idx for idx in current if idx not in selected_idxs]
-        out_msg.append(f"Excluded {len(selected_idxs)} points.")
-        current = new_current
-
-    # HIGHLIGHT (set highlighted_indices array)
-    if 'highlight' in action_modes:
-        highlights = set(selected_idxs)
-        out_msg.append(f"Highlighted {len(selected_idxs)} points.")
-
-    # Prepare cluster (L,R) keys for popout/popin; try to fetch from customdata if present
-    selected_clusters = []
-    for cd in sel_custom:
-        if cd and isinstance(cd, (list, tuple)) and len(cd) == 2:
-            try:
-                L, R = int(cd[0]), int(cd[1])
-                selected_clusters.append((L, R))
-            except Exception:
-                continue
-
-    N = len(cla) if cla is not None else 0
-
-    # POPOUT: for each selected cluster, popout to next level
-    if 'popout' in action_modes and cla is not None:
-        changed = set()
-        for L, R in selected_clusters:
-            key = (L, R)
-            if key not in popout_dict:
-                continue
-            children = popout_dict[key].get("children", [])
-            leaf_members = popout_dict[key].get("leaf_members", [])
-            if not children and leaf_members:  # leaf: popout its members
-                for idx in leaf_members:
-                    if 0 <= idx < N:
-                        new_level = L+1
-                        max_allowed = upper_bound_array[idx]
-                        if cla[idx] < new_level and new_level <= max_allowed:
-                            cla[idx] = new_level
-                            changed.add(idx)
-            else:  # internal: pop its children
-                for child_key in children:
-                    cl, cr = child_key
-                    new_level = L+1
-                    if 0 <= cr < N:
-                        max_allowed = upper_bound_array[cr]
-                        if cla[cr] < new_level and new_level <= max_allowed:
-                            cla[cr] = new_level
-                            changed.add(cr)
-        if changed: out_msg.append(f"Popped out {len(changed)} cluster members/subclusters.")
-
-    # POPIN: for each selected cluster, collapse (set level = -1)
-    if 'popin' in action_modes and cla is not None:
-        changed = set()
-        for L, R in selected_clusters:
-            cla[R] = -1
-            changed.add(R)
-        if changed: out_msg.append(f"Collapsed {len(changed)} clusters.")
-
-    # Prepare output in expected types
-    out_cla = cla.tolist() if cla is not None else no_update
-    out_current = current if current is not None else no_update
-    out_highlights = list(highlights) if highlights else []
-    msg = " ".join(out_msg) if out_msg else "No action."
-    return out_cla, out_current, out_highlights, msg'''
-""" 
-
-@app.callback(
-    Output({'type': 'current-indices', 'group': MATCH}, 'data'),
-    Input({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
-    Input({'type': 'selected-cluster-size', 'group': MATCH}, 'data'),
-    Input({'type': 'current-filter', 'group': MATCH}, 'data'),
-) 
-def update_current_indices(selected_algorithm, cluster_size, filter_dict):
-    if not selected_algorithm or not cluster_size:
-        return None
-
-    algo = selected_algorithm
-    size = cluster_size
-    #TODO row mask by clustering
-    try:
-        cluster_mask = row_masks[algo][str(size)]
-    except KeyError:
-        try:
-            cluster_mask = row_masks[algo][int(size)]
-        except Exception:
-            return None, None
-
-    filter_mask = filter_mask_for_df(original_dataframe, filter_dict or {})
-    #print("cluster_mask shape:", cluster_mask.shape)
-    #print("filter_mask shape:", filter_mask.shape)
-    
-    if len(cluster_mask) != len(filter_mask):
-        raise ValueError("Incompatible mask lengths! Check your logic.")
-    combined_mask = cluster_mask & filter_mask
-    #print("masksum",np.sum(combined_mask))
-    indices = np.where(combined_mask)[0].tolist()
-    return indices """
-
+ 
 # Callback for delete button
 @app.callback(
     Output({'type':'panels-store'}, 'data', allow_duplicate=True),
@@ -651,7 +425,7 @@ def render_panels(panels_data, registry,current_indices):
             selection_state = panel_reg.get('selection', {})
             if selection_state:
                 state['selection'] = selection_state
-        print(f"[RENDER] id={panel_id} group={panel_group} panel_type={panel_type} state={state}")
+        print(f"[RENDER] id={panel_id} group={panel_group} panel_type={panel_type}")# state={state}")
         rendered_panels.append(panel.get_layout(state=state))
     return rendered_panels
          
@@ -1046,115 +820,6 @@ def update_preset_dropdown(_):
     except Exception as e:
         print(f'[Preset Dropdown] Fehler beim Lesen der Presets: {e}')
         return []
-
-# --- Save Button Callback (SaveLoadPanel) ---
-from dash import no_update
-import json
-from utils.cfg import data
-
-@app.callback(
-    Output('panel-selector-save-download', 'data'),
-    Input('panel-selector-save-btn', 'n_clicks'),
-    State({'type': 'panels-store'}, 'data'),
-    State('panel_registry', 'data'),
-    State('panel-selector-save-filename', 'value'),
-    prevent_initial_call=True
-)
-def on_save_button_click(n_clicks, panels_store, registry, filename):
-    try:
-        panels_to_save = []
-        for panel in panels_store:
-            panel_id = panel['id']
-            panel_type = panel.get('panel_type') or panel.get('type')
-            reg_key = f"{panel_id}::default"
-            state = None
-            if registry and reg_key in registry:
-                state = registry[reg_key].get(panel_type)
-            panels_to_save.append({
-                'id': panel_id,
-                'panel_type': panel_type,
-                'width': panel.get('width', 1),
-                'state': state
-            })
-        # Download als JSON-Datei
-        fname = filename or "panels_store"
-        if fname.lower().endswith('.json'):
-            fname = fname[:-5]
-        fname = fname + '.json'
-        return dict(
-            content=json.dumps(panels_to_save, indent=2),
-            filename=fname
-        )
-    except Exception as e:
-        print(f'[Save] Fehler beim Speichern: {e}')
-        return dash.no_update
-
-# --- Load Button Callback (SaveLoadPanel) ---
-@app.callback(
-    [Output({'type': 'panels-store'}, 'data', allow_duplicate=True),
-     Output('panel_registry', 'data', allow_duplicate=True)],
-    Input('panel-selector-load-upload', 'contents'),
-    State('panel-selector-load-upload', 'filename'),
-    prevent_initial_call=True
-)
-def on_load_button_upload(contents, filename):
-    # Lade panels_store.json aus hochgeladener Datei und baue registry
-    if contents is None:
-        return dash.no_update, dash.no_update
-    try:
-        content_type, content_string = contents.split(',')
-        decoded = base64.b64decode(content_string)
-        panels_to_load = json.loads(decoded.decode('utf-8'))
-        print(f'[Load] Datei {filename} erfolgreich geladen.')
-        print(f'[Load] {panels_to_load}')
-        # type_to_class automatisch aus panel_selector.available_panels generieren
-        type_to_class = {}
-        for category, panels in panel_selector.available_panels.items():
-            for name, PanelClass in panels.items():
-                panel_type = getattr(PanelClass, 'panel_type', None)
-                if panel_type is None:
-                    # Fallback: Name der Klasse als panel_type
-                    panel_type = PanelClass.__name__.replace('Panel', '').lower()
-                type_to_class[panel_type] = PanelClass
-        global panel_objects
-        panel_objects.clear()
-        panels_store = []
-        registry = {}
-        for panel in panels_to_load:
-            panel_id = panel['id']
-            panel_type = panel.get('panel_type') or panel.get('type')
-            panel_width = panel.get('width', 1)
-            state = panel.get('state')
-            PanelClass = type_to_class.get(panel_type)
-            if PanelClass is not None:
-                panel_objects[panel_id] = PanelClass(id=panel_id)
-            else:
-                print(f"[Load] Unbekannter panel_type: {panel_type}")
-            panels_store.append({'id': panel_id, 'panel_type': panel_type, 'width': panel_width})
-            reg_key = f"{panel_id}::default"
-            registry[reg_key] = {panel_type: state}
-        return panels_store, registry
-    except Exception as e:
-        print(f'[Load] Fehler beim Laden: {e}')
-        return dash.no_update, dash.no_update
-
-@app.callback(
-    Output('panel-selector-preset-dropdown', 'options'),
-    Input('panel-selector-preset-dropdown', 'id')
-)
-def update_preset_dropdown(_):
-    # Suche nach Preset-Dateien im data/states-Ordner
-    preset_dir = data('states')
-    try:
-        files = glob.glob(os.path.join(preset_dir, '*.json'))
-        options = [
-            {'label': os.path.basename(f), 'value': os.path.basename(f)}
-            for f in files
-        ]
-        return options
-    except Exception as e:
-        print(f'[Preset Dropdown] Fehler beim Lesen der Presets: {e}')
-        return []
-
+ 
 if __name__ == '__main__':
     app.run(debug=True)

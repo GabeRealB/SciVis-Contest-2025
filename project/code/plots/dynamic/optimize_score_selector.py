@@ -52,7 +52,7 @@ class IntervalScorePanel(SelectableOptionsPanel):
 # Registration for app/callbacks ----------------
 
 def register_intervalscorepanel_callbacks(app):
-
+    
     @app.callback(
         Output({'type':'intervalscore-controls','index':MATCH,'group':MATCH}, 'children'),
         Input({'type':'intervalscore-attr-dropdown','index':MATCH,'group':MATCH},'value'),

@@ -1,7 +1,7 @@
 import numpy as np
 from scipy.spatial import cKDTree
 
-from dash import html, dcc, callback, ctx, Input, Output, State, MATCH, ALL
+from dash import html, dcc, callback, ctx, Input, Output, State, MATCH, ALL, no_update
 
 from utils.cfg import original_dataframe
 from plots.dynamic.framework import Panel
@@ -198,8 +198,9 @@ def register_callbacks_mixture_selector(app):
     prevent_initial_call = True
 )
 def update_sampled_datapoints(indices, input_mixture, target_mixture):
+    print("update_sampled_datapoints MIXTURE SELECTOR")
     if indices is None or input_mixture is None or target_mixture is None:
-        return None, None
+        return no_update, no_update #DO NOT clear selections from other sources!
 
         df = original_dataframe.iloc[indices]
         
