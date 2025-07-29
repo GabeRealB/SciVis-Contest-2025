@@ -625,34 +625,34 @@ def update_radviz(
         title_submit = all_title_submit[idx]
         title_unfocus = all_title_unfocus[idx]
 
-            if not df_indices:
-                return go.Figure()
+        if not df_indices:
+            return go.Figure()
 
-            if anchor_points == "Selected Features" and (selected_features is None or len(selected_features) == 0):
-                return go.Figure()
+        if anchor_points == "Selected Features" and (selected_features is None or len(selected_features) == 0):
+            return go.Figure()
 
-            if ctx.triggered_id["type"] == "radviz_title" and title_submit < 1 and title_unfocus < 1:
-                return current_fig 
-            
-            df = original_dataframe.iloc[df_indices]
+        if ctx.triggered_id["type"] == "radviz_title" and title_submit < 1 and title_unfocus < 1:
+            return current_fig 
+        
+        df = original_dataframe.iloc[df_indices]
 
-            marker_dir = None
+        marker_dir = None
 
-            ft_arrows = None
+        ft_arrows = None
 
-            if "show-sens-vol-corr" in bools:
-                isvc_entry = inpt_sens_vol_corr[colored_feature]
+        if "show-sens-vol-corr" in bools:
+            isvc_entry = inpt_sens_vol_corr[colored_feature]
 
-                ft_arrows = {
-                    ft: (isvc_entry[ft]["correlation"], isvc_entry[ft]["volatility"], isvc_entry[ft]["sensitivity"])
-                    for ft in inpt_fts
-                }
+            ft_arrows = {
+                ft: (isvc_entry[ft]["correlation"], isvc_entry[ft]["volatility"], isvc_entry[ft]["sensitivity"])
+                for ft in inpt_fts
+            }
 
-            if inpt_mixture is not None and target_mixture is not None:
-                marker_dir = {
-                    ft: target_mixture[ft] - inpt_mixture[ft]
-                    for ft in inpt_fts
-                }
+        if inpt_mixture is not None and target_mixture is not None:
+            marker_dir = {
+                ft: target_mixture[ft] - inpt_mixture[ft]
+                for ft in inpt_fts
+            }
 
         radviz = RadVizPlotly(
             df, 
@@ -673,7 +673,7 @@ def update_radviz(
             limits = "percentage"
         )
 
-            return radviz.fig
+        return radviz.fig
 
         def update_all_radviz():
             for i in range(len(all_ids)):

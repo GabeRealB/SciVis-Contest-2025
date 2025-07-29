@@ -242,4 +242,4 @@ def update_sampled_datapoints(indices, input_mixture, target_mixture):
     #transform to global indices
     indices = df.index[indices]
 
-        return sample_ids, indices
+    return sample_ids, indices
