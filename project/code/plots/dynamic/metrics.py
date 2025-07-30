@@ -119,7 +119,7 @@ def create_metrics_component(state=None):
     """Create the metrics dropdown, display, and coverage component."""
     state = state or {}
     folders = get_metrics_folders(METRICS_BASE_PATH)
-    value = state.get('metrics_folder', folders[0] if folders else None)
+    value = state.get('metrics_folder', None)
     return html.Div([
         html.Div([
             html.Label('Metrics Dataset:'),
@@ -135,9 +135,12 @@ def create_metrics_component(state=None):
         ]),
         html.Div([
             html.H3('Coverage Distribution'),
-            dcc.Graph(id={'type': 'coverage-plot', 'group': 'default'})
+            dcc.Graph(id={'type': 'coverage-plot', 'group': 'default'}),
+            html.P("The earlier the graph reaches 1, the better", style={'marginTop': '8px', 'fontStyle': 'italic', 'color': '#666'})
         ])
     ], style={'display': 'flex', 'flexDirection': 'column'})
+
+
 def register_callbacks_metrics(app):
     @app.callback(
         [
@@ -163,11 +166,12 @@ def register_callbacks_metrics(app):
         except Exception as e:
             print(f"Error loading metrics: {e}")
             return html.Div('Error loading metrics'), go.Figure()
+            
 class MetricsPanel(Panel):
     panel_type = "metrics"
 
     def __init__(self, id: str = None, state=None):
-        super().__init__(title="Metrics & Coverage", id=id, width=width, state=state)
+        super().__init__(title="Metrics & Coverage", id=id, width=2, state=state)
 
     def get_layout(self, state=None):
         base_layout = super().get_layout()

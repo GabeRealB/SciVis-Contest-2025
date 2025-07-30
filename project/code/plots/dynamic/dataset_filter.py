@@ -219,7 +219,7 @@ def register_df_filter_callbacks(app):
             dcc.Dropdown(
                 id={'type': 'filter-attribute', 'index': next_index},
                 options=get_attribute_options(df),
-                value=attr,
+                value=None,
                 placeholder="Select Attribute",
                 style={'width': '200px', 'marginRight': '10px'}
             ),
@@ -315,7 +315,6 @@ def register_df_filter_callbacks(app):
         prevent_initial_call=True
     )
     def update_histogram(selected_attr):
-        print("GÜNTHER")
         import numpy as np
         if not selected_attr or selected_attr not in original_dataframe.columns:
             fig = go.Figure()

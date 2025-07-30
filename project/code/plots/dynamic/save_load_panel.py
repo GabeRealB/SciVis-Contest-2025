@@ -1,5 +1,9 @@
 from plots.dynamic.framework import Panel
-from dash import html, dcc
+from dash import html, dcc, callback, Input, Output, State
+from utils.utils import data
+import glob
+import os
+import json
 
 class SaveLoadPanel(Panel):
     def __init__(self):
@@ -13,6 +17,20 @@ class SaveLoadPanel(Panel):
         # Remove the delete button (second child)
         header.children = [header.children[0]]
         # Zweispaltiges Layout: links Load, rechts Save
+
+        preset_dir = data('states')
+        print(f"[PRESET DROPDOWN] preset_dir={preset_dir}")
+        try:
+            files = glob.glob(os.path.join(preset_dir, '*.json'))
+            options = [
+                {'label': os.path.basename(f), 'value': os.path.basename(f)}
+                for f in files
+            ]
+            print(f"[PRESET DROPDOWN] options={options}")
+        except Exception as e:
+            print(f'[Preset Dropdown] Fehler beim Lesen der Presets: {e}')
+            options = []
+        
         content_div = base_layout.children[2]
         content_div.children = html.Div([
             # Load-Bereich (links)
@@ -20,7 +38,7 @@ class SaveLoadPanel(Panel):
                 dcc.Upload(
                     id='panel-selector-load-upload',
                     children=html.Div([
-                        html.Div('Datei hierher ziehen', style={
+                        html.Div('Drag file here', style={
                             'fontSize': '1em',
                             'color': '#888',
                             'height': '100%',
@@ -51,11 +69,10 @@ class SaveLoadPanel(Panel):
                 ),
                 dcc.Dropdown(
                     id='panel-selector-preset-dropdown',
-                    options=[],
+                    options=options,
                     placeholder='Choose preset...',
                     style={'width': '100%', 'marginBottom': '12px'}
                 ),
-                html.Button('Load', id='panel-selector-load-btn', n_clicks=0, className='primary-button', style={'width': '100%', 'marginBottom': '0px'})
             ], style={'flex': '1', 'display': 'flex', 'flexDirection': 'column', 'marginRight': '20px', 'minWidth': '180px'}),
             # Save-Bereich (rechts)
             html.Div([
@@ -103,4 +120,6 @@ class SaveLoadPanel(Panel):
                 dcc.Download(id='panel-selector-save-download'),
             ], style={'flex': '1', 'display': 'flex', 'flexDirection': 'column', 'minWidth': '180px'})
         ], style={'display': 'flex', 'flexDirection': 'row', 'gap': '10px', 'width': '100%'})
-        return base_layout 
+        return base_layout
+
+ 
