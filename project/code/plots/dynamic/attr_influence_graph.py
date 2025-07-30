@@ -26,19 +26,69 @@ class AttributeInfluenceGraphPanel(Panel):
     def __init__(self, id=None, state=None):
         super().__init__(
             title="Attribute Influence Graph (Swap views at top!)",
-            id=id, width=2, state=state
+            id=id, 
+            width=1,   
+            state=state
         )
 
-    def get_layout(self, state=None):
+    def get_layout(self, state=None): 
+        base_layout = super().get_layout(state)
+        content_div = base_layout.children[2]  # this is the content panel
+
         state = state or {}
         to_change_default = input_parameters
         to_display_default = metrics
         to_change = state.get("to_change", to_change_default)
         to_display = state.get("to_display", to_display_default)
         which_mode = state.get("which_mode", "mi")
-        return html.Div([
+
+        content_div.children = html.Div([
             html.Div([
-                html.Label("Edge Info:"),
+                html.B("Edge Color:"), html.Span(" red = negative Pearson, yellow = zero, green = positive Pearson"),
+                html.Br(),
+                html.B("Edge thickness:"), html.Span(" thicker edge when hovered"),
+                html.Br(),
+                html.B("Node position:"), html.Span(" closer nodes = higher influence (weighted by selected index)"),
+                html.Br(),
+                html.Span("Layout: spring_layout force-directed, edge distance ⬇ if weight ⬆."),
+                html.Br(),
+                html.Div([
+                    html.Div([
+                        html.Label("Input parameter (to_change):", style={"fontWeight": "bold"}),
+                        dcc.Dropdown(
+                            input_parameters,
+                            value=to_change,
+                            id={'type': 'attr-micorr-to_change', 'index': self.id, 'group': self.group},
+                            multi=True,
+                            style={
+                                "minWidth": "180px",
+                                "maxWidth": "250px",
+                                "flex": 1,
+                                "marginRight": "24px"
+                            }
+                        ),
+                    ], style={"display": "flex", "flexDirection": "column", "flex": "1", "marginRight": "20px"}),
+                    html.Div([
+                        html.Label("Metric (to_display):", style={"fontWeight": "bold"}),
+                        dcc.Dropdown(
+                            metrics,
+                            value=to_display,
+                            id={'type': 'attr-micorr-to_display', 'index': self.id, 'group': self.group},
+                            multi=True,
+                            style={
+                                "minWidth": "240px",
+                                "maxWidth": "340px",
+                                "flex": 2,
+                            }
+                        ),
+                    ], style={"display": "flex", "flexDirection": "column", "flex": "2"}),
+                ], style={
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "alignItems": "flex-end",
+                    "gap": "12px"
+                }),
+                html.Label("Edge Info:", style={"marginRight": "12px", "fontWeight": "bold"}),
                 dcc.RadioItems(
                     options=[
                         {"label": "Mutual Info", "value": "mi"},
@@ -47,22 +97,32 @@ class AttributeInfluenceGraphPanel(Panel):
                     ],
                     value=which_mode,
                     id={'type': 'attr-micorr-edgeinfo', 'index': self.id, 'group': self.group},
-                    inline=True, style={"marginRight":"16px"}
+                    inline=True,
+                    style={"marginRight": "16px"}
                 ),
-                html.Div([
-                html.Label("Input parameter (to_change):"),
-                dcc.Dropdown(input_parameters, value=to_change,
-                    id={'type': 'attr-micorr-to_change', 'index': self.id, 'group': self.group},
-                    multi=True, style={"minWidth": "180px", "flex": 1, "marginRight": "24px"}),
-                html.Label("Metric (to_display):"),
-                dcc.Dropdown(metrics, value=to_display,
-                    id={'type': 'attr-micorr-to_display', 'index': self.id, 'group': self.group},
-                    multi=True, style={"minWidth": "300px", "flex": 2}),
-            ], style={'display': 'flex', 'flexDirection': 'row', 'alignItems': 'center', 'marginBottom': '16px', "width": "100%"})
-            ], style={'display': 'flex', 'alignItems': 'center', 'marginBottom': '16px'}),
-            dcc.Graph(id={'type': 'attr-micorr-plot', 'index': self.id, 'group': self.group}, style={"height": "750px"}),
-            dcc.Store(id={'type': 'panel-state-attr_mi_corr_graph', 'index': self.id, 'group': self.group}, data=state)
-        ], style={"width": "100%", })
+            ], style={
+                "display": "flex",
+                "flexDirection": "column",
+                "gap": "18px",
+                "marginBottom": "20px"
+            }),
+            dcc.Graph(
+                id={'type': 'attr-micorr-plot', 'index': self.id, 'group': self.group},
+                style={"height": "750px", "border": "1px solid #DDD", "borderRadius": "8px"}
+            ),
+            dcc.Store(
+                id={'type': 'panel-state-attr_mi_corr_graph', 'index': self.id, 'group': self.group},
+                data=state
+            )
+        ], style={
+            "padding": "6px 0px",
+            "maxWidth": "1200px",
+            "margin": "auto",
+            "background": "#FFF",
+            "boxShadow": "0 2px 8px 0 #e5e5e5"
+        })
+        return base_layout
+
         
 def register_callbacks_attr_graph_panel(app):
     @app.callback(
@@ -238,13 +298,19 @@ def register_callbacks_attr_graph_panel(app):
             pos = nx.spring_layout(G)
 
         # Prepare node coordinates and debug
-        node_x, node_y, node_color, text = [], [], [], []
+        # Prepare node coordinates, color, and text
+        node_x, node_y, node_color, node_text = [], [], [], []
         for n in G.nodes:
             x, y = pos[n]
             node_x.append(x)
             node_y.append(y)
-            node_color.append('tomato' if n in to_change else 'royalblue')
-            text.append(n)
+            if n in to_change:
+                t = f"{n}"
+                node_color.append('tomato')
+            else:
+                t = f"{n}"
+                node_color.append('royalblue')
+            node_text.append(t)
         print("DEBUG node_x sample:", node_x[:8])
         print("DEBUG node_y sample:", node_y[:8])
         if not node_x or all([math.isclose(x, 0, abs_tol=1e-6) for x in node_x]):
@@ -258,55 +324,72 @@ def register_callbacks_attr_graph_panel(app):
             fig.update_yaxes(range=[-1, 1])
             return fig
 
-        # Edge coloring: RdYlGn for Pearson correlation
-        # corr_vals: floats in [-1, 1], map to 0=red, 0.5=yellow, 1=green
+        # Edge coloring
         corr_vals = np.array(corr_vals)
         normed_corr = 0.5 * (corr_vals + 1)  # [-1, 1] -> [0, 1]
         cmap = matplotlib.cm.get_cmap('RdYlGn')
         edge_colors = [matplotlib.colors.to_hex(cmap(c)) for c in normed_corr]
 
+        # --- HIGHLIGHT LOGIC ---
+        highlighted_node = None
+        adjacent_nodes = set()
+
+        if hoverData and 'points' in hoverData:
+            pt = hoverData['points'][0]
+            # node_trace is *after* edge traces
+            if pt['curveNumber'] == len(edges):  # node is hovered
+                node_label = pt['text'].split('<')[0]
+                highlighted_node = node_label
+                try:
+                    adjacent_nodes = set(G.neighbors(node_label))
+                except Exception:
+                    adjacent_nodes = set()
+
+        # Edge traces (highlight edges if adjacent to hovered node)
         edge_traces = []
-        highlight_edge = None
-        hover_metric = None
-        hover_inp = None
-
-        if hoverData and 'points' in hoverData and len(hoverData['points']) > 0:
-            hover_label = hoverData['points'][0].get('text', '')
-            if hoverData and 'points' in hoverData and len(hoverData['points']) > 0:
-                hover_label = hoverData['points'][0].get('text', '')
-                hover_main = hover_label.split('<br />')[0] if '<br />' in hover_label else hover_label
-                for idx, lbl in enumerate(edge_labels):
-                    if lbl.startswith(hover_main):
-                        highlight_edge = idx
-                        hover_metric = all_infos[idx]['metric']
-                        hover_inp = all_infos[idx]['inp']
-                        break
-
         for idx, ((a, b), color, val, label) in enumerate(zip(edges, edge_colors, values, edge_labels)):
-            x0, y0 = pos[a]
-            x1, y1 = pos[b]
-            is_highlight = (highlight_edge is not None and idx == highlight_edge)
+            highlight = False
+            if highlighted_node is not None and (a == highlighted_node or b == highlighted_node):
+                highlight = True
             edge_trace = go.Scatter(
-                x=[x0, x1], y=[y0, y1],
-                line=dict(width=4 if is_highlight else 2, color=color),
-                opacity=1.0 if is_highlight else 0.2,
+                x=[pos[a][0], pos[b][0]], y=[pos[a][1], pos[b][1]],
+                line=dict(width=4 if highlight else 2, color=color),
+                opacity=1.0 if highlight or highlighted_node is None else 0.15,
                 hoverinfo="text",
                 text=[label],
                 mode='lines'
             )
-            edge_traces.append(edge_trace) 
+            edge_traces.append(edge_trace)
+
+        # Node traces (selected node biggest, then adjacent, then normal)
         node_sizes = []
+        node_hl_colors = []
         for n in G.nodes:
-            if (n == hover_metric) or (n == hover_inp):
-                node_sizes.append(36)
+            if n == highlighted_node:
+                node_sizes.append(40)
+                node_hl_colors.append('limegreen')  # or your highlight color
+            elif n in adjacent_nodes:
+                node_sizes.append(30)
+                node_hl_colors.append('gold')
             else:
                 node_sizes.append(22)
+                # Use original color
+                idx = list(G.nodes).index(n)
+                node_hl_colors.append(node_color[idx])  # 'tomato' or 'royalblue'
 
         node_trace = go.Scatter(
             x=node_x, y=node_y,
             mode='markers+text',
-            text=text, textposition='bottom center', hoverinfo='text',
-            marker=dict(size=node_sizes, color=node_color, line=dict(width=2, color='black')))
+            text=node_text, 
+            textposition='bottom center',
+            hoverinfo='text',
+            marker=dict(
+                size=node_sizes,
+                color=node_hl_colors,
+                line=dict(width=2, color='black')
+            )
+        )
+
         fig = go.Figure(edge_traces + [node_trace])
         fig.update_layout(
             showlegend=False,
