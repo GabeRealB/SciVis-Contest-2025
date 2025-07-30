@@ -17,12 +17,50 @@ from plots.dynamic.embedding_explorer_2d_3d import EmbeddingsPanel
 from plots.dynamic.embedding_metrics import EmbeddingComparisonPanel
 from plots.dynamic.latent_explorer_vae import LatentExplorerPanel
 from plots.dynamic.optimize_score_selector import IntervalScorePanel
+from plots.dynamic.mi_matrix import SensitivityHeatmapPanel
+from plots.dynamic.attr_influence_graph import AttributeInfluenceGraphPanel
+from plots.dynamic.point_table import TableViewPanel
+from plots.dynamic.metrics_summary import EmbeddingMetricsOverviewPanel
 class PanelSelector(Panel):
     def __init__(self):
         """A panel for selecting and adding other panels."""
         super().__init__(title="Panel Selector")
         self.available_panels = {
             'Input': {
+                'Cluster Selector': ClusterSelectorPanel,
+                'RadViz': RadVizPanel,
+                'Input Mixture Selector': InputMixtureSelectorPanel,
+                'Target Mixture Selector': TargetMixtureSelectorPanel,
+            },
+            'Filter': {
+                'Dataset Filter': DatasetFilterPanel,
+                'Column Filter': ColumnSelectorPanel,
+                "Score Optimizer":IntervalScorePanel,
+                'Dimension Reduced Filter': VisualizationPanel,
+            },
+            'Graphs': {
+                
+                'Correlation Matrix': CorrelationPanel,
+                "Embeddings":EmbeddingsPanel,
+                "βVAE":LatentExplorerPanel, 
+                'RadViz': RadVizPanel,
+                'Parallel Coordinates': ParallelCoordinatesPanel,
+                'Feature Sequence': FeatureSequencePanel,
+            },
+            "Metrics & Insight":{
+                'Dataset Info': DatasetInfoPanel,
+                'Embeddings Metrics Comparison': EmbeddingComparisonPanel,
+                "Embedding Metrics Summary": EmbeddingMetricsOverviewPanel,
+                'Cluster Metrics & Coverage': MetricsPanel,
+                "Sensitivity Matrix": SensitivityHeatmapPanel,
+                "Attr Influence Graph": AttributeInfluenceGraphPanel, 
+                },
+            "SelectionOutput":{
+                'Pointtable': TableViewPanel, 
+                }
+
+        }
+    """"'Input': {
                 'Cluster Selector': ClusterSelectorPanel,
                 'RadViz': RadVizPanel,
                 'Input Mixture Selector': InputMixtureSelectorPanel,
@@ -43,10 +81,10 @@ class PanelSelector(Panel):
                 "Score Optimizer":IntervalScorePanel,
                 'RadViz': RadVizPanel,
                 'Parallel Coordinates': ParallelCoordinatesPanel,
-                'Feature Sequence': FeatureSequencePanel
-            }
-        }
-        
+                'Feature Sequence': FeatureSequencePanel,
+                "MI Matrix": MutualInfoPanel,
+                "Attr Influence Graph": AttributeInfluenceGraphPanel,
+            }"""
     def get_layout(self):
         base_layout = super().get_layout()
         # Entferne den X-Button (Delete-Button) aus dem Header
