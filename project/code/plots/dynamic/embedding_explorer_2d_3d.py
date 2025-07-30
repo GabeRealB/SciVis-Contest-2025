@@ -129,7 +129,7 @@ class EmbeddingsPanel(SelectableOptionsPanel):
             labelStyle={'display': 'inline-block', 'marginRight': '10px'},
             style={'marginLeft': '8px', 'marginBottom': '6px'}
         )
-        shown_indices = state.get("current_indices", list(range(len(original_dataframe))))
+        shown_indices = state.get("current_indices", [])
         return html.Div([
                     # Top row: normalization and coloring radios
                     html.Div([
@@ -150,8 +150,7 @@ class EmbeddingsPanel(SelectableOptionsPanel):
                         'alignItems': 'center',
                         'marginBottom': '16px',
                         'width': '100%'
-                    }),
-
+                    }), 
                     # Third row: embedding selection dropdowns
                     html.Div([
                         html.Div([
@@ -329,25 +328,33 @@ def register_embeddings_panel_plot_callback(app):
                 }
             else:
                 try:
-                    # Parse weights
                     weights = [float(x.strip()) for x in (weighted_weights or "").split(",")]
                 except Exception:
                     weights = []
-                # Fill to length of attrs_valid with 1's
                 while len(weights) < len(attrs_valid):
                     weights.append(1.0)
                 weights = np.array(weights[:len(attrs_valid)])
-                if weights.sum() == 0:
-                    weights = np.ones(len(attrs_valid))  # As fallback, all 1
-                weights = weights / weights.sum()
+
+                if np.all(weights == 0):
+                    weights = np.ones(len(attrs_valid))
+                else:
+                    weights /= np.sum(np.abs(weights))  # L1-norm 
+
                 for i in range(len(arrs)):
                     _min, _max = arrs[i].min(), arrs[i].max()
                     arrs[i] = (arrs[i] - _min) / (_max - _min + 1e-8)
+
+                arrs_stack = np.stack(arrs)
                 color_vals = np.dot(weights, arrs_stack)
                 marker_kwargs['color'] = color_vals
                 marker_kwargs['colorscale'] = 'Viridis'
                 marker_kwargs['colorbar'] = dict(title="Weighted Mean")
+                vmax = np.abs(color_vals).max()
+                marker_kwargs['cmin'] = -vmax
+                marker_kwargs['cmax'] = vmax
 
+                print("weights and attr order:", list(zip(attrs_valid, weights)))
+                print("color_vals stats:", color_vals.min(), "--", color_vals.max())
             highlight_color = 'red'
             nonhigh_color = 'rgba(0,0,0,0)'
 
@@ -477,7 +484,7 @@ def register_embeddings_panel_plot_callback(app):
                     xaxis_title=cols[0], yaxis_title=cols[1],
                     height=700, width=900,
                     margin=dict(l=30, r=30, t=40, b=10),
-                    showlegend=(color_mode == "argmax")  # show legend in 2D argmax  
+                    showlegend=False#(color_mode == "argmax")  # show legend in 2D argmax  
                 )
  
             return fig, shown_indices_actual
