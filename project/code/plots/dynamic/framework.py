@@ -160,6 +160,8 @@ class SelectableOptionsPanel:
         # Compose main panel layout with header, controls, panel store, and content
         controls = self.get_selection_controls(state)
         store = dcc.Store(id={'type': f'{self.base_prefix}-state', 'index': self.id, 'group': self.group}, data=state or {})
+        print("Adding Store:", store.id)
+        #print("Initial data for Store:", store.data)
         return html.Div([
             html.Div([
                 html.H3(self.title, style={'margin': '0', 'fontSize': '1.15em', 'fontWeight':'bold', 'flex':'1'}),
@@ -182,13 +184,13 @@ class SelectableOptionsPanel:
                          style={'marginTop':'16px','fontSize':'0.93em', 'color':'#4B5F9A'})
             ], style={'position':'relative'}),
             dcc.Store(
-                id={'type': 'selectable-options-panel-selection', 'index': self.id, 'group': self.group},
+                id={'type': f'{self.base_prefix}-selection', 'index': self.id, 'group': self.group},
                 data={'restrict_mode': 'n', 'current_indices': list(range(len(original_dataframe)))}
             ),
-            dcc.Store(id={'type': 'restrict-panel', 'index': self.id, 'group': self.group}, data=[]),
-            dcc.Store(id={'type': 'expand-panel', 'index': self.id, 'group': self.group}, data=[]),
-            dcc.Store(id={'type': 'collapse-panel', 'index': self.id, 'group': self.group}, data=[]),
-            dcc.Store(id={'type': 'selection-panel', 'index': self.id, 'group': self.group}, data=[]),
+            dcc.Store(id={'type': f'{self.base_prefix}-restrict-panel', 'index': self.id, 'group': self.group}, data=[]),
+            dcc.Store(id={'type': f'{self.base_prefix}-expand-panel', 'index': self.id, 'group': self.group}, data=[]),
+            dcc.Store(id={'type': f'{self.base_prefix}-collapse-panel', 'index': self.id, 'group': self.group}, data=[]),
+            dcc.Store(id={'type': f'{self.base_prefix}-selection-panel', 'index': self.id, 'group': self.group}, data=[]),
         ],
         style={
             'backgroundColor': 'white',
@@ -200,13 +202,14 @@ class SelectableOptionsPanel:
             'minWidth': '0',
             'margin':'0px'
         })
-    def shown_indices_store(self, shown_indices):
+    def shown_indices_store(self, shown_indices,prefix):
         return dcc.Store(
-            id={'type': f'{self.base_prefix}-shown-indices', 'index': self.id, 'group': self.group},
+            id={'type': f'{prefix}-shown-indices', 'index': self.id, 'group': self.group},
             data=shown_indices
         )
     @classmethod
-    def register_selection_callback(cls, app, original_dataframe):
+    def register_selection_callback(cls, app, original_dataframe, base_prefix=None):
+        prefix = base_prefix or cls.base_prefix
         # This is for ALL inheriting panels, thus as classmethod run once!
         """
         This is for ALL inheriting panels.
@@ -216,10 +219,10 @@ class SelectableOptionsPanel:
         
 
         @app.callback(
-            Output({'type': 'restrict-panel', 'index': MATCH, 'group': MATCH}, 'data'),
-            Input({'type': f'{cls.base_prefix}-plot', 'index': MATCH, 'group': MATCH}, 'selectedData'),
-            Input({'type': f'{cls.base_prefix}-restrict', 'index': MATCH, 'group': MATCH}, 'value'),
-            State({'type': f'{cls.base_prefix}-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
+            Output({'type': f'{prefix}-restrict-panel', 'index': MATCH, 'group': MATCH}, 'data'),
+            Input({'type': f'{prefix}-plot', 'index': MATCH, 'group': MATCH}, 'selectedData'),
+            Input({'type': f'{prefix}-restrict', 'index': MATCH, 'group': MATCH}, 'value'),
+            State({'type': f'{prefix}-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
             State({'type': 'current-level-array', 'group': MATCH}, 'data'),   
             State({'type': 'selected-algorithm', 'group': MATCH}, 'data'),    
         )
@@ -253,9 +256,9 @@ class SelectableOptionsPanel:
 
  
         @app.callback(
-            Output({'type': 'selection-panel', 'index': MATCH, 'group': MATCH}, 'data'),
-            Input({'type': f'{cls.base_prefix}-plot', 'index': MATCH, 'group': MATCH}, 'selectedData'),
-            State({'type': f'{cls.base_prefix}-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
+            Output({'type': f'{prefix}-selection-panel', 'index': MATCH, 'group': MATCH}, 'data'),
+            Input({'type': f'{prefix}-plot', 'index': MATCH, 'group': MATCH}, 'selectedData'),
+            State({'type': f'{prefix}-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
         )
         def store_panel_raw_selection(selectedData, shown_indices):
             print("selectedData callback: selectedData =", selectedData)
@@ -273,8 +276,8 @@ class SelectableOptionsPanel:
         @app.callback(
             Output({'type': 'selected-datapoint-indices', 'group': MATCH}, 'data', allow_duplicate=True),
             [
-                Input({'type': 'selection-panel', 'index': ALL, 'group': MATCH}, 'data'), 
-                Input({'type': 'selectable-options-panel-state', 'index': ALL, 'group': MATCH}, 'data'),
+                Input({'type': f'{prefix}-selection-panel', 'index': ALL, 'group': MATCH}, 'data'), 
+                Input({'type': f'{prefix}-state', 'index': ALL, 'group': MATCH}, 'data'),
             ],
             prevent_initial_call=True,
         )
@@ -292,10 +295,10 @@ class SelectableOptionsPanel:
             print("empty list to highlight indices (nothing to show)")
             return no_update
         @app.callback(
-            Output({'type': 'collapse-panel', 'index': MATCH, 'group': MATCH}, 'data'),
-            Input({'type': f'{cls.base_prefix}-plot', 'index': MATCH, 'group': MATCH}, 'selectedData'),
-            Input({'type': f'{cls.base_prefix}-expandcollapse', 'index': MATCH, 'group': MATCH}, 'value'),
-            State({'type': f'{cls.base_prefix}-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
+            Output({'type': f'{prefix}-collapse-panel', 'index': MATCH, 'group': MATCH}, 'data'),
+            Input({'type': f'{prefix}-plot', 'index': MATCH, 'group': MATCH}, 'selectedData'),
+            Input({'type': f'{prefix}-expandcollapse', 'index': MATCH, 'group': MATCH}, 'value'),
+            State({'type': f'{prefix}-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
             State({'type': 'current-level-array', 'group': MATCH}, 'data'),
             State({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
         )
@@ -318,10 +321,10 @@ class SelectableOptionsPanel:
             return sorted(collapse_indices)
 
         @app.callback(
-            Output({'type': 'expand-panel', 'index': MATCH, 'group': MATCH}, 'data'),
-            Input({'type': f'{cls.base_prefix}-plot', 'index': MATCH, 'group': MATCH}, 'selectedData'),
-            Input({'type': f'{cls.base_prefix}-expandcollapse', 'index': MATCH, 'group': MATCH}, 'value'),
-            State({'type': f'{cls.base_prefix}-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
+            Output({'type': f'{prefix}-expand-panel', 'index': MATCH, 'group': MATCH}, 'data'),
+            Input({'type': f'{prefix}-plot', 'index': MATCH, 'group': MATCH}, 'selectedData'),
+            Input({'type': f'{prefix}-expandcollapse', 'index': MATCH, 'group': MATCH}, 'value'),
+            State({'type': f'{prefix}-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
             State({'type': 'current-level-array', 'group': MATCH}, 'data'),   
             State({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
         )
@@ -348,8 +351,8 @@ class SelectableOptionsPanel:
 
 
         @app.callback(
-            Output({'type': 'group-restricted', 'group': MATCH}, 'data'),
-            Input({'type': 'restrict-panel', 'index': ALL, 'group': MATCH}, 'data'),
+            Output({'type': 'group-restricted', 'group': MATCH}, 'data',allow_duplicate=True),
+            Input({'type': f'{prefix}-restrict-panel', 'index': ALL, 'group': MATCH}, 'data'),
             State({'type': 'group-restricted', 'group': MATCH}, 'data'),
         )
         def aggregate_restrict(all_panel_restricts, prev_group_restricted):
@@ -373,8 +376,8 @@ class SelectableOptionsPanel:
 
             
         @app.callback(
-            Output({'type': 'group-expanded', 'group': MATCH}, 'data'),
-            Input({'type': 'expand-panel', 'index': ALL, 'group': MATCH}, 'data'),
+            Output({'type': 'group-expanded', 'group': MATCH}, 'data',allow_duplicate=True),
+            Input({'type': f'{prefix}-expand-panel', 'index': ALL, 'group': MATCH}, 'data'),
         )
         def aggregate_expand(all_panel_expands):
             for expand in reversed(all_panel_expands):
@@ -382,8 +385,8 @@ class SelectableOptionsPanel:
                     return expand
             return []
         @app.callback(
-            Output({'type': 'group-collapsed', 'group': MATCH}, 'data'),
-            Input({'type': 'collapse-panel', 'index': ALL, 'group': MATCH}, 'data'),
+            Output({'type': 'group-collapsed', 'group': MATCH}, 'data',allow_duplicate=True),
+            Input({'type': f'{prefix}-collapse-panel', 'index': ALL, 'group': MATCH}, 'data'),
         )
         def aggregate_collapse(all_panel_collapses):
             for collapse in reversed(all_panel_collapses):
@@ -392,19 +395,20 @@ class SelectableOptionsPanel:
             return []
                 
     @classmethod
-    def register_selection_persistence_callback(cls, app):
+    def register_selection_persistence_callback(cls, app, base_prefix):
+        prefix = base_prefix or cls.base_prefix
         @app.callback( 
-            Output({'type': f'{cls.base_prefix}-state', 'index': MATCH, 'group': MATCH}, 'data'),
+            Output({'type': f'{prefix}-state', 'index': MATCH, 'group': MATCH}, 'data'),
             [
-                Input({'type': f'{cls.base_prefix}-checklist', 'index': MATCH, 'group': MATCH}, 'value'),
-                Input({'type': f'{cls.base_prefix}-restrict', 'index': MATCH, 'group': MATCH}, 'value'),
-                Input({'type': f'{cls.base_prefix}-expandcollapse', 'index': MATCH, 'group': MATCH}, 'value'),
-                Input({'type': f'{cls.base_prefix}-clustersize', 'index': MATCH, 'group': MATCH}, 'value'),
+                Input({'type': f'{prefix}-checklist', 'index': MATCH, 'group': MATCH}, 'value'),
+                Input({'type': f'{prefix}-restrict', 'index': MATCH, 'group': MATCH}, 'value'),
+                Input({'type': f'{prefix}-expandcollapse', 'index': MATCH, 'group': MATCH}, 'value'),
+                Input({'type': f'{prefix}-clustersize', 'index': MATCH, 'group': MATCH}, 'value'),
             ],
-            State({'type': f'{cls.base_prefix}-state', 'index': MATCH, 'group': MATCH}, 'data'),
+            State({'type': f'{prefix}-state', 'index': MATCH, 'group': MATCH}, 'data'),
         )
         def persist_selection_state(checklist, restrict, expandcollapse, clustersize, prev_state):
-            print("Preserve selection in selectorpanel base class")
+            print("Preserve selection in selectorpanel base class for ", prefix)
             state = dict(prev_state or {})
             state['highlight_selected'] = 'highlight' in (checklist or [])
             state['restrict_mode'] = restrict

@@ -63,9 +63,9 @@ def marker_sizes_from_clusters(
     return sizes
 class EmbeddingsPanel(SelectableOptionsPanel):
     panel_type = "embeddings"
-
+    base_prefix="embedding_panel_SOP"
     def __init__(self, id=None, group='default'):
-        super().__init__(title="Embeddings Explorer", id=id, group=group, width=2)
+        super().__init__(title="Embeddings Explorer", id=id, group=group, width=2) 
 
     def get_content(self, state=None):
         state = state or {}
@@ -192,10 +192,11 @@ class EmbeddingsPanel(SelectableOptionsPanel):
                         style={'height': '700px', 'width': '100%', 'maxWidth': '100%'}
                     ),
                     dcc.Store(id={'type': 'panel-state-embeddings', 'index': self.id, 'group': self.group}),
-                    self.shown_indices_store(shown_indices),
+                    self.shown_indices_store(shown_indices,self.base_prefix),
                 ])
 
 def register_embeddings_panel_plot_callback(app):  
+    base_prefix="embedding_panel_SOP"
     #auto padding for weights!
     @callback(
         Output({'type': 'embedding-weights-input', 'index': MATCH, 'group': MATCH}, 'value'),
@@ -219,10 +220,10 @@ def register_embeddings_panel_plot_callback(app):
         return ",".join(weights)
     
     @callback(
-            Output({'type': 'selectable-options-panel-plot', 'index': MATCH, 'group': MATCH}, 'figure'),
-            Output({'type': 'selectable-options-panel-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
+            Output({'type': f'{base_prefix}-plot', 'index': MATCH, 'group': MATCH}, 'figure'),
+            Output({'type': f'{base_prefix}-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
             [
-                #Input({'type': 'selectable-options-panel-selection', 'index': MATCH, 'group': MATCH}, 'data'),
+                #Input({'type': f'{self.base_prefix}-selection', 'index': MATCH, 'group': MATCH}, 'data'),
                 Input({'type': 'embedding-dimension-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
                 Input({'type': 'embedding-method-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
                 Input({'type': 'embedding-name-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
@@ -231,12 +232,12 @@ def register_embeddings_panel_plot_callback(app):
                 Input({'type': 'embedding-weights-input', 'index': MATCH, 'group': MATCH}, 'value'),
                 Input({'type': 'current-indices', 'group': MATCH}, 'data'),
                 Input({'type': 'selected-datapoint-indices', 'group': MATCH}, 'data'),
-                State({'type': 'selectable-options-panel-state', 'index': MATCH, 'group': MATCH}, 'data'),
+                State({'type': f'{base_prefix}-state', 'index': MATCH, 'group': MATCH}, 'data'),
                 Input({'type': 'embedding-normmode', 'index': MATCH, 'group': MATCH}, 'value'),
                 Input({'type': 'embedding-colormode', 'index': MATCH, 'group': MATCH}, 'value'),
                 State({'type': 'current-level-array', 'group': MATCH}, 'data'),   
                 State({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
-                Input({'type': 'selectable-options-panel-checklist', 'index': MATCH, 'group': MATCH}, 'value')
+                Input({'type': f'{base_prefix}-checklist', 'index': MATCH, 'group': MATCH}, 'value')
             ]
         )
     def update_embedding_plot(

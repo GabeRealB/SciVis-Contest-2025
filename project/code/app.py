@@ -41,8 +41,11 @@ register_callbacks_visualization_panel(app)
 register_callbacks_correlationpanel(app) 
 register_callbacks_metrics(app) 
 register_embeddings_panel_plot_callback(app)
-SelectableOptionsPanel.register_selection_callback(app, original_dataframe)
-SelectableOptionsPanel.register_selection_persistence_callback(app)
+SOP_BASEPREFIXES=["embedding_panel_SOP","intervalscore-SOP"]
+for prefix in SOP_BASEPREFIXES:
+    SelectableOptionsPanel.register_selection_callback(app, original_dataframe, base_prefix=prefix)
+    SelectableOptionsPanel.register_selection_persistence_callback(app, base_prefix=prefix)
+ 
 register_callbacks_embedding_compare_panel(app)
 register_callbacks_latentexplorerpanel(app)
 register_intervalscorepanel_callbacks(app)#,original_dataframe)
@@ -81,6 +84,7 @@ app.layout = html.Div([
     dcc.Store(id={'type': 'selected-algorithm', 'group': 'default'}, data=None),# selected clustering_algorithm for filter
     dcc.Store(id={'type': 'selected-cluster-size', 'group': 'default'}, data=None),#selected filter true size
 	dcc.Store(id='panel_registry', data=[]), # panel registry for states  
+	dcc.Store(id='panel_registry_updates', data=[]), # panel registry for states  
     dcc.Store(id={'type': 'minimal-level-array', 'group': 'default'}),# min level for cluster popout in hierarchy
     dcc.Store(id={'type': 'max-level-array', 'group': 'default'}),# max level for cluster popout in hierarchy
     dcc.Store(id={'type': 'current-level-array', 'group': 'default'}),
@@ -419,10 +423,10 @@ def render_panels(panels_data, registry,current_indices):
         state = {}
         if registry:
             key = f"{panel_id}::{panel_group}"
-            panel_reg = registry.get(key, {})
-            state = panel_reg.get(panel_type, {})
+            state = registry.get(key, {})
+            #state = panel_reg.get(panel_type, {})
             state['current_indices'] = current_indices
-            selection_state = panel_reg.get('selection', {})
+            selection_state = state.get('selection', {})
             if selection_state:
                 state['selection'] = selection_state
         print(f"[RENDER] id={panel_id} group={panel_group} panel_type={panel_type}")# state={state}")
@@ -431,11 +435,88 @@ def render_panels(panels_data, registry,current_indices):
          
 # ----------------- PERSISTANCE ---------------------   
 
-import json
+import json 
 
-@app.callback(
-    Output('panel_registry', 'data'),
-    [
+ 
+import pprint
+ 
+
+def miniprint_state(state, max_key_len=25, max_list_keys=('current_indices',), max_list_shown=8):
+    """Print state, but summarize large list fields (like 'current_indices')."""
+    if not isinstance(state, dict):
+        return repr(state)
+    display = {}
+    for k, v in state.items():
+        if k in max_list_keys and isinstance(v, (list, tuple)):
+            display[k] = f"<list: len={len(v)}>"
+        elif isinstance(v, dict):
+            display[k] = miniprint_state(v, max_key_len, max_list_keys, max_list_shown)
+        else:
+            display[k] = v
+    return display
+""" @callback(
+    Output('panel_registry_updates', 'data', allow_duplicate=True),
+    generalized_inputs,
+    generalized_stateids,
+    prevent_initial_call="initial_duplicate",
+) """
+""" def update_dynamic_panel_registry(*args):
+    print("="*50)
+    print("[update_dynamic_panel_registry]")
+    print(f"Received {len(args)} args")
+    for idx, arg in enumerate(args):
+        print(f"args[{idx}] (type={type(arg)}): (length={len(arg) if hasattr(arg, '__len__') else '?'})")
+        if hasattr(arg, "__len__") and len(arg) > 8:
+            try:  # pretty print first+last item, masking current_indices if dict
+                mini = [miniprint_state(x) for x in arg[:2]]
+                tail = [miniprint_state(x) for x in arg[-2:]]
+                print(f"  {mini} ... {tail}")
+            except Exception:
+                print(f"  {arg[:2]} ... {arg[-2:]}")
+        else:
+            try:
+                mini = [miniprint_state(x) for x in arg]
+                print(f"  {mini}")
+            except Exception:
+                print(f"  {arg}")
+    registry_update = {}
+    n_prefix = len(SOP_BASEPREFIXES)
+    print(f"SOP_BASEPREFIXES = {SOP_BASEPREFIXES}")
+    print(f"n_prefix = {n_prefix}")
+    print("Iterating SOP_BASEPREFIXES:")
+    for i, prefix in enumerate(SOP_BASEPREFIXES):
+        sop_states = args[i]
+        sop_ids = args[n_prefix + i]
+        print(f"\n**** prefix [{i}/{len(SOP_BASEPREFIXES)}] = {prefix}")
+        print(f"  sop_states: type={type(sop_states)}, len={len(sop_states)} (showing first 2, with large lists masked):")
+        pprint.pprint([miniprint_state(s) for s in sop_states[:2]])
+        print(f"  sop_ids: type={type(sop_ids)}, len={len(sop_ids)} (showing first 2):")
+        pprint.pprint(sop_ids[:2])
+        for state, idd in zip(sop_states, sop_ids):
+            # Only mask current_indices in state for printing
+            debug_state = miniprint_state(state)
+            print(f"    - state: {'None' if state is None else debug_state} | idd: {idd}")
+            if state is not None:
+                key = f"{idd['index']}::{idd['group']}"
+                print(f"      -> Adding to registry_update[{key!r}][{prefix!r}]")
+                if key not in registry_update:
+                    registry_update[key] = {}
+                registry_update[key][prefix] = state
+    print("---- RETURNING registry_update (diff, with large lists masked):")
+    masked_update = {k: {sk: miniprint_state(sv)
+                         for sk, sv in v.items()}
+                     for k, v in registry_update.items()}
+    pprint.pprint(masked_update)
+    print("="*50)
+    return registry_update
+ """
+generalized_inputs = [
+    Input({'type': f'{prefix}-state', 'index': ALL, 'group': ALL}, 'data') for prefix in SOP_BASEPREFIXES
+]
+generalized_states = [
+    State({'type': f'{prefix}-state', 'index': ALL, 'group': ALL}, 'id') for prefix in SOP_BASEPREFIXES
+]
+static_inputs =[
         Input({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-correlation', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-input_mixture', 'index': ALL, 'group': ALL}, 'data'),
@@ -450,8 +531,8 @@ import json
         Input({'type': 'panel-state-intervalscore', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-parallel_coordinates', 'index': ALL, 'group': ALL}, 'data'),
         Input({'type': 'panel-state-ft_sequence', 'index': ALL, 'group': ALL}, 'data'),
-    ],
-    [
+    ]
+static_states=[
         State({'type': 'panel-state-dataset', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-correlation', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-input_mixture', 'index': ALL, 'group': ALL}, 'id'),
@@ -467,6 +548,124 @@ import json
         State({'type': 'panel-state-parallel_coordinates', 'index': ALL, 'group': ALL}, 'id'),
         State({'type': 'panel-state-ft_sequence', 'index': ALL, 'group': ALL}, 'id'),
     ]
+import pprint
+from itertools import zip_longest
+import pprint
+
+def summarize_state(state):
+    if state is None:
+        return "None"
+    if isinstance(state, dict) and any(isinstance(v, list) for v in state.values()):
+        result = {}
+        for k, v in state.items():
+            if isinstance(v, list) and len(v) > 10:
+                result[k] = f"<list len={len(v)}>"
+            else:
+                result[k] = v
+        return result
+    return state
+
+@app.callback(
+    Output('panel_registry', 'data'),
+    static_inputs + static_states + generalized_inputs + generalized_states
+)
+def update_panel_registry(
+    # static states (order matches static_inputs)
+    states_datasets, states_correlations, states_input_mixture, states_target_mixture,
+    states_filter, states_column, states_visualization, states_radviz,
+    states_cluster_selectors, states_embeddings, states_selection, states_intervalscore,
+    states_pc, states_ft_seq,
+    # static panel IDs
+    ids_datasets, ids_correlations, ids_input_mixture, ids_target_mixture, ids_filter, ids_column,
+    ids_visualization, ids_radviz, ids_cluster_selectors, ids_embeddings, ids_selection,
+    ids_intervalscore, ids_pc, ids_ft_seq,
+    # dynamic: *args = all dynamic prefix states, then all dynamic prefix ids
+    *args
+):
+    print("\n" + "="*50)
+    print("[update_panel_registry] Called")
+
+    # You must set this equal to the order of static_inputs!
+    STATIC_TYPE_TO_REGISTRY_KEY = {
+        'panel-state-dataset': 'dataset',
+        'panel-state-correlation': 'correlation',
+        'panel-state-input_mixture': 'input_mixture',
+        'panel-state-target_mixture': 'target_mixture',
+        'panel-state-filter': 'filter',
+        'panel-state-column': 'column',
+        'panel-state-visualization': 'visualization',
+        'panel-state-radviz': 'radviz',
+        'panel-state-cluster-selector': 'cluster-selector',
+        'panel-state-embeddings': 'embeddings',
+        'selectable-options-panel-state': 'selection',
+        'panel-state-intervalscore': 'intervalscore',
+        'panel-state-parallel_coordinates': 'parallel_coordinates',
+        'panel-state-ft_sequence': 'ft_sequence',
+    }
+    STATIC_STORE_TYPES = list(STATIC_TYPE_TO_REGISTRY_KEY.keys())
+
+    static_state_lists = [
+        states_datasets, states_correlations, states_input_mixture, states_target_mixture,
+        states_filter, states_column, states_visualization, states_radviz,
+        states_cluster_selectors, states_embeddings, states_selection, states_intervalscore,
+        states_pc, states_ft_seq,
+    ]
+    static_id_lists = [
+        ids_datasets, ids_correlations, ids_input_mixture, ids_target_mixture, ids_filter, ids_column,
+        ids_visualization, ids_radviz, ids_cluster_selectors, ids_embeddings, ids_selection,
+        ids_intervalscore, ids_pc, ids_ft_seq,
+    ]
+
+    n_dynamics = len(SOP_BASEPREFIXES)
+    dyn_state_lists = args[:n_dynamics]
+    dyn_id_lists    = args[n_dynamics:]
+
+    # --- GATHER/PREPARE ---
+    merged_states_per_panel = {}
+
+    # Merge all statics (by panel id)
+    for states, ids in zip(static_state_lists, static_id_lists):
+        for state, idd in zip_longest(states, ids):
+            if state is not None and idd is not None:
+                key = f"{idd['index']}::{idd['group']}"
+                merged_states_per_panel.setdefault(key, []).append(state)
+
+    # Merge all dynamics (by panel id)
+    for states, ids in zip(dyn_state_lists, dyn_id_lists):
+        for state, idd in zip_longest(states, ids):
+            if state is not None and idd is not None:
+                key = f"{idd['index']}::{idd['group']}"
+                merged_states_per_panel.setdefault(key, []).append(state)
+
+    # --- BUILD REGISTRY (panel id:key → full merged dict) ---
+    registry = {}
+    for key, state_dicts in merged_states_per_panel.items():
+        merged = {}
+        for partial in state_dicts:
+            merged.update(partial)
+        registry[key] = merged
+
+    # Debug:
+    print("\nMerged full registry:")
+    def shorten_state(state):
+        # Recursively shortens dicts/lists 
+        if isinstance(state, dict):
+            return {k: (f"<list len={len(v)}>" if isinstance(v, list) and len(v) > 10 else shorten_state(v))
+                    for k, v in state.items()}
+        if isinstance(state, list) and len(state) > 10:
+            return f"<list len={len(state)}>"
+        return state
+
+    print("\nMerged full registry:")
+    import pprint
+    pprint.pprint({k: shorten_state(v) for k, v in registry.items()})
+    return registry
+
+
+""" @app.callback(
+    Output('panel_registry', 'data' ),
+    static_inputs+generalized_inputs,
+    static_states+generalized_states
 )
 def update_panel_registry(
     states_datasets, 
@@ -498,9 +697,22 @@ def update_panel_registry(
     ids_intervalscore,   
     ids_pc,
     ids_ft_seq,
+    *args,
 ):
-    registry = {}
+    registry = {} 
+    n_dyn = len(SOP_BASEPREFIXES)
+    n_stat = len(static_inputs)
 
+    # Split dynamic states/ids from *args
+    dyn_states_lists = args[:n_dyn]
+    dyn_ids_lists = args[n_dyn:]
+    for prefix, states_list, ids_list in zip(SOP_BASEPREFIXES, dyn_states_lists, dyn_ids_lists):
+        for state, idd in zip(states_list, ids_list):
+            if state is not None and idd is not None:
+                key = f"{idd['index']}::{idd['group']}"
+                if key not in registry:
+                    registry[key] = {}
+                registry[key][prefix] = state
     #selectable panel baseclass
     for state, idd in zip(states_selection, ids_selection): 
         if state is not None:
@@ -614,7 +826,7 @@ def update_panel_registry(
             registry[key]['ft_sequence'] = state  # panel_type "ft_sequence"
 
     #print(f"[REGISTRY] {json.dumps(registry, indent=2)}")  # Debug print for registry state
-    return registry
+    return registry   """
 
 
 @app.callback(
@@ -627,6 +839,7 @@ def update_panel_registry(
     State({'type': 'panel-state-dataset', 'index': MATCH, 'group': MATCH}, 'data'),
 )
 def persist_datasetselector_state(algo, clustersize_opt, clustersize, prev_state):
+    print("persist_datasetselector_state", {"algo": algo, "clustersize_opt": clustersize_opt, "clustersize": clustersize, "prev_state": prev_state})
     state = dict(prev_state or {})
     
     state['algorithm-dropdown'] = algo
@@ -706,7 +919,7 @@ def persist_column_selector(expand_clusters, selected_points, prev_state):
     prevent_initial_call=True,
 )
 def persist_cluster_selector_state(method, level, prev_state):
-    print("call preserve")
+    print("call preserve",method,level,"prev: ",prev_state )
     state = dict(prev_state or {})
     state['algorithm'] = method
     state['level'] = level
