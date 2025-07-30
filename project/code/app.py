@@ -181,7 +181,7 @@ def filter_mask_for_df(df, filter_dict):
         return np.ones(len(df), dtype=bool)
     
     mask = np.ones(len(df), dtype=bool)
-    for attr, info in filters.items():
+    for attr, info in filter_dict.items():
         if attr in df.columns and isinstance(info, dict):
             min_val = info.get('current_min', info.get('original_min', 0))
             max_val = info.get('current_max', info.get('original_max', 100))
