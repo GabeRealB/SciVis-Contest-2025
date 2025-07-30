@@ -186,7 +186,7 @@ def filter_mask_for_df(df, filter_dict):
         return np.ones(len(df), dtype=bool)
     
     mask = np.ones(len(df), dtype=bool)
-    for attr, info in filters.items():
+    for attr, info in filter_dict.items():
         if attr in df.columns and isinstance(info, dict):
             min_val = info.get('current_min', info.get('original_min', 0))
             max_val = info.get('current_max', info.get('original_max', 100))
@@ -976,20 +976,45 @@ def on_save_button_click(n_clicks, panels_store, registry, filename):
 @app.callback(
     [Output({'type': 'panels-store'}, 'data', allow_duplicate=True),
      Output('panel_registry', 'data', allow_duplicate=True)],
-    Input('panel-selector-load-upload', 'contents'),
-    State('panel-selector-load-upload', 'filename'),
+    [Input('panel-selector-load-upload', 'contents'),
+     Input('panel-selector-preset-dropdown', 'value')],
+    [State('panel-selector-load-upload', 'filename')],
     prevent_initial_call=True
 )
-def on_load_button_upload(contents, filename):
-    # Lade panels_store.json aus hochgeladener Datei und baue registry
-    if contents is None:
+def on_load_button_upload(contents, preset_value, filename):
+    # Handle both upload and preset dropdown
+    panels_to_load = None
+    
+    # Check if triggered by upload
+    if contents is not None:
+        try:
+            content_type, content_string = contents.split(',')
+            decoded = base64.b64decode(content_string)
+            panels_to_load = json.loads(decoded.decode('utf-8'))
+            print(f'[Load] Datei {filename} erfolgreich geladen.')
+            print(f'[Load] {panels_to_load}')
+        except Exception as e:
+            print(f'[Load] Fehler beim Laden der hochgeladenen Datei: {e}')
+            return dash.no_update, dash.no_update
+    
+    # Check if triggered by preset dropdown
+    elif preset_value is not None:
+        try:
+            preset_dir = data('states')
+            file_path = os.path.join(preset_dir, preset_value)
+            with open(file_path, 'r') as f:
+                panels_to_load = json.load(f)
+            print(f'[Load] Preset {preset_value} erfolgreich geladen.')
+            print(f'[Load] {panels_to_load}')
+        except Exception as e:
+            print(f'[Load] Fehler beim Laden des Presets {preset_value}: {e}')
+            return dash.no_update, dash.no_update
+    
+    # If neither upload nor preset was triggered
+    if panels_to_load is None:
         return dash.no_update, dash.no_update
+    
     try:
-        content_type, content_string = contents.split(',')
-        decoded = base64.b64decode(content_string)
-        panels_to_load = json.loads(decoded.decode('utf-8'))
-        print(f'[Load] Datei {filename} erfolgreich geladen.')
-        print(f'[Load] {panels_to_load}')
         # type_to_class automatisch aus panel_selector.available_panels generieren
         type_to_class = {}
         for category, panels in panel_selector.available_panels.items():
@@ -1020,24 +1045,6 @@ def on_load_button_upload(contents, filename):
     except Exception as e:
         print(f'[Load] Fehler beim Laden: {e}')
         return dash.no_update, dash.no_update
-
-@app.callback(
-    Output('panel-selector-preset-dropdown', 'options'),
-    Input('panel-selector-preset-dropdown', 'id')
-)
-def update_preset_dropdown(_):
-    # Suche nach Preset-Dateien im data/states-Ordner
-    preset_dir = data('states')
-    try:
-        files = glob.glob(os.path.join(preset_dir, '*.json'))
-        options = [
-            {'label': os.path.basename(f), 'value': os.path.basename(f)}
-            for f in files
-        ]
-        return options
-    except Exception as e:
-        print(f'[Preset Dropdown] Fehler beim Lesen der Presets: {e}')
-        return []
  
 if __name__ == '__main__':
     app.run(debug=True)
