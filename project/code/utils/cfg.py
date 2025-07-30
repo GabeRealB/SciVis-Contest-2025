@@ -1,7 +1,7 @@
 import os
 from utils.utils import load_data_to_dataframe,load_computed_columns,create_dictionaries , load_all_cluster_pyramids,build_full_popout_dict,compute_all_descendant_members
 from sklearn.preprocessing import StandardScaler, MinMaxScaler
-
+import pickle,json
 ROOT_DIR     = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DATA_DIR     = os.path.join(ROOT_DIR, "data")
 ML_MODEL_DIR = os.path.join(DATA_DIR, "trained_models")
@@ -123,3 +123,9 @@ zscored_dataframe[numeric_cols] = zscored_arr
 minmax_arr = MinMaxScaler().fit_transform(original_dataframe[numeric_cols])
 minmax_dataframe = original_dataframe.copy()
 minmax_dataframe[numeric_cols] = minmax_arr
+ 
+with open(DATA_DIR+"/mutual_info_matrix.pkl", "rb") as f:
+    mi_matrix = pickle.load(f)  
+inpt_sens_vol_corr=None
+with open(DATA_DIR+"/inpt_sens-vol-corr_dict.json") as json_file:
+    inpt_sens_vol_corr = json.load(json_file)

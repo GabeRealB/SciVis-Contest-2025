@@ -21,7 +21,9 @@ from plots.dynamic.embedding_explorer_2d_3d import SelectableOptionsPanel,regist
 from plots.dynamic.embedding_metrics import register_callbacks_embedding_compare_panel
 from plots.dynamic.latent_explorer_vae import register_callbacks_latentexplorerpanel 
 from plots.dynamic.optimize_score_selector import register_intervalscorepanel_callbacks 
-
+from plots.dynamic.mi_matrix import register_callbacks_sensitivity_heatmap_panel
+from plots.dynamic.attr_influence_graph import register_callbacks_attr_graph_panel
+from plots.dynamic.point_table import register_table_callback
 
 
 
@@ -41,6 +43,9 @@ register_callbacks_visualization_panel(app)
 register_callbacks_correlationpanel(app) 
 register_callbacks_metrics(app) 
 register_embeddings_panel_plot_callback(app)
+register_callbacks_sensitivity_heatmap_panel(app)
+register_callbacks_attr_graph_panel(app)
+register_table_callback(app)
 SOP_BASEPREFIXES=["embedding_panel_SOP","intervalscore-SOP"]
 for prefix in SOP_BASEPREFIXES:
     SelectableOptionsPanel.register_selection_callback(app, original_dataframe, base_prefix=prefix)

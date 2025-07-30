@@ -1,26 +1,26 @@
 {
   "Trustworthiness": [
-    0.9942123324396783,
+    0.994952359437751,
     "Fraction of local neighborhoods in original space preserved in the embedding (1=perfect)."
   ],
   "Continuity": [
-    0.9820997319034852,
+    0.9843075301204819,
     "Fraction of neighborhoods in the embedding that exist in original space (1=perfect)."
   ],
   "Stress": [
-    0.5919846621309678,
+    0.5932911332691796,
     "Normalized root mean squared error between original and embedded pairwise distances (lower=better)."
   ],
   "KNN Preservation": [
-    0.3805333333333333,
+    0.36710000000000004,
     "Average fraction of nearest neighbors preserved (1=all preserved)."
   ],
   "Distance correlation": [
-    0.8153521166804265,
+    0.814021306432946,
     "Pearson correlation between all pairwise distances (1=perfect global structure preservation)."
   ],
   "Spearman distance correlation": [
-    0.822475718492441,
+    0.8209136129112637,
     "Spearman (rank-based) correlation between pairwise distances (robust to scaling)."
   ]
 }

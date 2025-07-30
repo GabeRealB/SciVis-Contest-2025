@@ -2,12 +2,9 @@ import os
 import numpy as np
 import plotly.graph_objects as go
 from dash import html, dcc, Input, Output, State
-import dash_bootstrap_components as dbc
-from sklearn.preprocessing import StandardScaler
-from utils.cfg import embeddings, original_dataframe,DATA_DIR   
-scaler = StandardScaler()
-X_norm = scaler.fit_transform(original_dataframe.values)
-X = X_norm
+import dash_bootstrap_components as dbc 
+from utils.cfg import embeddings,DATA_DIR  , zscored_dataframe 
+ 
 from tqdm import tqdm
 from scipy.spatial.distance import pdist
 from scipy.stats import spearmanr, pearsonr
@@ -19,10 +16,26 @@ os.environ["LOKY_MAX_CPU_COUNT"] = "6"
 
 import os
 import json
-
+X = zscored_dataframe.values
 METRICS_BASE = os.path.join(DATA_DIR , "embedding_metrics")
+
+
+def get_embedding_coordinate_cols(df, dim=2):
+    # Accept only columns ending in *_[1,2,(3)] but exclude those containing 'std'
+    coord_cols = []
+    for d in range(1, dim+1):
+        for col in df.columns:
+            if col.lower().endswith(f'_{d}') and 'std' not in col.lower():
+                coord_cols.append(col)
+    if len(coord_cols) != dim:
+        # Fallback: select first dim columns that aren't junk
+        coord_cols = [col for col in df.columns if (col not in ['orig_idx', 'label', 'class', 'target'] and 'std' not in col.lower())][:dim]
+    assert len(coord_cols) == dim, \
+        f"Couldn't find {dim} coords in columns {df.columns.tolist()}"
+    return coord_cols
+
 def evaluate_embedding(
-    X, X_emb, X_recon=None, labels=None, n_neighbors=5, pairwise_sample=1500, random_state=0
+    X, X_emb, X_recon=None, labels=None, n_neighbors=5, pairwise_sample=2000, random_state=0
 ):
     """
     Compute embedding metrics, using a random subsample for all-pairs stuff.
@@ -141,15 +154,37 @@ for dim in tqdm(sorted(embeddings.keys()), desc="Dims"):
                 print(f"  [Cache hit] metrics for {dim}/{method}/{name} already exist. Skipping.")
             else:
                 emb_df = embeddings[dim][method][name]
-                emb_arr = emb_df.values
                 try:
-                    metrics = evaluate_embedding(X, emb_arr)  
+                    if '2' in dim:
+                        n_dim = 2
+                    elif '3' in dim:
+                        n_dim = 3
+                    else:
+                        # fallback on auto-detect
+                        coord_cols_guess = [col for col in emb_df.columns if (col not in ['orig_idx','label','class','target']) and ('std' not in col.lower())]
+                        n_dim = len(coord_cols_guess)
+                        print(f"Auto-detected n_dim for {dim}/{method}/{name}: {n_dim}")
+                        if n_dim not in (2,3):
+                            raise ValueError(f"Unknown embedding dimension string: {dim}, and could not infer from columns: {emb_df.columns.tolist()}")
+                    coord_cols = get_embedding_coordinate_cols(emb_df, n_dim)
+                except Exception as e:
+                    print(f"Failed to extract coordinates for {dim}/{method}/{name}. Error: {e}")
+                    continue
+                emb_arr = emb_df[coord_cols].values
+                print(f"Computing metrics for {dim} / {method} / {name} using columns: {coord_cols}")
+
+                print(f" emb_arr shape: {emb_arr.shape}, min: {emb_arr.min()}, max: {emb_arr.max()}, sum: {emb_arr.sum()}")
+                print(f" Sample rows (first 3):\n{embeddings[dim][method][name].head()}")
+                try:
+                    
+                    metrics = evaluate_embedding(X, emb_arr) 
                     save_metrics(metrics, dim, method, name)
                     print(f"  [Computed] metrics for {dim}/{method}/{name}")
                 except Exception as e:
                     print(f"  [ERROR] Could not compute metrics for {dim}/{method}/{name} ({e})")
 
 
+		
 
 
 
