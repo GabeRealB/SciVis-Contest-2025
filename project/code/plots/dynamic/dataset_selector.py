@@ -18,6 +18,7 @@ class ClusterSelectorPanel(Panel):
         self.all_clusterdicts = all_cluster_data
 
     def create_selector(self, state=None):
+        #print(f"[{self.__class__.__name__} get_layout] state: {state}")
         state = state or {}
         methods = sorted(self.all_clusterdicts)
         initial_method = state.get('algorithm', methods[0] if methods else None) 
@@ -65,7 +66,7 @@ class ClusterSelectorPanel(Panel):
             dcc.Store(id={'type': 'max-level-array', 'index': self.id, 'group': self.group}),
             dcc.Store(id={'type': 'current-level-array', 'index': self.id, 'group': self.group}),
         
-        ], style={'width': '24em', 'margin': '1em 0'})
+        ], style={'width': '100%', 'margin': '1em 0'})
 
     def get_layout(self, state=None):
         base_layout = super().get_layout()
