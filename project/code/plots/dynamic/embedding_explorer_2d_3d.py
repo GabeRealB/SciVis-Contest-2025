@@ -474,18 +474,66 @@ def register_embeddings_panel_plot_callback(app):
                     )
             else:  # 2D
                 cols = filtered_embed.columns[:2]
-                fig = go.Figure(go.Scattergl(
-                    x=filtered_embed[cols[0]], y=filtered_embed[cols[1]],
-                    mode='markers',
-                    marker=marker_kwargs,
-                    unselected=dict(marker=dict(opacity=0.6))
-                ))
-                fig.update_layout(
-                    xaxis_title=cols[0], yaxis_title=cols[1],
-                    height=700, width=900,
-                    margin=dict(l=30, r=30, t=40, b=10),
-                    showlegend=False#(color_mode == "argmax")  # show legend in 2D argmax  
-                )
+                if color_mode == "argmax":
+                    argmax_idx = np.argmax(arrs_stack, axis=0)
+                    argmax_idx = np.asarray(argmax_idx).astype(int)
+                    cmap = px.colors.qualitative.Set3
+                    unique_argmaxes = np.unique(argmax_idx)
+                    data = []
+                    for i in unique_argmaxes:
+                        mask = (argmax_idx == i)
+                        name = attrs_valid[i] if i < len(attrs_valid) else str(i)
+                        idxs = np.where(mask)[0]
+                        # Highlighting
+                        if highlight_indices and highlight_on:
+                            highlight_mask2 = np.isin(np.array(shown_indices_actual)[mask], highlight_indices)
+                        else:
+                            highlight_mask2 = np.zeros(mask.sum(), dtype=bool)
+                        # Highlighted trace
+                        if highlight_mask2.any():
+                            group = filtered_embed.iloc[idxs[highlight_mask2]]
+                            data.append(go.Scattergl(
+                                x=group[cols[0]], y=group[cols[1]],
+                                mode='markers',
+                                marker=dict(
+                                    size=marker_kwargs.get('size', 8),
+                                    color=cmap[i % len(cmap)],
+                                    line=dict(width=1.5, color='red')
+                                ), name=f"{name} (selected)"
+                            ))
+                        # Non-highlighted
+                        if (~highlight_mask2).any():
+                            group = filtered_embed.iloc[idxs[~highlight_mask2]]
+                            data.append(go.Scattergl(
+                                x=group[cols[0]], y=group[cols[1]],
+                                mode='markers',
+                                marker=dict(
+                                    size=marker_kwargs.get('size', 8),
+                                    color=cmap[i % len(cmap)],
+                                    line=dict(width=0)
+                                ), name=name
+                            ))
+                    fig = go.Figure(data)
+                    fig.update_layout(
+                        xaxis_title=cols[0], yaxis_title=cols[1],
+                        height=700, width=900,
+                        margin=dict(l=30, r=30, t=40, b=10),
+                        showlegend=True
+                    )
+                else:
+                    cols = filtered_embed.columns[:2]
+                    fig = go.Figure(go.Scattergl(
+                        x=filtered_embed[cols[0]], y=filtered_embed[cols[1]],
+                        mode='markers',
+                        marker=marker_kwargs,
+                        unselected=dict(marker=dict(opacity=0.6))
+                    ))
+                    fig.update_layout(
+                        xaxis_title=cols[0], yaxis_title=cols[1],
+                        height=700, width=900,
+                        margin=dict(l=30, r=30, t=40, b=10),
+                        showlegend=False#(color_mode == "argmax")  # show legend in 2D argmax  
+                    )
  
             return fig, shown_indices_actual
     # Dimension dropdown: update options and value
