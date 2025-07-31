@@ -123,7 +123,8 @@ class EmbeddingsPanel(SelectableOptionsPanel):
             id={'type': 'embedding-colormode', 'index': self.id, 'group': self.group},
             options=[
                 {'label': 'Weighted Blend', 'value': 'weighted'},
-                {'label': 'Argmax', 'value': 'argmax'}
+                {'label': 'Argmax', 'value': 'argmax'},
+                {'label': 'Argmin', 'value': 'argmin'}
             ],
             value=state.get("color_mode", "weighted"),
             labelStyle={'display': 'inline-block', 'marginRight': '10px'},
@@ -318,13 +319,22 @@ def register_embeddings_panel_plot_callback(app):
             arrs_stack = np.stack(arrs)
 
             if color_mode == 'argmax':
-                argmax_idx = np.argmax(arrs_stack, axis=0)
-                marker_kwargs['color'] = argmax_idx
+                idxs = np.argmax(arrs_stack, axis=0)
+                marker_kwargs['color'] = idxs
                 marker_kwargs['colorscale'] = px.colors.qualitative.Set3
                 marker_kwargs['colorbar'] = {
                     'tickvals': list(range(len(attrs_valid))),
                     'ticktext': attrs_valid,
                     'title': "Dominant Attribute"
+                }
+            elif color_mode == 'argmin':
+                idxs = np.argmin(arrs_stack, axis=0)
+                marker_kwargs['color'] = idxs
+                marker_kwargs['colorscale'] = px.colors.qualitative.Set3
+                marker_kwargs['colorbar'] = {
+                    'tickvals': list(range(len(attrs_valid))),
+                    'ticktext': attrs_valid,
+                    'title': "Min Attribute"
                 }
             else:
                 try:
@@ -380,18 +390,20 @@ def register_embeddings_panel_plot_callback(app):
                 highlight_mask = np.isin(shown_indices_actual, highlight_indices) if highlight_indices and highlight_on else np.zeros(len(shown_indices_actual), dtype=bool)
                 data = []
 
-                if color_mode == "argmax":
-                    # Robust: make sure color array is Python ints, not numpy
-                    argmax_idx = np.argmax(arrs_stack, axis=0)
-                    argmax_idx = np.asarray(argmax_idx).astype(int)
+                if color_mode in ["argmax", "argmin"]:
+                    if color_mode == "argmax":
+                        idxs_attr = np.argmax(arrs_stack, axis=0)
+                        legend_title = "Dominant Attribute"
+                    else:
+                        idxs_attr = np.argmin(arrs_stack, axis=0)
+                        legend_title = "Minimum Attribute"
+                    idxs_attr = np.asarray(idxs_attr).astype(int)
                     cmap = px.colors.qualitative.Set3  # or Alphabet, etc.
                     discrete_colorscale = [(i / max(1, len(cmap)-1), c) for i, c in enumerate(cmap)]
-                     
-                    unique_argmaxes = np.unique(argmax_idx)
-                    for i in unique_argmaxes:
-                        mask = (argmax_idx == i)
+                    unique_attrs = np.unique(idxs_attr)
+                    for i in unique_attrs:
+                        mask = (idxs_attr == i)
                         name = attrs_valid[i] if i < len(attrs_valid) else str(i)
-                        # Highlight inner-mask for this attribute
                         group_highlight = highlight_mask[mask]
                         if group_highlight.any():
                             group = filtered_embed.loc[mask & highlight_mask]
@@ -428,7 +440,8 @@ def register_embeddings_panel_plot_callback(app):
                         ),
                         height=800, width=1100,
                         margin=dict(l=30, r=30, t=40, b=10),
-                        showlegend=True
+                        showlegend=True,
+                        legend_title_text=legend_title
                     )
                 else:  # weighted
                     # Regular highlight/non-highlight split
@@ -474,17 +487,21 @@ def register_embeddings_panel_plot_callback(app):
                     )
             else:  # 2D
                 cols = filtered_embed.columns[:2]
-                if color_mode == "argmax":
-                    argmax_idx = np.argmax(arrs_stack, axis=0)
-                    argmax_idx = np.asarray(argmax_idx).astype(int)
+                if color_mode in ["argmax", "argmin"]:
+                    if color_mode == "argmax":
+                        idxs_attr = np.argmax(arrs_stack, axis=0)
+                        legend_title = "Dominant Attribute"
+                    else:
+                        idxs_attr = np.argmin(arrs_stack, axis=0)
+                        legend_title = "Minimum Attribute"
+                    idxs_attr = np.asarray(idxs_attr).astype(int)
                     cmap = px.colors.qualitative.Set3
-                    unique_argmaxes = np.unique(argmax_idx)
+                    unique_attrs = np.unique(idxs_attr)
                     data = []
-                    for i in unique_argmaxes:
-                        mask = (argmax_idx == i)
+                    for i in unique_attrs:
+                        mask = (idxs_attr == i)
                         name = attrs_valid[i] if i < len(attrs_valid) else str(i)
                         idxs = np.where(mask)[0]
-                        # Highlighting
                         if highlight_indices and highlight_on:
                             highlight_mask2 = np.isin(np.array(shown_indices_actual)[mask], highlight_indices)
                         else:
@@ -518,7 +535,8 @@ def register_embeddings_panel_plot_callback(app):
                         xaxis_title=cols[0], yaxis_title=cols[1],
                         height=700, width=900,
                         margin=dict(l=30, r=30, t=40, b=10),
-                        showlegend=True
+                        showlegend=True,
+                        legend_title_text=legend_title
                     )
                 else:
                     cols = filtered_embed.columns[:2]
