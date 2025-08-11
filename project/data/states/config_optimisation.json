@@ -1,0 +1,38 @@
+[
+  {
+    "id": "495af310-91e2-4677-93a9-ae38eeb459bd",
+    "panel_type": "cluster-selector",
+    "width": 1,
+    "state": null
+  },
+  {
+    "id": "896a4788-cfba-40b3-b867-1fc821b08875",
+    "panel_type": "filter",
+    "width": 1,
+    "state": null
+  },
+  {
+    "id": "415988f8-deb1-42ce-b1e7-049c255b19ba",
+    "panel_type": "dataset_info",
+    "width": 1,
+    "state": null
+  },
+  {
+    "id": "6834cf8b-b7bd-4f9f-ba7d-7fc6876fc5f5",
+    "panel_type": "intervalscore",
+    "width": 2,
+    "state": null
+  },
+  {
+    "id": "44d354a0-082a-46bf-b955-036ef5296436",
+    "panel_type": "embeddings",
+    "width": 2,
+    "state": null
+  },
+  {
+    "id": "9e2f302f-2df5-4cfd-b60a-7b30f9e5f5a3",
+    "panel_type": "tableview",
+    "width": 2,
+    "state": null
+  }
+]

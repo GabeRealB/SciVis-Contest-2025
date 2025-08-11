@@ -2,6 +2,11 @@ import os
 from utils.utils import load_data_to_dataframe,load_computed_columns,create_dictionaries , load_all_cluster_pyramids,build_full_popout_dict,compute_all_descendant_members
 from sklearn.preprocessing import StandardScaler, MinMaxScaler
 import pickle,json
+import numpy as np
+import glob
+import pandas as pd
+from collections import defaultdict
+
 ROOT_DIR     = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DATA_DIR     = os.path.join(ROOT_DIR, "data")
 ML_MODEL_DIR = os.path.join(DATA_DIR, "trained_models")
@@ -21,11 +26,6 @@ computated_columns=load_computed_columns(DATA_DIR)
 all_cluster_data = load_all_cluster_pyramids(DATA_DIR+"/clusters/pyramid")
 
  
-
-import os
-import glob
-import pandas as pd
-from collections import defaultdict
 
 def load_all_embeddings_grouped(root_dir, original_dataframe=None):
     """
@@ -129,3 +129,15 @@ with open(DATA_DIR+"/mutual_info_matrix.pkl", "rb") as f:
 inpt_sens_vol_corr=None
 with open(DATA_DIR+"/inpt_sens-vol-corr_dict.json") as json_file:
     inpt_sens_vol_corr = json.load(json_file)
+
+
+
+# interval data global bounds globally stored 
+
+ALL_ATTRS = [
+    c for c in original_dataframe.columns 
+    if c not in {'index','id'} and np.issubdtype(original_dataframe[c].dtype, np.number)
+]
+GLOBAL_MIN = {attr: float(original_dataframe[attr].min()) for attr in ALL_ATTRS}
+GLOBAL_MAX = {attr: float(original_dataframe[attr].max()) for attr in ALL_ATTRS}
+  

@@ -59,32 +59,7 @@ class PanelSelector(Panel):
                 'Pointtable': TableViewPanel, 
                 }
 
-        }
-    """"'Input': {
-                'Cluster Selector': ClusterSelectorPanel,
-                'RadViz': RadVizPanel,
-                'Input Mixture Selector': InputMixtureSelectorPanel,
-                'Target Mixture Selector': TargetMixtureSelectorPanel,
-            },
-            'Filter': {
-                'Dataset Filter': DatasetFilterPanel,
-                'Column Filter': ColumnSelectorPanel,
-                'Dimension Reduced Filter': VisualizationPanel,
-            },
-            'Graphs': {
-                'Dataset Info': DatasetInfoPanel,
-                'Correlation Matrix': CorrelationPanel,
-                'Cluster Metrics & Coverage': MetricsPanel,
-                'Embeddings Metrics': EmbeddingComparisonPanel,
-                "Embeddings":EmbeddingsPanel,
-                "Embed ßVAE":LatentExplorerPanel,
-                "Score Optimizer":IntervalScorePanel,
-                'RadViz': RadVizPanel,
-                'Parallel Coordinates': ParallelCoordinatesPanel,
-                'Feature Sequence': FeatureSequencePanel,
-                "MI Matrix": MutualInfoPanel,
-                "Attr Influence Graph": AttributeInfluenceGraphPanel,
-            }"""
+        } 
     def get_layout(self):
         base_layout = super().get_layout()
         # Entferne den X-Button (Delete-Button) aus dem Header

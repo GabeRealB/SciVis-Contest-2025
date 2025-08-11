@@ -6,7 +6,7 @@ import numpy as np
 import uuid
 import plotly.graph_objs as go 
 from plots.dynamic.framework import SelectableOptionsPanel  
-from utils.cfg import original_dataframe
+from utils.cfg import original_dataframe, GLOBAL_MIN,GLOBAL_MAX
 
 class IntervalScorePanel(SelectableOptionsPanel):
     panel_type = "intervalscore"
@@ -62,20 +62,29 @@ def register_intervalscorepanel_callbacks(app):
         Input({'type':'intervalscore-localstore','index':MATCH,'group':MATCH}, 'data'),
         State({'type':'intervalscore-controls','index':MATCH,'group':MATCH}, 'id'),
     )
-    def render_controls(selected, store, cid):
-        # group, panel_id etc
+    def render_controls(selected, store, cid, current_indices=None):  # add current_indices State if possible
         group = cid['group']
         selected = selected or []
         intervals = (store or {}).get('interval_settings', {})
         controls = []
         for attr in selected:
-            colmin = float(original_dataframe[attr].min())
-            colmax = float(original_dataframe[attr].max())
+            global_min = GLOBAL_MIN[attr]
+            global_max = GLOBAL_MAX[attr]
+            if current_indices is not None and len(current_indices) > 0:
+                selection_df = original_dataframe.loc[current_indices]
+            else:
+                selection_df = original_dataframe
+            selection_min = float(selection_df[attr].min())
+            selection_max = float(selection_df[attr].max())
+
             current = intervals.get(attr, {'min': '', 'max': ''})
             controls.append(
                 html.Div([
                     html.B(attr), html.Br(),
-                    html.Span(f"min: {colmin:.4f} | max: {colmax:.4f}"), html.Br(),
+                    html.Span(
+                        f"min/max: {global_min:.4f} / {global_max:.4f} "
+                        #f"Selection min/max: {selection_min:.4f} / {selection_max:.4f}"
+                    ), html.Br(),
                     dcc.Input(
                         id={'type':'intervalscore-min','index':attr,'group':group},
                         placeholder='-', value=current.get('min',''),
@@ -200,7 +209,8 @@ def register_intervalscorepanel_callbacks(app):
             if attr not in df.columns:
                 continue
             col = df[attr].astype(float).values
-            colmin, colmax = col.min(), col.max()
+            colmin = GLOBAL_MIN[attr]
+            colmax = GLOBAL_MAX[attr]
             try:
                 minstr = mins[j] if mins and len(mins) > j else ''
                 imin = float(minstr) if minstr not in ('',None) else -np.inf
@@ -262,81 +272,4 @@ def register_intervalscorepanel_callbacks(app):
         )
 
         return fig, shown_indices_actual
-    """ @callback(
-        Output({'type':f'{base_prefix}-plot','index':MATCH,'group':MATCH},'figure'),
-        Output({'type':f'{base_prefix}-shown-indices','index':MATCH,'group':MATCH},'data'),
-        [
-            Input({'type':'intervalscore-plot-btn','index':MATCH,'group':MATCH},'n_clicks'),
-            Input({'type':'intervalscore-attr-dropdown', 'index':MATCH, 'group':MATCH}, 'value'),
-            Input({'type':'intervalscore-min','index':ALL,'group':MATCH},'value'),
-            Input({'type':'intervalscore-max','index':ALL,'group':MATCH},'value'),
-            Input({'type': 'selected-datapoint-indices', 'group': MATCH}, 'data'),
-            Input({'type': f'{base_prefix}-state', 'index': MATCH, 'group': MATCH}, 'data'),
-            
-            Input({'type': f'{base_prefix}-checklist', 'index': MATCH, 'group': MATCH}, 'value')
-        ],
-        State({'type':'intervalscore-localstore','index':MATCH,'group':MATCH},'data'),
-        prevent_initial_call=True
-    )
-    def plot_scored_points(n_clicks, selected, mins, maxs, highlight_indices, panel_state,highlight_on_set, store):
-        highlight_on = panel_state and panel_state.get('highlight_selected', False) and highlight_on_set
-        dbg = []
-        if not selected:
-            dbg.append("No attributes selected")
-            return go.Figure(), "\n".join(dbg)
-        df = original_dataframe
-        N = df.shape[0]
-        K = len(selected)
-        score_matrix = np.ones((N, K))
-        for j, attr in enumerate(selected):
-            if attr not in df.columns:
-                dbg.append(f"Warning: {attr} not in dataframe!")
-                continue
-            col = df[attr].astype(float).values
-            colmin, colmax = col.min(), col.max()
-            # Use direct input if present, else fallback to store
-            try:
-                minstr = mins[j] if mins and len(mins) > j else ''
-                imin = float(minstr) if minstr not in ('',None) else -np.inf
-            except Exception:
-                imin = -np.inf
-            try:
-                maxstr = maxs[j] if maxs and len(maxs) > j else ''
-                imax = float(maxstr) if maxstr not in ('',None) else np.inf
-            except Exception:
-                imax = np.inf
-            dbg.append(f"{attr}: interval [{imin}, {imax}], data=[{colmin}, {colmax}]")
-            for i in range(N):
-                if imin <= col[i] <= imax:
-                    score_matrix[i,j] = 1
-                elif col[i] < imin and np.isfinite(imin):
-                    score_matrix[i,j] = max(0, 1 - abs((col[i] - imin)/(imin - colmin + 1e-8)))
-                elif col[i] > imax and np.isfinite(imax):
-                    score_matrix[i,j] = max(0, 1 - abs((col[i] - imax)/(colmax - imax + 1e-8)))
-                else:
-                    score_matrix[i,j]=0
-        xvals = score_matrix.mean(axis=1)
-        yvals = np.abs(score_matrix - xvals[:,None]).mean(axis=1)
-        N2show = min(8,len(xvals))
-        dbg.append(f"xvals: {xvals[:N2show]}")
-        dbg.append(f"yvals: {yvals[:N2show]}") 
-        return (
-            go.Figure(go.Scattergl(
-                x = xvals,
-                y = yvals,
-                mode = 'markers',
-                marker = dict(
-                    size=7,
-                    color=xvals,
-                    colorscale='RdYlGn',
-                    cmin=0,
-                    cmax=1,
-                    colorbar={'title':'Score'}
-                ),
-            )).update_layout(
-                xaxis_title="Average Score (0-1)",
-                        yaxis_title="Heterogenity (avg abs diff)",
-                        title="Interval-Scored Data"
-            ),""
-            #"\n".join(dbg)
-        ) """
+     

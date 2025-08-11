@@ -47,7 +47,7 @@ def register_callbacks_dataset_info(app):
         Input({'type': 'current-columns', 'group': MATCH}, 'data')
     )
     def update_info_panel(indices, selected_columns):
-        print("dsinfo called with ", repr(indices))
+        #print("dsinfo called with ", repr(indices))
         if not indices:
             return "-", "-"
         else:

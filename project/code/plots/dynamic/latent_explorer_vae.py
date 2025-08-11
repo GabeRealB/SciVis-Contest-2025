@@ -21,7 +21,6 @@ class LatentExplorerPanel(SelectableOptionsPanel):
     panel_type = "vae_latent_explorer_faster"
     def __init__(self, id=None, group='default'):
         super().__init__(title="VAE Latent Explorer", id=id, group=group, width=2)
-        # Do NOT touch self.embedding, self.latent_cols, etc here!
 
     def get_layout(self, state=None):
         base_layout = super().get_layout(state=state)
@@ -101,10 +100,33 @@ def gaussian_grid_cached(mu1, mu2, std1, std2, N_GRID=18):
     zz = zz / zz.max() if zz.max() > 0 else zz
     return xx, yy, zz
 
-MAX3D = 10000
+MAX3D = 8000
 MAX_GAUSS = 100
-HEATMAP_BINS = 220
 TOP_K = 5
+@cache.memoize() 
+def latent_heatmap_denominator(mu1, mu2, s1, s2, grid_x, grid_y, chunk_size=20000):
+    # Convert lists to np.arrays for fast math
+    mu1 = np.array(mu1, dtype=np.float32)
+    mu2 = np.array(mu2, dtype=np.float32)
+    s1 = np.array(s1, dtype=np.float32)
+    s2 = np.array(s2, dtype=np.float32)
+    grid_x = np.array(grid_x, dtype=np.float32)
+    grid_y = np.array(grid_y, dtype=np.float32)
+    Xg, Yg = np.meshgrid(grid_x, grid_y)
+    den = np.zeros_like(Xg, dtype=np.float32)
+    N = len(mu1)
+    for start in range(0, N, chunk_size):
+        end = min(N, start + chunk_size)
+        m1 = mu1[start:end]
+        m2 = mu2[start:end]
+        ss1 = s1[start:end]
+        ss2 = s2[start:end]
+        X_diff = Xg[None,:,:] - m1[:,None,None]
+        Y_diff = Yg[None,:,:] - m2[:,None,None]
+        G = np.exp(-0.5*((X_diff/ss1[:,None,None])**2 + (Y_diff/ss2[:,None,None])**2)) \
+                / (2*np.pi*ss1[:,None,None]*ss2[:,None,None])
+        den += np.sum(G, axis=0)
+    return den
 
 def register_callbacks_latentexplorerpanel(app):
     @app.callback(
@@ -134,7 +156,8 @@ def register_callbacks_latentexplorerpanel(app):
         else:
             df2 = df_latent
             attr2 = attr_df
-
+        #print(df2[0:10])
+        #print(attr2[0:10])
         all_attrs = [c for c in attr2.columns if c not in ("index", "id")]
         if not attrs or len(attrs)==0:
             attrs = all_attrs[:2] if len(all_attrs)>=2 else all_attrs
@@ -151,7 +174,7 @@ def register_callbacks_latentexplorerpanel(app):
         weights_arr = weights_arr / np.sum(weights_arr)
         color_val = np.sum([w*arr for w,arr in zip(weights_arr, arrs)], axis=0)
 
-        # Cols -- compatible with your files
+        # Cols 
         col1 = [c for c in df2.columns if c.endswith("_1")][0]
         col2 = [c for c in df2.columns if c.endswith("_2")][0]
         std1_col = [c for c in df2.columns if c.endswith("_std1")][0]
@@ -215,22 +238,59 @@ def register_callbacks_latentexplorerpanel(app):
             margin=dict(l=0, r=0, t=10, b=0)
         ))
 
-        # ---- Heatmap with binned_statistic_2d (Fast and grid-based for large N) ----
-        heatmap_bins = 180  # e.g.
-        """ H, xedges, yedges, _ = binned_statistic_2d(
-            df2[col1].astype(np.float32),
-            df2[col2].astype(np.float32),
-            color_val, statistic='mean', bins=heatmap_bins) """
-        x_arr = np.round(df2[col1].astype(np.float32), 6)
-        y_arr = np.round(df2[col2].astype(np.float32), 6)
-        val_arr = np.round(color_val, 6)
-        H, xedges, yedges = fast_grid_binned_disk(tuple(x_arr), tuple(y_arr), tuple(val_arr), heatmap_bins) 
-        filled_H = np.nan_to_num(H.T, nan=np.nanmedian(color_val))
+        # --- Smoothed heatmap using each sample's latent uncertainty ---
 
+        Ngrid = 100  # Reduce for speed if slow  
+        z1_min, z1_max = df2[col1].min(), df2[col1].max()
+        z2_min, z2_max = df2[col2].min(), df2[col2].max()
+        grid_x = np.linspace(z1_min, z1_max, Ngrid)
+        grid_y = np.linspace(z2_min, z2_max, Ngrid)
+        Xg, Yg = np.meshgrid(grid_x, grid_y)   # (Ngrid, Ngrid)
+
+        # Get sample parameters and color
+        mu1 = df2[col1].values
+        mu2 = df2[col2].values
+        s1 = df2[std1_col].values + 1e-6
+        s2 = df2[std2_col].values + 1e-6
+        v = color_val  # shape (Npts,)
+
+        # Vectorized Gaussian weighted smoothing
+        # --- Caching denominator --- 
+        mu1_list = mu1.astype(np.float32).tolist()
+        mu2_list = mu2.astype(np.float32).tolist()
+        s1_list = s1.astype(np.float32).tolist()
+        s2_list = s2.astype(np.float32).tolist()
+        grid_x_list = grid_x.astype(np.float32).tolist()
+        grid_y_list = grid_y.astype(np.float32).tolist()
+        
+        # Compute denominator ONCE ONLY, re-use for each coloring!
+        den = latent_heatmap_denominator(
+            mu1_list, mu2_list, s1_list, s2_list, grid_x_list, grid_y_list, chunk_size=20000
+        ) + 1e-8
+
+        # Numerator: compute in chunks, fast
+        num = np.zeros_like(den, dtype=np.float32)
+        N = len(mu1)
+        chunk_size = 20000
+        for start in range(0, N, chunk_size):
+            end = min(N, start + chunk_size)
+            m1 = mu1[start:end]
+            m2 = mu2[start:end]
+            ss1 = s1[start:end]
+            ss2 = s2[start:end]
+            vv = v[start:end]   
+            X_diff = Xg[None,:,:] - m1[:,None,None]
+            Y_diff = Yg[None,:,:] - m2[:,None,None]
+            G = np.exp(-0.5 * ((X_diff/ss1[:,None,None])**2 + (Y_diff/ss2[:,None,None])**2)) \
+                  / (2*np.pi*ss1[:,None,None]*ss2[:,None,None])
+            num += np.sum(G * vv[:,None,None], axis=0)
+        heatmap_smooth = num / den
+
+        # Plot
         heatmap = go.Figure(data=[go.Heatmap(
-            z=filled_H,
-            x=xedges,
-            y=yedges,
+            z=heatmap_smooth,
+            x=grid_x,
+            y=grid_y,
             colorscale='Viridis',
             colorbar=dict(title="Weighted mean")
         )], layout=go.Layout(
@@ -303,3 +363,18 @@ def register_callbacks_latentexplorerpanel(app):
                 textposition="top center"
             ))
         return fig3d, heatmap, topk_div
+    @app.callback(
+        Output({'type': 'vae-latent-panel-state', 'index': MATCH, 'group': MATCH}, 'data'),
+        [
+            Input({'type': 'vae-latent-embedding-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+            Input({'type': 'vae-latent-attr-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+            Input({'type': 'vae-latent-weights-input', 'index': MATCH, 'group': MATCH}, 'value'), 
+        State({'type': 'vae-latent-panel-state', 'index': MATCH, 'group': MATCH}, 'data')]
+    )
+    def persist_betavae_panel_state(embedding_sel, weighted_attrs, weighted_weights, prev_state):
+        print("persist embeddings otions")
+        state = dict(prev_state or {})
+        state['embedding_sel'] = embedding_sel 
+        state['weighted_attrs'] = weighted_attrs
+        state['weighted_weights'] = weighted_weights 
+        return state
