@@ -71,3 +71,8 @@ urllib3
 wcwidth
 Werkzeug
 zipp
+dash-bootstrap-components
+diskcache
+umap
+python_tsp
+tqdm
