@@ -11,8 +11,8 @@ from utils.cfg import original_dataframe, GLOBAL_MIN,GLOBAL_MAX
 class IntervalScorePanel(SelectableOptionsPanel):
     panel_type = "intervalscore"
     base_prefix="intervalscore-SOP"
-    def __init__(self, id=None, group='default'):
-        super().__init__(title="Interval Score Explorer", id=id, group=group, width=2)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Interval Score Explorer", id=id, width=2, state=state)
 
     def get_content(self, state=None):
         shown_indices = state.get("current_indices", list(range(len(original_dataframe))))

@@ -12,8 +12,8 @@ print("Imported dataset_selector.py")
 class ClusterSelectorPanel(Panel):
     panel_type = "cluster-selector"
     
-    def __init__(self, title="Cluster Selector", id=None, width=1, group='default'):
-        super().__init__(title=title, id=id, width=width, group=group)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Cluster Selector", id=id, width=1, state=state)
         print('DatasetSelectClusterPanel', self.id, self.group)
         self.all_clusterdicts = all_cluster_data
 

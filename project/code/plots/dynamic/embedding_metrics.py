@@ -408,8 +408,8 @@ from plots.dynamic.framework import Panel
 
 class EmbeddingComparisonPanel(Panel):
     panel_type = "embedding-metric-compare"
-    def __init__(self, id=None, group='default'):
-        super().__init__(title="Embedding Metric Comparison", id=id, group=group, width=2)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Embedding Metric Comparison", id=id, width=2, state=state)
 
     def get_layout(self, state=None):
         base_layout = super().get_layout()

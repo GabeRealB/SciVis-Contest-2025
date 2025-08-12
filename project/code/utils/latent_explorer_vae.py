@@ -5,8 +5,8 @@ import numpy as np
 class LatentExplorerPanel(SelectableOptionsPanel):
     panel_type = "latent_explorer"
 
-    def __init__(self, id=None, group='default'):
-        super().__init__(title="Latent Explorer", id=id, group=group, width=2)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Latent Explorer", id=id, width=2, state=state)
 
     def get_layout(self, state=None):
         base_layout = super().get_layout(state=state)

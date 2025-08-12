@@ -40,7 +40,7 @@ class VisualizationPanel(Panel):
                             {'label': 'Autoencoder2', 'value': 'all_autoencoder_embeddings_all_points'},
                             {'label': 'Autoencoder3', 'value': 'all_autoencoder_embeddings_with_pca2d'}
                         ],
-                        value='pca_2d_embeddings'
+                        value=state.get('reduction_method', 'pca_2d_embeddings')
                     ),
                 ], style={'width': '100%', 'display': 'inline-block'}),
                 html.Div([
@@ -48,7 +48,7 @@ class VisualizationPanel(Panel):
                     dcc.Dropdown(
                         id={'type': 'colored-attribute', 'group': self.group},
                         options=get_attribute_options(original_dataframe),
-                        value='KS1295[%]'
+                        value=state.get('colored_attribute', 'KS1295[%]')
                     )
                 ], style={'width': '100%', 'display': 'inline-block'}),
             ], style={'display': 'flex', 'width': '100%', 'gap': '20px'}),
