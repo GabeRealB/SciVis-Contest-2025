@@ -84,11 +84,12 @@ class Panel:
         ) 
 class SelectableOptionsPanel:
     base_prefix = "selectable-options-panel" 
-    def __init__(self, title="Selectable Panel", id=None, group="default", width=1):
+    def __init__(self, title="Selectable Panel", id=None, state=None, width=1):
         self.id = id or str(uuid.uuid4())
-        self.group = group
+        self.group = "default"
         self.width = width
         self.title = title
+        self.state = state
 
     def get_selection_controls(self, state=None):
         # Default control states or from provided state 
