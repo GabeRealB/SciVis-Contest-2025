@@ -1,0 +1,66 @@
+[
+  {
+    "id": "fd8370b8-2159-4fb5-915e-c0c979c93627",
+    "panel_type": "cluster-selector",
+    "width": 1,
+    "state": {
+      "algorithm": "closeness",
+      "level": 6
+    }
+  },
+  {
+    "id": "31d3b3d7-973c-4704-aca5-f9f2f1eb1f66",
+    "panel_type": "filter",
+    "width": 1,
+    "state": {
+      "filters": {
+        "KS1295[%]": {
+          "original_min": 0,
+          "original_max": 99,
+          "current_min": 0,
+          "current_max": 44.55
+        },
+        "hardness(Vickers)": {
+          "original_min": 59.62143,
+          "original_max": 129.38282,
+          "current_min": 107.0591752,
+          "current_max": 129.38282
+        }
+      }
+    }
+  },
+  {
+    "id": "41a857cb-efaa-4bbc-ada9-b9ebd95d48b3",
+    "panel_type": "column",
+    "width": 1,
+    "state": {
+      "columns": [
+        "KS1295[%]",
+        "6082[%]",
+        "2024[%]",
+        "bat-box[%]",
+        "3003[%]",
+        "4032[%]",
+        "hardness(Vickers)"
+      ],
+      "category": "Inputs"
+    }
+  },
+  {
+    "id": "72465523-28c8-40ed-907e-0052472a36cf",
+    "panel_type": "dataset_info",
+    "width": 1,
+    "state": null
+  },
+  {
+    "id": "28b23a94-b9c2-48cc-9a40-686bb89a50e7",
+    "panel_type": "visualization",
+    "width": 1,
+    "state": {
+      "expand_clusters": [],
+      "selected_points": {},
+      "reduction_method": "other_AE_embeddings_2d_with_variances",
+      "colored_attribute": "hardness(Vickers)"
+    }
+  }
+]

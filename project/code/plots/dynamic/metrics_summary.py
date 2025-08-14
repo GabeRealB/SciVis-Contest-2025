@@ -123,8 +123,8 @@ def plot_all_embeddings_bar(df, direction='high'):
 class EmbeddingMetricsOverviewPanel(Panel):
     panel_type = "embedding-metrics-overview"
 
-    def __init__(self, id=None, group='default'):
-        super().__init__(title="Embedding Metrics Overview", id=id, group=group, width=2)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Embedding Metrics Overview", id=id, width=2, state=state)
 
     def get_layout(self, state=None):
         base_layout = super().get_layout()

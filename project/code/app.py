@@ -344,6 +344,8 @@ def render_panels(panels_data, registry,current_indices):
         if registry:
             key = f"{panel_id}::{panel_group}"
             state = registry.get(key, {})
+            if not state:
+                state = {}
             #state = panel_reg.get(panel_type, {})
             state['current_indices'] = current_indices
             selection_state = state.get('selection', {})
@@ -599,15 +601,19 @@ def persist_column_selector(columns, category, prev_state):
     Output({'type': 'panel-state-visualization', 'index': MATCH, 'group': MATCH}, 'data'),
     [
         Input({'type': 'expand-cluster-checkbox', 'group': MATCH}, 'value'),
-         Input({'type': 'reduced-data-plot', 'group': MATCH}, 'selectedData'),
+        Input({'type': 'reduced-data-plot', 'group': MATCH}, 'selectedData'),
+        Input({'type': 'reduction-method', 'group': MATCH}, 'value'),
+        Input({'type': 'colored-attribute', 'group': MATCH}, 'value'),
     ],
     State({'type': 'panel-state-visualization', 'index': MATCH, 'group': MATCH}, 'data')
 )
-def persist_column_selector(expand_clusters, selected_points, prev_state):
+def persist_column_selector(expand_clusters, selected_points, reduction_method, colored_attribute, prev_state):
     state = dict(prev_state or {})
 
     state['expand_clusters'] = expand_clusters
     state['selected_points'] = selected_points
+    state['reduction_method'] = reduction_method
+    state['colored_attribute'] = colored_attribute
 
     return state
 @app.callback(
@@ -640,6 +646,7 @@ from utils.cfg import data
     prevent_initial_call=True
 )
 def on_save_button_click(n_clicks, panels_store, registry, filename):
+    print(f"[MOIN] Registry: {registry}")
     try:
         panels_to_save = []
         for panel in panels_store:
@@ -648,7 +655,8 @@ def on_save_button_click(n_clicks, panels_store, registry, filename):
             reg_key = f"{panel_id}::default"
             state = None
             if registry and reg_key in registry:
-                state = registry[reg_key].get(panel_type)
+                print(f"[MOIN] Key: {reg_key}, Type: {panel_type}")
+                state = registry[reg_key]
             panels_to_save.append({
                 'id': panel_id,
                 'panel_type': panel_type,
@@ -731,12 +739,12 @@ def on_load_button_upload(contents, preset_value, filename):
             state = panel.get('state')
             PanelClass = type_to_class.get(panel_type)
             if PanelClass is not None:
-                panel_objects[panel_id] = PanelClass(id=panel_id)
+                panel_objects[panel_id] = PanelClass(id=panel_id, state=state)
             else:
                 print(f"[Load] Unbekannter panel_type: {panel_type}")
             panels_store.append({'id': panel_id, 'panel_type': panel_type, 'width': panel_width})
             reg_key = f"{panel_id}::default"
-            registry[reg_key] = {panel_type: state}
+            registry[reg_key] = state
         return panels_store, registry
     except Exception as e:
         print(f'[Load] Fehler beim Laden: {e}')

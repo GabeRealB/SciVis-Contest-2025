@@ -19,8 +19,8 @@ def fast_grid_binned_disk(x, y, value, bins):
     
 class LatentExplorerPanel(SelectableOptionsPanel):
     panel_type = "vae_latent_explorer_faster"
-    def __init__(self, id=None, group='default'):
-        super().__init__(title="VAE Latent Explorer", id=id, group=group, width=2)
+    def __init__(self, id=None, state=None):
+        super().__init__(title="VAE Latent Explorer", id=id, width=2, state=state)
 
     def get_layout(self, state=None):
         base_layout = super().get_layout(state=state)

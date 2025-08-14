@@ -64,8 +64,8 @@ def marker_sizes_from_clusters(
 class EmbeddingsPanel(SelectableOptionsPanel):
     panel_type = "embeddings"
     base_prefix="embedding_panel_SOP"
-    def __init__(self, id=None, group='default'):
-        super().__init__(title="Embeddings Explorer", id=id, group=group, width=2) 
+    def __init__(self, id=None, state=None):
+        super().__init__(title="Embeddings Explorer", id=id, width=2, state=state)
 
     def get_content(self, state=None):
         state = state or {}
