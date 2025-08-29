@@ -75,8 +75,7 @@ class EmbeddingsPanel(SelectableOptionsPanel):
         method_value = state.get('method', method_list[0] if method_list else None)
         name_list = get_names(embeddings, dim_value, method_value) if (dim_value and method_value) else []
         name_value = state.get('name', name_list[0] if name_list else None)
-        initial_norm = state.get('norm_mode', 'minmax')
-        initial_color = state.get('color_mode', 'weighted')
+        
         all_attrs = [c for c in original_dataframe.columns if c not in ["index", "id"]]
         attr_dropdown = dcc.Dropdown(
             id={'type': 'embedding-weightedattrs-dropdown', 'index': self.id, 'group': self.group},
@@ -86,55 +85,51 @@ class EmbeddingsPanel(SelectableOptionsPanel):
             placeholder="Select attribute(s)...",
             style={"minWidth": "180px", "marginLeft": "16px"}
         )
-        all_attrs = [c for c in original_dataframe.columns if c not in ["index", "id"]]
-        default_attrs = state.get("weighted_attrs", all_attrs[:2])
-        default_weights = state.get("weighted_weights", ",".join(["1"] * len(default_attrs)))
+        attrs = state.get("weighted_attrs", all_attrs[:2])
 
-        attr_dropdown = dcc.Dropdown(
-        id={'type': 'embedding-weightedattrs-dropdown', 'index': self.id, 'group': self.group},
-        options=[{'label': a, 'value': a} for a in all_attrs],
-        value=default_attrs,
-        multi=True,
-        placeholder="Select attribute(s)...",
-        style={"minWidth": "180px", "marginLeft": "16px"},
-        persistence=True,
-        persistence_type="session"
-        )
+        # Make a weights string of the right length
+        weights_str = state.get("weighted_weights")
+        if weights_str:
+            weights = [w.strip() for w in weights_str.split(",")]  # could convert to float if you want
+        else:
+            weights = []
+
+        # If there are not enough weights, pad with 1's
+        if len(weights) < len(attrs):
+            weights += ['1'] * (len(attrs) - len(weights))
+        weights = weights[:len(attrs)]
+        weights_str = ",".join(weights)
 
         weight_input = dcc.Input(
-        id={'type': 'embedding-weights-input', 'index': self.id, 'group': self.group},
-        value=default_weights,
-        type="text",
-        placeholder="Weights (comma separated)",
-        style={"minWidth": "115px", "marginLeft": "10px"},
-        persistence=True,
-        persistence_type="session"
+            id={'type': 'embedding-weights-input', 'index': self.id, 'group': self.group},
+            value=weights_str,
+            type="text",
+            placeholder="Weights (comma separated)",
+            style={"minWidth": "115px", "marginLeft": "10px"}
         )
 
         norm_radio = dcc.RadioItems(
-        id={'type': 'embedding-normmode', 'index': self.id, 'group': self.group},
-        options=[{'label': 'Raw', 'value': 'raw'},
-        {'label': 'Min-Max', 'value': 'minmax'},
-        {'label': 'Z-Score', 'value': 'zscore'}],
-        value=initial_norm,
-        labelStyle={'display': 'inline-block', 'marginRight': '10px'},
-        style={'marginLeft': '4px', 'marginBottom': '6px'},
-        persistence=True,
-        persistence_type="session"
+            id={'type': 'embedding-normmode', 'index': self.id, 'group': self.group},
+            options=[
+                {'label': 'Raw', 'value': 'raw'},
+                {'label': 'Min-Max', 'value': 'minmax'},
+                {'label': 'Z-Score', 'value': 'zscore'},
+            ],
+            value=state.get("norm_mode", "minmax"),
+            labelStyle={'display': 'inline-block', 'marginRight': '10px'},
+            style={'marginLeft': '4px', 'marginBottom': '6px'}
         )
-
         color_radio = dcc.RadioItems(
-        id={'type': 'embedding-colormode', 'index': self.id, 'group': self.group},
-        options=[{'label': 'Weighted Blend', 'value': 'weighted'},
-        {'label': 'Argmax', 'value': 'argmax'},
-        {'label': 'Argmin', 'value': 'argmin'}],
-        value=initial_color,
-        labelStyle={'display': 'inline-block', 'marginRight': '10px'},
-        style={'marginLeft': '8px', 'marginBottom': '6px'},
-        persistence=True,
-        persistence_type="session"
+            id={'type': 'embedding-colormode', 'index': self.id, 'group': self.group},
+            options=[
+                {'label': 'Weighted Blend', 'value': 'weighted'},
+                {'label': 'Argmax', 'value': 'argmax'},
+                {'label': 'Argmin', 'value': 'argmin'}
+            ],
+            value=state.get("color_mode", "weighted"),
+            labelStyle={'display': 'inline-block', 'marginRight': '10px'},
+            style={'marginLeft': '8px', 'marginBottom': '6px'}
         )
-        
         shown_indices = state.get("current_indices", [])
         return html.Div([
                     # Top row: normalization and coloring radios
@@ -196,8 +191,9 @@ class EmbeddingsPanel(SelectableOptionsPanel):
                         id={'type': f'{self.base_prefix}-plot', 'index': self.id, 'group': self.group},
                         style={'height': '700px', 'width': '100%', 'maxWidth': '100%'}
                     ),
-                    dcc.Store(id={'type': 'panel-state-embeddings', 'index': self.id, 'group': self.group}, data=state),
+                    dcc.Store(id={'type': 'panel-state-embeddings', 'index': self.id, 'group': self.group}),
                     self.shown_indices_store(shown_indices,self.base_prefix),
+                    dcc.Store(id={'type': 'per-trace-customdata', 'index': self.id, 'group': self.group}, data=[])
                 ])
 
 def register_embeddings_panel_plot_callback(app):  
@@ -224,10 +220,12 @@ def register_embeddings_panel_plot_callback(app):
         # Rebuild weights in new_attrs order; default '1' for new attrs
         new_attrs = new_attrs or []
         new_weights = [prev_map.get(a, '1') for a in new_attrs]
-        return ",".join(new_weights)
+        return ",".join(new_weights) 
+    
     @callback(
             Output({'type': f'{base_prefix}-plot', 'index': MATCH, 'group': MATCH}, 'figure'),
             Output({'type': f'{base_prefix}-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
+            Output({'type': 'per-trace-customdata', 'index': MATCH, 'group': MATCH}, 'data'), 
             [
                 #Input({'type': f'{self.base_prefix}-selection', 'index': MATCH, 'group': MATCH}, 'data'),
                 Input({'type': 'embedding-dimension-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
@@ -404,15 +402,18 @@ def register_embeddings_panel_plot_callback(app):
                         idxs_attr = np.argmin(arrs_stack, axis=0)
                         legend_title = "Minimum Attribute"
                     idxs_attr = np.asarray(idxs_attr).astype(int)
-                    cmap = px.colors.qualitative.Set3  # or Alphabet, etc.
-                    discrete_colorscale = [(i / max(1, len(cmap)-1), c) for i, c in enumerate(cmap)]
+                    cmap = px.colors.qualitative.Set3
                     unique_attrs = np.unique(idxs_attr)
                     for i in unique_attrs:
                         mask = (idxs_attr == i)
                         name = attrs_valid[i] if i < len(attrs_valid) else str(i)
+                        # Find which of these are highlighted:
                         group_highlight = highlight_mask[mask]
+                        sel_embed_all = filtered_embed[mask].copy()
+                        # we set customdata to keep track of global indices:
+                        # Highlighted
                         if group_highlight.any():
-                            group = filtered_embed.loc[mask & highlight_mask]
+                            group = sel_embed_all[group_highlight]
                             data.append(go.Scatter3d(
                                 x=group[cols[0]],
                                 y=group[cols[1]],
@@ -423,10 +424,12 @@ def register_embeddings_panel_plot_callback(app):
                                     color=cmap[i % len(cmap)],
                                     line=dict(width=4, color='red')
                                 ),
-                                name=f"{name} (selected)"
+                                name=f"{name} (selected)",
+                                customdata=group['orig_idx'].values      
                             ))
+                        # Non-highlighted
                         if (~group_highlight).any():
-                            group = filtered_embed.loc[mask & ~highlight_mask]
+                            group = sel_embed_all[~group_highlight]
                             data.append(go.Scatter3d(
                                 x=group[cols[0]],
                                 y=group[cols[1]],
@@ -437,7 +440,8 @@ def register_embeddings_panel_plot_callback(app):
                                     color=cmap[i % len(cmap)],
                                     line=dict(width=0)
                                 ),
-                                name=name
+                                name=name,
+                                customdata=group['orig_idx'].values      
                             ))
                     fig = go.Figure(data)
                     fig.update_layout(
@@ -508,33 +512,62 @@ def register_embeddings_panel_plot_callback(app):
                         mask = (idxs_attr == i)
                         name = attrs_valid[i] if i < len(attrs_valid) else str(i)
                         idxs = np.where(mask)[0]
-                        if highlight_indices and highlight_on:
-                            highlight_mask2 = np.isin(np.array(shown_indices_actual)[mask], highlight_indices)
+                        sel_embed_all = filtered_embed.iloc[idxs].copy()
+                        group_global_indices = sel_embed_all['orig_idx'].values
+
+                        # Marker size handling (ALWAYS slice to group size if using array, else set scalar)
+                        size_all = marker_kwargs.get('size', 8)
+                        if isinstance(size_all, (np.ndarray, list)):
+                            size_for_group = np.asarray(size_all)[idxs]
                         else:
-                            highlight_mask2 = np.zeros(mask.sum(), dtype=bool)
-                        # Highlighted trace
+                            size_for_group = size_all
+
+                        # Determine highlights for this group
+                        if highlight_indices and highlight_on:
+                            highlight_mask2 = np.isin(group_global_indices, highlight_indices)
+                        else:
+                            highlight_mask2 = np.zeros(sel_embed_all.shape[0], dtype=bool)
+
+                        # Highlighted points
                         if highlight_mask2.any():
-                            group = filtered_embed.iloc[idxs[highlight_mask2]]
+                            group = sel_embed_all[highlight_mask2]
+                            cdata = group['orig_idx'].values
+                            # slice size accordingly
+                            if isinstance(size_for_group, (np.ndarray, list)):
+                                size_hl = np.asarray(size_for_group)[highlight_mask2]
+                            else:
+                                size_hl = size_for_group
+                            print(f"[DEBUG] {name} (selected) trace: x={len(group[cols[0]])}, y={len(group[cols[1]])}, customdata={len(cdata)}, size={size_hl if isinstance(size_hl, int) else size_hl.shape}")
                             data.append(go.Scattergl(
                                 x=group[cols[0]], y=group[cols[1]],
                                 mode='markers',
                                 marker=dict(
-                                    size=marker_kwargs.get('size', 8),
+                                    size=size_hl,
                                     color=cmap[i % len(cmap)],
                                     line=dict(width=1.5, color='red')
-                                ), name=f"{name} (selected)"
+                                ),
+                                name=f"{name} (selected)",
+                                customdata=cdata
                             ))
-                        # Non-highlighted
+                        # Non-highlighted points
                         if (~highlight_mask2).any():
-                            group = filtered_embed.iloc[idxs[~highlight_mask2]]
+                            group = sel_embed_all[~highlight_mask2]
+                            cdata = group['orig_idx'].values
+                            if isinstance(size_for_group, (np.ndarray, list)):
+                                size_nonhl = np.asarray(size_for_group)[~highlight_mask2]
+                            else:
+                                size_nonhl = size_for_group
+                            print(f"[DEBUG] {name} trace: x={len(group[cols[0]])}, y={len(group[cols[1]])}, customdata={len(cdata)}, size={size_nonhl if isinstance(size_nonhl, int) else size_nonhl.shape}")
                             data.append(go.Scattergl(
                                 x=group[cols[0]], y=group[cols[1]],
                                 mode='markers',
                                 marker=dict(
-                                    size=marker_kwargs.get('size', 8),
+                                    size=size_nonhl,
                                     color=cmap[i % len(cmap)],
                                     line=dict(width=0)
-                                ), name=name
+                                ),
+                                name=f"{name}",
+                                customdata=cdata
                             ))
                     fig = go.Figure(data)
                     fig.update_layout(
@@ -559,79 +592,77 @@ def register_embeddings_panel_plot_callback(app):
                         showlegend=False#(color_mode == "argmax")  # show legend in 2D argmax  
                     )
  
-            return fig, shown_indices_actual
+            if isinstance(fig, go.Figure):
+                traces = fig.data
+            else:
+                traces = []
+            per_trace_customdatas = []
+            for t in traces:
+                cd = getattr(t, "customdata", None)
+                if cd is not None:
+                    per_trace_customdatas.append(list(cd))
+                else:
+                    per_trace_customdatas.append([])
+
+            return fig, shown_indices_actual, per_trace_customdatas
     # Dimension dropdown: update options and value
-    @app.callback(
+    """ @app.callback(
         Output({'type': 'embedding-dimension-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
         Output({'type': 'embedding-dimension-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-        Input({'type': 'embedding_panel_SOP-plot', 'index': MATCH, 'group': MATCH}, 'id')  # dummy trigger
+        Input({'type': 'embedding-plot', 'index': MATCH, 'group': MATCH}, 'id')  # dummy trigger
     )
     def update_dimension_dropdown(_):
         dims = get_dimensions(embeddings)
         return [{'label': d, 'value': d} for d in dims], dims[0]if dims else None
-
+ """
     # Method dropdown: dependent on dimension
     @app.callback(
         Output({'type': 'embedding-method-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
         Output({'type': 'embedding-method-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
         Input({'type': 'embedding-dimension-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-        State({'type': 'embedding-method-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-        )
-    def update_method_dropdown(dim_value, curr_method):
+    )
+    def update_method_dropdown(dim_value):
         if not dim_value:
             return [], None
         methods = get_methods(embeddings, dim_value)
-        opts = [{'label': m, 'value': m} for m in methods]
-        if curr_method in methods:
-            return opts, curr_method
-        return opts, (methods if methods else None)
+        return [{'label': m, 'value': m} for m in methods], methods[0]if methods else None
 
     # Name dropdown: dep. on dim+method  
     @app.callback(
         Output({'type': 'embedding-name-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
         Output({'type': 'embedding-name-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
         Input({'type': 'embedding-dimension-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-        Input({'type': 'embedding-method-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-        State({'type': 'embedding-name-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-        )
-    def update_name_dropdown(dim_value, method_value, curr_name):
+        Input({'type': 'embedding-method-dropdown', 'index': MATCH, 'group': MATCH}, 'value')
+    )
+    def update_name_dropdown(dim_value, method_value):
         if not dim_value or not method_value:
             return [], None
         names = get_names(embeddings, dim_value, method_value)
-        opts = [{'label': n, 'value': n} for n in names]
-        if curr_name in names:
-            return opts, curr_name
-        return opts, (names if names else None)
-            
+        return [{'label': n, 'value': n} for n in names], names[0]if names else None
+    
 
     @app.callback(
         Output({'type': 'panel-state-embeddings', 'index': MATCH, 'group': MATCH}, 'data'),
         [
-        Input({'type': 'embedding-dimension-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-        Input({'type': 'embedding-method-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-        Input({'type': 'embedding-name-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-        Input({'type': 'embedding-weightedattrs-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-        Input({'type': 'embedding-weights-input', 'index': MATCH, 'group': MATCH}, 'value'),
-        Input({'type': 'embedding-normmode', 'index': MATCH, 'group': MATCH}, 'value'),
-        Input({'type': 'embedding-colormode', 'index': MATCH, 'group': MATCH}, 'value'),
+            Input({'type': 'embedding-dimension-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+            Input({'type': 'embedding-method-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+            Input({'type': 'embedding-name-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+            Input({'type': 'embedding-weightedattrs-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+            Input({'type': 'embedding-weights-input', 'index': MATCH, 'group': MATCH}, 'value'),
+            Input({'type': 'embedding-normmode', 'index': MATCH, 'group': MATCH}, 'value'),
+            Input({'type': 'embedding-colormode', 'index': MATCH, 'group': MATCH}, 'value'),
         ],
         State({'type': 'panel-state-embeddings', 'index': MATCH, 'group': MATCH}, 'data'),
-        prevent_initial_call=False
-        )
-    def persist_embeddings_panel_state(dim, method, name, weighted_attrs, weighted_weights, norm_mode, color_mode, prev_state):
+    )
+    def persist_embeddings_panel_state(dim, method, name, weighted_attrs, weighted_weights,norm_mode,color_mode, prev_state):
         state = dict(prev_state or {})
-        if dim is not None: state['dimension'] = dim
-        if method is not None: state['method'] = method
-        if name is not None: state['name'] = name
-        if weighted_attrs is not None: state['weighted_attrs'] = weighted_attrs
-
-        if weighted_weights is not None:
-            raw = [x.strip() for x in (weighted_weights or "").split(",") if x.strip() != ""]
-            attrs = state.get('weighted_attrs') or []
-            if len(raw) < len(attrs):
-                raw += ['1'] * (len(attrs) - len(raw))
-            state['weighted_weights'] = ",".join(raw[:len(attrs)])
-
-        if norm_mode is not None: state['norm_mode'] = norm_mode
-        if color_mode is not None: state['color_mode'] = color_mode
+        
+        print("persist embeddingspanel",dim,method,name,"prev",state.get("dimension",None),state.get("method",None),state.get("name",None))
+        state['dimension'] = dim
+        state['method'] = method
+        state['name'] = name 
+        state['weighted_attrs'] = weighted_attrs
+        state['weighted_weights'] = weighted_weights
+        state['norm_mode'] =norm_mode
+        state['color_mode'] =color_mode
         return state

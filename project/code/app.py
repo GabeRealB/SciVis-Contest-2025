@@ -255,7 +255,7 @@ def delete_panel(n_clicks_list, current_panels):
         current_panels = [panel for panel in current_panels if panel['id'] != panel_id]
     
     return current_panels
-@app.callback(
+""" @app.callback(
     Output('panel_registry', 'data', allow_duplicate=True),
     Input({'type':'panels-store'}, 'data'),
     State('panel_registry', 'data')
@@ -293,7 +293,7 @@ def clean_panel_registry(panels_store, panel_registry):
     print(f"  Registry after cleaning: {sorted(cleaned.keys())}")
     print(f"  panel_objects live now: {sorted(obj_after)}")
 
-    return cleaned
+    return cleaned """
 # Callback to add new panel
 categories = list(panel_selector.available_panels.keys())
 @app.callback(
@@ -554,9 +554,62 @@ def update_panel_registry(
         for state, idd in zip_longest(states, ids):
             if state is not None and idd is not None:
                 key = f"{idd['index']}::{idd['group']}"
-                merged_states_per_panel.setdefault(key, []).append(state)
-
+                merged_states_per_panel.setdefault(key, []).append(state) 
+    
     # --- BUILD REGISTRY (panel id:key → full merged dict) ---
+    
+    def shorten_state(state):
+        # Recursively shortens dicts/lists 
+        if isinstance(state, dict):
+            return {k: (f"<list len={len(v)}>" if isinstance(v, list) and len(v) > 10 else shorten_state(v))
+                    for k, v in state.items()}
+        if isinstance(state, list) and len(state) > 10:
+            return f"<list len={len(state)}>"
+        return state
+    from dash import callback_context as ctx
+    import ast
+
+    # Start with pre-existing registry
+    registry = ctx.states.get('panel_registry.data', {}) if hasattr(ctx, "states") else {}
+    registry = dict(registry or {})
+
+    # for every key in merged_states_per_panel, merge all its partials
+    for key in set(registry) | set(merged_states_per_panel):
+        prev_state = dict(registry.get(key, {}))
+        partials = merged_states_per_panel.get(key, [])
+        any_update = False
+        for partial in partials:
+            if partial:
+                prev_state.update(partial)
+                any_update = True
+        if any_update:
+            registry[key] = prev_state
+
+    # triggered panel (most up-to-date)—overlay!
+    trig = ctx.triggered
+    if trig:
+        trig_id = trig[0]['prop_id'].split('.')[0]
+        try:
+            triggered_dict = ast.literal_eval(trig_id) if trig_id.startswith('{') else None
+            if triggered_dict and 'index' in triggered_dict:
+                triggered_key = f"{triggered_dict['index']}::{triggered_dict.get('group', 'default')}"
+                trig_val = trig[0]['value']
+                if triggered_key is not None and isinstance(trig_val, dict) and trig_val:
+                    registry[triggered_key] = {**registry.get(triggered_key, {}), **trig_val}
+        except Exception:
+            pass
+
+    # Orphan panel cleaner
+    live_keys = set(merged_states_per_panel.keys())
+    for k in list(registry):
+        if k not in live_keys:
+            del registry[k]
+
+    print("\nMerged full registry:")
+    import pprint
+    pprint.pprint({k: shorten_state(v) for k, v in registry.items()})
+    return registry
+
     """  registry = {}
     for key, state_dicts in merged_states_per_panel.items():
         merged = {}
@@ -579,54 +632,6 @@ def update_panel_registry(
     import pprint
     pprint.pprint({k: shorten_state(v) for k, v in registry.items()})
     return registry """
-    def shorten_state(state):
-        # Recursively shortens dicts/lists 
-        if isinstance(state, dict):
-            return {k: (f"<list len={len(v)}>" if isinstance(v, list) and len(v) > 10 else shorten_state(v))
-                    for k, v in state.items()}
-        if isinstance(state, list) and len(state) > 10:
-            return f"<list len={len(state)}>"
-        return state
-    from dash import callback_context as ctx
-    import ast
-
-    registry = ctx.states.get('panel_registry.data', {}) if hasattr(ctx, "states") else {}
-    registry = dict(registry or {})
-
-    # Check which panel triggered the update, and apply its actual new value from `ctx.triggered`:
-    trig = ctx.triggered
-    if trig:
-        trig_id = trig[0]['prop_id'].split('.')[0]
-        try:
-            triggered_dict = ast.literal_eval(trig_id) if trig_id.startswith('{') else None
-            if triggered_dict and 'index' in triggered_dict:
-                triggered_key = f"{triggered_dict['index']}::{triggered_dict.get('group', 'default')}"
-                trig_val = trig[0]['value']
-                # OVERWRITE the merged state's value for the triggered panel with the actual new value from this trigger
-                registry[triggered_key] = trig_val
-        except Exception:
-            pass
-
-    for key, state_dicts in merged_states_per_panel.items():
-        merged = {}
-        for partial in state_dicts:
-            merged.update(partial)
-        # Only update for non-triggered keys to prevent overwriting the fresh value:
-        if key not in registry or key != triggered_key:
-            registry[key] = merged
-
-    # remove keys for panels no longer in panels_store
-    live_keys = set(merged_states_per_panel.keys())
-    for k in list(registry):
-        if k not in live_keys:
-            del registry[k]
-
-    print("\nMerged full registry:")
-    import pprint
-    pprint.pprint({k: shorten_state(v) for k, v in registry.items()})
-    return registry
-
- 
 
 @app.callback(
     Output({'type': 'panel-state-dataset', 'index': MATCH, 'group': MATCH}, 'data'),

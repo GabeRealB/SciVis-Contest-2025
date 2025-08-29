@@ -239,7 +239,8 @@ class SelectableOptionsPanel:
                 for lvl in all_cluster_data[method]['level_reps']
             }
             for pt in selectedData["points"]:
-                idx = shown_indices[pt["pointIndex"]]
+                #idx = shown_indices[pt["pointIndex"]]
+                idx = pt["customdata"] if "customdata" in pt else shown_indices[pt["pointIndex"]]
                 level = int(level_array[idx])
                 if (level in cluster_reps_by_level) and (idx in cluster_reps_by_level[level]):
                     descendants = all_cluster_data[method]['full_popout_dict'][(level, idx)]['all_descendant_members']
@@ -260,14 +261,28 @@ class SelectableOptionsPanel:
             Output({'type': f'{prefix}-selection-panel', 'index': MATCH, 'group': MATCH}, 'data'),
             Input({'type': f'{prefix}-plot', 'index': MATCH, 'group': MATCH}, 'selectedData'),
             State({'type': f'{prefix}-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
+            State({'type': f'per-trace-customdata', 'index': MATCH, 'group': MATCH}, 'data')
         )
-        def store_panel_raw_selection(selectedData, shown_indices):
+        def store_panel_raw_selection(selectedData, shown_indices, per_trace_customdatas):
             print("selectedData callback: selectedData =", selectedData)
             if selectedData is None or shown_indices is None:
                 print("return dash.no_update")
                 return no_update
             if "points" in selectedData and len(selectedData["points"]) > 0:
-                sel = [shown_indices[pt["pointIndex"]] for pt in selectedData["points"]]
+                sel = []
+                for pt in selectedData["points"]:
+                    if "customdata" in pt:
+                        # If Plotly (rarely) sends customdata, just use it
+                        sel.append(pt["customdata"])
+                    elif ("curveNumber" in pt) and ("pointNumber" in pt) and (per_trace_customdatas is not None):
+                        try:
+                            sel.append(per_trace_customdatas[pt["curveNumber"]][pt["pointNumber"]])
+                        except Exception as e:
+                            print("Error using per-trace customdata mapping:", e)
+                            sel.append(shown_indices[pt["pointIndex"]])  # fallback
+                    else:
+                        # fallback for old code or single trace (should be rare)
+                        sel.append(shown_indices[pt["pointIndex"]])
                 print("return sel", sel)
                 return sel
             print("return dash.no_update")
@@ -313,7 +328,8 @@ class SelectableOptionsPanel:
                 for lvl in all_cluster_data[method]['level_reps']
             }
             for pt in selectedData["points"]:
-                idx = shown_indices[pt["pointIndex"]]
+                #idx = shown_indices[pt["pointIndex"]]
+                idx = pt["customdata"] if "customdata" in pt else shown_indices[pt["pointIndex"]]
                 level = int(level_array[idx])
                 if (level in cluster_reps_by_level) and (idx in cluster_reps_by_level[level]):
                     collapse_indices.add(idx)
@@ -339,7 +355,8 @@ class SelectableOptionsPanel:
                 for lvl in all_cluster_data[method]['level_reps']
             }
             for pt in selectedData["points"]:
-                idx = shown_indices[pt["pointIndex"]]
+                #idx = shown_indices[pt["pointIndex"]]
+                idx = pt["customdata"] if "customdata" in pt else shown_indices[pt["pointIndex"]]
                 level = int(level_array[idx])
                 if (level in cluster_reps_by_level) and (idx in cluster_reps_by_level[level]):
                     # It's a cluster rep at this level.
