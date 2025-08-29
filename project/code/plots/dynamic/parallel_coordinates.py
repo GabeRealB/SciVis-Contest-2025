@@ -9,7 +9,7 @@ import plotly.express as px
 from plotly.colors import sample_colorscale
 from dash import html, dcc, callback, ctx, Input, Output, State, MATCH, ALL
 
-from utils.cfg import original_dataframe
+from utils.cfg import original_dataframe, GLOBAL_MIN, GLOBAL_MAX
 from plots.dynamic.framework import Panel
 
 
@@ -34,8 +34,7 @@ class ParallelCoordinatesPlotly:
         If not None, a list of indices (relative to df.index) of the datapoints that will be selected in the PC-plot.
     fig : plotly.graph_objects.Figure
         Holds the resulting figure as a plotly graph object. After changing certain attributes, a suitable update method needs to be invoked to refresh fig. No need to update immediately after constructor call.
-    """
-    
+    """ 
     def __init__(
         self,
         df: pd.DataFrame,
@@ -44,30 +43,29 @@ class ParallelCoordinatesPlotly:
         color_scale: List[str] = px.colors.sequential.Viridis,
         show_colormap: bool = True,
         selected_indices: List[int] = None,
+        use_global_ranges: bool = False,  
     ):
         """
         The parameters of the ParallelCoordinatesPlotly constructor are just used for the corresponding object attributes.
         It also invokes update_all(), so it is not necessary to invoke an update method as long as no attribute changes after the constructor call.
         If some attributes change, invoke a suitable update method to refresh the fig attribute.
         """
-
         self.df               : pd.DataFrame      = df
         self.features         : List[str]         = features
         self.color            : str | List[float] = color
         self.color_scale      : List[str]         = color_scale
         self.show_colormap    : bool              = show_colormap
         self.selected_indices : List[int]         = selected_indices
-        
+        self.use_global_ranges = use_global_ranges  
         self.fig              : go.Figure         = None
 
         self.update_all()
 
-
+ 
     def update_all(self) -> None:
         """
         Refreshes the fig attribute based on the values of all other attributes.
         """
-        
         df = self.df
         if self.selected_indices is not None:
             df = original_dataframe.iloc[self.selected_indices]
@@ -78,9 +76,30 @@ class ParallelCoordinatesPlotly:
             dimensions=self.features,
             color_continuous_scale=self.color_scale
         )
-
         self.fig.update_coloraxes(showscale=self.show_colormap)
 
+        # If requested, set each dimension's range to global dataset min/max.
+        if self.use_global_ranges and self.fig.data:
+            for trace in self.fig.data:
+                if getattr(trace, "type", None) == "parcoords":
+                    dims = trace.dimensions
+                    try:
+                        # Graph objects style (Parcoords.Dimension objects)
+                        for dim in dims:
+                            label = getattr(dim, "label", None)
+                            if label in GLOBAL_MIN and label in GLOBAL_MAX:
+                                dim.update(range=[GLOBAL_MIN[label], GLOBAL_MAX[label]])
+                    except Exception:
+                        print("EXCEOT")
+                        # Fallback for dict-like access
+                        new_dims = []
+                        for d in dims:
+                            label = d.get("label")
+                            if label in GLOBAL_MIN and label in GLOBAL_MAX:
+                                d["range"] = [GLOBAL_MIN[label], GLOBAL_MAX[label]]
+                            new_dims.append(d)
+                        trace.dimensions = new_dims
+                    break
 
 class ParallelCoordinatesPanel(Panel):
     panel_type="parallel_coordinates"
@@ -106,7 +125,16 @@ class ParallelCoordinatesPanel(Panel):
                 value=state.get("colored-feature", None),
                 clearable=True
             ),    
-            
+            html.Label("Axis ranges:"),
+            dcc.RadioItems(
+            id={"type": "parallel_coordinates-global-range-mode", "index": self.id, "group": self.group},
+            options=[
+            {"label": "Subset (auto)", "value": "local"},
+            {"label": "Global (min/max)", "value": "global"},
+            ],
+            value=state.get("axis-range-mode", "local"),
+            inline=True,
+            ),
             html.Div([
                 dcc.Graph(
                     id={"type": "parallel_coordinates-graph", "index": self.id, "group": self.group},
@@ -152,6 +180,7 @@ class ParallelCoordinatesPanel(Panel):
     Input({"type": "current-columns", "group": MATCH}, "data"),
     Input({"type": "parallel_coordinates-colored-feature", "index": ALL, "group": MATCH}, "value"),
     Input({"type": "parallel_coordinates-reset-selection", "index": ALL, "group": MATCH}, "n_clicks"),
+    Input({"type": "parallel_coordinates-global-range-mode", "index": ALL, "group": MATCH}, "value"), # NEW
     prevent_initial_call = True
 )
 def update_parallel_coordinates(
@@ -165,28 +194,32 @@ def update_parallel_coordinates(
     features,
     all_colored_feature,
     all_reset_selection,
-):
+    all_range_modes, # NEW
+    ):
     print("update_parallel_coordinates PARACOORDS")
 
     def update_single_pc(idx, sel):
         colored_feature = all_colored_feature[idx]
         avoid_interact = all_avoid_interact[idx]
         ft_perm = all_ft_perm[idx]
+        range_mode = (all_range_modes[idx] if all_range_modes and len(all_range_modes) > idx else "local") or "local" # NEW
+        use_global_ranges = (range_mode == "global") # NEW
 
         if (ft_perm is None or set(ft_perm) != set(features)):
             ft_perm = features
 
         if not df_indices:
             return go.Figure(), avoid_interact, ft_perm
-        
+
         df = original_dataframe.iloc[df_indices]
 
         pc = ParallelCoordinatesPlotly(
             df,
             ft_perm,
-            color = colored_feature,
-            selected_indices = sel
-        )
+            color=colored_feature,
+            selected_indices=sel,
+            use_global_ranges=use_global_ranges, # NEW
+            )
 
         if sel is None:
             avoid_interact["display"] = "none"
@@ -310,15 +343,16 @@ def update_parallel_coordinates_colored_feature_options(selected_features):
     State({"type": "panel-state-parallel_coordinates", "index": MATCH, "group": MATCH}, "data"),
     Input({"type": "parallel_coordinates-colored-feature", "index": MATCH, "group": MATCH}, "options"),
     Input({"type": "parallel_coordinates-colored-feature", "index": MATCH, "group": MATCH}, "value"),
+    Input({"type": "parallel_coordinates-global-range-mode", "index": MATCH, "group": MATCH}, "value"),  
 )
 def persist_parallel_coordinates(
-    prev_state, 
+    prev_state,
     colored_feature_opt,
     colored_feature,
-):
+    axis_range_mode,  
+    ):
     state = dict(prev_state or {})
-    
     state["colored-feature-options"] = colored_feature_opt
     state["colored-feature"] = colored_feature
-    
+    state["axis-range-mode"] = axis_range_mode or "local"  
     return state
