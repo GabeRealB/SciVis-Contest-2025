@@ -579,17 +579,60 @@ def register_embeddings_panel_plot_callback(app):
                     )
                 else:
                     cols = filtered_embed.columns[:2]
-                    fig = go.Figure(go.Scattergl(
-                        x=filtered_embed[cols[0]], y=filtered_embed[cols[1]],
+                    xvals = filtered_embed[cols[0]]
+                    yvals = filtered_embed[cols[1]]
+                    sizes = marker_kwargs.get('size', 8)
+                    # main color array, all points
+                    main_marker = dict(
+                        size=sizes,
+                        color=color_vals,
+                        colorscale='Viridis',
+                        colorbar=dict(title="Weighted Mean"),
+                        line=dict(width=0),
+                    )
+                    main_trace = go.Scattergl(
+                        x=xvals,
+                        y=yvals,
                         mode='markers',
-                        marker=marker_kwargs,
-                        unselected=dict(marker=dict(opacity=0.6))
-                    ))
+                        marker=main_marker,
+                        name="Weighted Blend",
+                        customdata=filtered_embed['orig_idx'].values,
+                        showlegend=False
+                    )
+
+                    data = [main_trace]
+
+                    # Overlay highlight trace, only if needed
+                    if highlight_indices and highlight_on:
+                        highlight_mask = np.isin(filtered_embed['orig_idx'].values, highlight_indices)
+                        if highlight_mask.any():
+                            hl_group = filtered_embed[highlight_mask]
+                            hl_x = hl_group[cols[0]]
+                            hl_y = hl_group[cols[1]]
+                            hl_sizes = np.asarray(sizes)[highlight_mask] if isinstance(sizes, (np.ndarray, list)) else sizes
+                            hl_color = color_vals[highlight_mask]
+                            data.append(go.Scattergl(
+                                x=hl_x,
+                                y=hl_y,
+                                mode='markers',
+                                marker=dict(
+                                    size=hl_sizes,
+                                    color=hl_color,
+                                    colorscale='Viridis',
+                                    line=dict(width=2, color='red')
+                                ),
+                                name="Highlighted",
+                                customdata=hl_group['orig_idx'].values,
+                                showlegend=False,
+                                # No colorbar here, just for overlay!
+                            ))
+
+                    fig = go.Figure(data)
                     fig.update_layout(
                         xaxis_title=cols[0], yaxis_title=cols[1],
                         height=700, width=900,
                         margin=dict(l=30, r=30, t=40, b=10),
-                        showlegend=False#(color_mode == "argmax")  # show legend in 2D argmax  
+                        showlegend=False  # just show colorbar, not n traces
                     )
  
             if isinstance(fig, go.Figure):
