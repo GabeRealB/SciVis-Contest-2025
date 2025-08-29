@@ -65,7 +65,7 @@ class EmbeddingsPanel(SelectableOptionsPanel):
     panel_type = "embeddings"
     base_prefix="embedding_panel_SOP"
     def __init__(self, id=None, state=None):
-        super().__init__(title="Embeddings Explorer", id=id, width=2, state=state)
+        super().__init__(title="Embeddings Explorer", id=id, width=1, state=state)
 
     def get_content(self, state=None):
         state = state or {}
@@ -75,7 +75,8 @@ class EmbeddingsPanel(SelectableOptionsPanel):
         method_value = state.get('method', method_list[0] if method_list else None)
         name_list = get_names(embeddings, dim_value, method_value) if (dim_value and method_value) else []
         name_value = state.get('name', name_list[0] if name_list else None)
-        
+        initial_norm = state.get('norm_mode', 'minmax')
+        initial_color = state.get('color_mode', 'weighted')
         all_attrs = [c for c in original_dataframe.columns if c not in ["index", "id"]]
         attr_dropdown = dcc.Dropdown(
             id={'type': 'embedding-weightedattrs-dropdown', 'index': self.id, 'group': self.group},
@@ -85,51 +86,55 @@ class EmbeddingsPanel(SelectableOptionsPanel):
             placeholder="Select attribute(s)...",
             style={"minWidth": "180px", "marginLeft": "16px"}
         )
-        attrs = state.get("weighted_attrs", all_attrs[:2])
+        all_attrs = [c for c in original_dataframe.columns if c not in ["index", "id"]]
+        default_attrs = state.get("weighted_attrs", all_attrs[:2])
+        default_weights = state.get("weighted_weights", ",".join(["1"] * len(default_attrs)))
 
-        # Make a weights string of the right length
-        weights_str = state.get("weighted_weights")
-        if weights_str:
-            weights = [w.strip() for w in weights_str.split(",")]  # could convert to float if you want
-        else:
-            weights = []
-
-        # If there are not enough weights, pad with 1's
-        if len(weights) < len(attrs):
-            weights += ['1'] * (len(attrs) - len(weights))
-        weights = weights[:len(attrs)]
-        weights_str = ",".join(weights)
+        attr_dropdown = dcc.Dropdown(
+        id={'type': 'embedding-weightedattrs-dropdown', 'index': self.id, 'group': self.group},
+        options=[{'label': a, 'value': a} for a in all_attrs],
+        value=default_attrs,
+        multi=True,
+        placeholder="Select attribute(s)...",
+        style={"minWidth": "180px", "marginLeft": "16px"},
+        persistence=True,
+        persistence_type="session"
+        )
 
         weight_input = dcc.Input(
-            id={'type': 'embedding-weights-input', 'index': self.id, 'group': self.group},
-            value=weights_str,
-            type="text",
-            placeholder="Weights (comma separated)",
-            style={"minWidth": "115px", "marginLeft": "10px"}
+        id={'type': 'embedding-weights-input', 'index': self.id, 'group': self.group},
+        value=default_weights,
+        type="text",
+        placeholder="Weights (comma separated)",
+        style={"minWidth": "115px", "marginLeft": "10px"},
+        persistence=True,
+        persistence_type="session"
         )
 
         norm_radio = dcc.RadioItems(
-            id={'type': 'embedding-normmode', 'index': self.id, 'group': self.group},
-            options=[
-                {'label': 'Raw', 'value': 'raw'},
-                {'label': 'Min-Max', 'value': 'minmax'},
-                {'label': 'Z-Score', 'value': 'zscore'},
-            ],
-            value=state.get("norm_mode", "minmax"),
-            labelStyle={'display': 'inline-block', 'marginRight': '10px'},
-            style={'marginLeft': '4px', 'marginBottom': '6px'}
+        id={'type': 'embedding-normmode', 'index': self.id, 'group': self.group},
+        options=[{'label': 'Raw', 'value': 'raw'},
+        {'label': 'Min-Max', 'value': 'minmax'},
+        {'label': 'Z-Score', 'value': 'zscore'}],
+        value=initial_norm,
+        labelStyle={'display': 'inline-block', 'marginRight': '10px'},
+        style={'marginLeft': '4px', 'marginBottom': '6px'},
+        persistence=True,
+        persistence_type="session"
         )
+
         color_radio = dcc.RadioItems(
-            id={'type': 'embedding-colormode', 'index': self.id, 'group': self.group},
-            options=[
-                {'label': 'Weighted Blend', 'value': 'weighted'},
-                {'label': 'Argmax', 'value': 'argmax'},
-                {'label': 'Argmin', 'value': 'argmin'}
-            ],
-            value=state.get("color_mode", "weighted"),
-            labelStyle={'display': 'inline-block', 'marginRight': '10px'},
-            style={'marginLeft': '8px', 'marginBottom': '6px'}
+        id={'type': 'embedding-colormode', 'index': self.id, 'group': self.group},
+        options=[{'label': 'Weighted Blend', 'value': 'weighted'},
+        {'label': 'Argmax', 'value': 'argmax'},
+        {'label': 'Argmin', 'value': 'argmin'}],
+        value=initial_color,
+        labelStyle={'display': 'inline-block', 'marginRight': '10px'},
+        style={'marginLeft': '8px', 'marginBottom': '6px'},
+        persistence=True,
+        persistence_type="session"
         )
+        
         shown_indices = state.get("current_indices", [])
         return html.Div([
                     # Top row: normalization and coloring radios
@@ -191,7 +196,7 @@ class EmbeddingsPanel(SelectableOptionsPanel):
                         id={'type': f'{self.base_prefix}-plot', 'index': self.id, 'group': self.group},
                         style={'height': '700px', 'width': '100%', 'maxWidth': '100%'}
                     ),
-                    dcc.Store(id={'type': 'panel-state-embeddings', 'index': self.id, 'group': self.group}),
+                    dcc.Store(id={'type': 'panel-state-embeddings', 'index': self.id, 'group': self.group}, data=state),
                     self.shown_indices_store(shown_indices,self.base_prefix),
                 ])
 
@@ -199,26 +204,27 @@ def register_embeddings_panel_plot_callback(app):
     base_prefix="embedding_panel_SOP"
     #auto padding for weights!
     @callback(
-        Output({'type': 'embedding-weights-input', 'index': MATCH, 'group': MATCH}, 'value'),
-        Input({'type': 'embedding-weightedattrs-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-        State({'type': 'embedding-weights-input', 'index': MATCH, 'group': MATCH}, 'value'),
+    Output({'type': 'embedding-weights-input', 'index': MATCH, 'group': MATCH}, 'value'),
+    Input({'type': 'embedding-weightedattrs-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+    State({'type': 'embedding-weights-input', 'index': MATCH, 'group': MATCH}, 'value'),
+    State({'type': 'panel-state-embeddings', 'index': MATCH, 'group': MATCH}, 'data'),
+    prevent_initial_call=True,
     )
-    def sync_weight_string_with_attrs(weighted_attrs, weights_str):
-        """Auto-pad weight string to match # of attrs, so user never has to!"""
-        if not weighted_attrs:
-            return ""
-        # Parse old weights
-        weights = []
-        try:
-            weights = [w.strip() for w in (weights_str or "").split(",")]
-        except Exception:
-            weights = []
-        # Pad/truncate as needed
-        if len(weights) < len(weighted_attrs):
-            weights += ['1'] * (len(weighted_attrs) - len(weights))
-        weights = weights[:len(weighted_attrs)]
-        return ",".join(weights)
-    
+    def sync_weight_string_with_attrs(new_attrs, weights_str, panel_state):
+        # Build previous attr->weight map from store (authoritative)
+        prev_attrs = (panel_state or {}).get('weighted_attrs') or []
+        prev_weights_str = (panel_state or {}).get('weighted_weights') or weights_str or ""
+        prev_weights = [w.strip() for w in prev_weights_str.split(",") if w.strip() != ""]
+        # pad/truncate previous weights to prev_attrs length
+        if len(prev_weights) < len(prev_attrs):
+            prev_weights += ['1'] * (len(prev_attrs) - len(prev_weights))
+        prev_weights = prev_weights[:len(prev_attrs)]
+        prev_map = {a: prev_weights[i] for i, a in enumerate(prev_attrs)}
+
+        # Rebuild weights in new_attrs order; default '1' for new attrs
+        new_attrs = new_attrs or []
+        new_weights = [prev_map.get(a, '1') for a in new_attrs]
+        return ",".join(new_weights)
     @callback(
             Output({'type': f'{base_prefix}-plot', 'index': MATCH, 'group': MATCH}, 'figure'),
             Output({'type': f'{base_prefix}-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
@@ -558,7 +564,7 @@ def register_embeddings_panel_plot_callback(app):
     @app.callback(
         Output({'type': 'embedding-dimension-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
         Output({'type': 'embedding-dimension-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-        Input({'type': 'embedding-plot', 'index': MATCH, 'group': MATCH}, 'id')  # dummy trigger
+        Input({'type': 'embedding_panel_SOP-plot', 'index': MATCH, 'group': MATCH}, 'id')  # dummy trigger
     )
     def update_dimension_dropdown(_):
         dims = get_dimensions(embeddings)
@@ -569,48 +575,63 @@ def register_embeddings_panel_plot_callback(app):
         Output({'type': 'embedding-method-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
         Output({'type': 'embedding-method-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
         Input({'type': 'embedding-dimension-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-    )
-    def update_method_dropdown(dim_value):
+        State({'type': 'embedding-method-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+        )
+    def update_method_dropdown(dim_value, curr_method):
         if not dim_value:
             return [], None
         methods = get_methods(embeddings, dim_value)
-        return [{'label': m, 'value': m} for m in methods], methods[0]if methods else None
+        opts = [{'label': m, 'value': m} for m in methods]
+        if curr_method in methods:
+            return opts, curr_method
+        return opts, (methods if methods else None)
 
     # Name dropdown: dep. on dim+method  
     @app.callback(
         Output({'type': 'embedding-name-dropdown', 'index': MATCH, 'group': MATCH}, 'options'),
         Output({'type': 'embedding-name-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
         Input({'type': 'embedding-dimension-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-        Input({'type': 'embedding-method-dropdown', 'index': MATCH, 'group': MATCH}, 'value')
-    )
-    def update_name_dropdown(dim_value, method_value):
+        Input({'type': 'embedding-method-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+        State({'type': 'embedding-name-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+        )
+    def update_name_dropdown(dim_value, method_value, curr_name):
         if not dim_value or not method_value:
             return [], None
         names = get_names(embeddings, dim_value, method_value)
-        return [{'label': n, 'value': n} for n in names], names[0]if names else None
-    
+        opts = [{'label': n, 'value': n} for n in names]
+        if curr_name in names:
+            return opts, curr_name
+        return opts, (names if names else None)
+            
 
     @app.callback(
         Output({'type': 'panel-state-embeddings', 'index': MATCH, 'group': MATCH}, 'data'),
         [
-            Input({'type': 'embedding-dimension-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-            Input({'type': 'embedding-method-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-            Input({'type': 'embedding-name-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-            Input({'type': 'embedding-weightedattrs-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
-            Input({'type': 'embedding-weights-input', 'index': MATCH, 'group': MATCH}, 'value'),
-            Input({'type': 'embedding-normmode', 'index': MATCH, 'group': MATCH}, 'value'),
-            Input({'type': 'embedding-colormode', 'index': MATCH, 'group': MATCH}, 'value'),
+        Input({'type': 'embedding-dimension-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+        Input({'type': 'embedding-method-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+        Input({'type': 'embedding-name-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+        Input({'type': 'embedding-weightedattrs-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
+        Input({'type': 'embedding-weights-input', 'index': MATCH, 'group': MATCH}, 'value'),
+        Input({'type': 'embedding-normmode', 'index': MATCH, 'group': MATCH}, 'value'),
+        Input({'type': 'embedding-colormode', 'index': MATCH, 'group': MATCH}, 'value'),
         ],
         State({'type': 'panel-state-embeddings', 'index': MATCH, 'group': MATCH}, 'data'),
-    )
-    def persist_embeddings_panel_state(dim, method, name, weighted_attrs, weighted_weights,norm_mode,color_mode, prev_state):
-        print("persist embeddings otions")
+        prevent_initial_call=False
+        )
+    def persist_embeddings_panel_state(dim, method, name, weighted_attrs, weighted_weights, norm_mode, color_mode, prev_state):
         state = dict(prev_state or {})
-        state['dimension'] = dim
-        state['method'] = method
-        state['name'] = name 
-        state['weighted_attrs'] = weighted_attrs
-        state['weighted_weights'] = weighted_weights
-        state['norm_mode'] =norm_mode
-        state['color_mode'] =color_mode
+        if dim is not None: state['dimension'] = dim
+        if method is not None: state['method'] = method
+        if name is not None: state['name'] = name
+        if weighted_attrs is not None: state['weighted_attrs'] = weighted_attrs
+
+        if weighted_weights is not None:
+            raw = [x.strip() for x in (weighted_weights or "").split(",") if x.strip() != ""]
+            attrs = state.get('weighted_attrs') or []
+            if len(raw) < len(attrs):
+                raw += ['1'] * (len(attrs) - len(raw))
+            state['weighted_weights'] = ",".join(raw[:len(attrs)])
+
+        if norm_mode is not None: state['norm_mode'] = norm_mode
+        if color_mode is not None: state['color_mode'] = color_mode
         return state
