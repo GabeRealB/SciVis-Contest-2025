@@ -193,7 +193,6 @@ class EmbeddingsPanel(SelectableOptionsPanel):
                     ),
                     dcc.Store(id={'type': 'panel-state-embeddings', 'index': self.id, 'group': self.group}),
                     self.shown_indices_store(shown_indices,self.base_prefix),
-                    dcc.Store(id={'type': 'per-trace-customdata', 'index': self.id, 'group': self.group}, data=[])
                 ])
 
 def register_embeddings_panel_plot_callback(app):  
@@ -225,7 +224,7 @@ def register_embeddings_panel_plot_callback(app):
     @callback(
             Output({'type': f'{base_prefix}-plot', 'index': MATCH, 'group': MATCH}, 'figure'),
             Output({'type': f'{base_prefix}-shown-indices', 'index': MATCH, 'group': MATCH}, 'data'),
-            Output({'type': 'per-trace-customdata', 'index': MATCH, 'group': MATCH}, 'data'), 
+            Output({'type': 'per-trace-customdata', 'index': MATCH, 'group': MATCH}, 'data',allow_duplicate=True), 
             [
                 #Input({'type': f'{self.base_prefix}-selection', 'index': MATCH, 'group': MATCH}, 'data'),
                 Input({'type': 'embedding-dimension-dropdown', 'index': MATCH, 'group': MATCH}, 'value'),
@@ -242,7 +241,8 @@ def register_embeddings_panel_plot_callback(app):
                 State({'type': 'current-level-array', 'group': MATCH}, 'data'),   
                 State({'type': 'selected-algorithm', 'group': MATCH}, 'data'),
                 Input({'type': f'{base_prefix}-checklist', 'index': MATCH, 'group': MATCH}, 'value')
-            ]
+            ],
+            prevent_initial_call=True
         )
     def update_embedding_plot(
             #selection_state,

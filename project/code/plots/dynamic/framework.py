@@ -33,6 +33,7 @@ class Panel:
         return html.Div(
             [
                 dcc.Store(id=common_id, data=self.state),
+                
                 html.Div([
                     html.H3(
                         self.title,
@@ -192,6 +193,8 @@ class SelectableOptionsPanel:
             dcc.Store(id={'type': f'{self.base_prefix}-expand-panel', 'index': self.id, 'group': self.group}, data=[]),
             dcc.Store(id={'type': f'{self.base_prefix}-collapse-panel', 'index': self.id, 'group': self.group}, data=[]),
             dcc.Store(id={'type': f'{self.base_prefix}-selection-panel', 'index': self.id, 'group': self.group}, data=[]),
+            
+            dcc.Store(id={'type': 'per-trace-customdata', 'index': self.id, 'group': self.group}, data=[]),
         ],
         style={
             'backgroundColor': 'white',
@@ -274,7 +277,7 @@ class SelectableOptionsPanel:
                     if "customdata" in pt:
                         # If Plotly (rarely) sends customdata, just use it
                         sel.append(pt["customdata"])
-                    elif ("curveNumber" in pt) and ("pointNumber" in pt) and (per_trace_customdatas is not None):
+                    elif ("curveNumber" in pt) and ("pointNumber" in pt) and (per_trace_customdatas is not None) and per_trace_customdatas!=[]:
                         try:
                             sel.append(per_trace_customdatas[pt["curveNumber"]][pt["pointNumber"]])
                         except Exception as e:
@@ -417,6 +420,7 @@ class SelectableOptionsPanel:
         prefix = base_prefix or cls.base_prefix
         @app.callback( 
             Output({'type': f'{prefix}-state', 'index': MATCH, 'group': MATCH}, 'data'),
+            Output({'type': f'per-trace-customdata', 'index': MATCH, 'group': MATCH}, 'data',allow_duplicate=True),
             [
                 Input({'type': f'{prefix}-checklist', 'index': MATCH, 'group': MATCH}, 'value'),
                 Input({'type': f'{prefix}-restrict', 'index': MATCH, 'group': MATCH}, 'value'),
@@ -424,12 +428,18 @@ class SelectableOptionsPanel:
                 Input({'type': f'{prefix}-clustersize', 'index': MATCH, 'group': MATCH}, 'value'),
             ],
             State({'type': f'{prefix}-state', 'index': MATCH, 'group': MATCH}, 'data'),
+            prevent_initial_call=True
         )
         def persist_selection_state(checklist, restrict, expandcollapse, clustersize, prev_state):
             print("Preserve selection in selectorpanel base class for ", prefix)
             state = dict(prev_state or {})
+            resetstore=no_update
+            """  if "highlight_selected" in prev_state and prev_state['highlight_selected']==False and 'highlight' in (checklist or []):
+                #reset the selectionstore of this panel
+                print("reset")
+                resetstore=[] """
             state['highlight_selected'] = 'highlight' in (checklist or [])
             state['restrict_mode'] = restrict
             state['expand_collapse'] = expandcollapse
             state['show_clustersize'] = 'show_clustersize' in (clustersize or [])
-            return state
+            return state, resetstore
